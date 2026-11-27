@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+dist-vsix/
+.vscode-test/
+*.vsix
+.builder/
+.datadigger/
+test/.work/
+*.lg
+*.lk
+coverage/
+node_modules

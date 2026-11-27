@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "types": ["node", "vscode"],
+    "noUnusedLocals": true,
+    "noImplicitReturns": true,
+    "rootDir": "."
+  },
+  "include": ["src", "webview", "test/unit", "test/integration", "vitest.config.ts"]
+}

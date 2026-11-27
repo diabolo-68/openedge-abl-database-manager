@@ -1,0 +1,15 @@
+{
+  // Fixture project used by the e2e tests
+  "name": "e2e-fixture",
+  "version": "1.0",
+  "oeversion": "12.8",
+  "graphicalMode": false,
+  "charset": "utf-8",
+  "buildPath": [ { "type": "source", "path": "src" } ],
+  "dbConnections": [
+    { "name": "s2k", "connect": "-db db/s2k -1", "aliases": [ "sports" ] }
+  ],
+  "profiles": [
+    { "name": "readonly", "inherits": "default", "value": { "dbConnections": [ { "name": "s2k", "connect": "-db db/s2k -1 -RO" } ] } }
+  ]
+}

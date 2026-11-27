@@ -1,0 +1,83 @@
+{
+  "name": "datadigger-reloaded",
+  "displayName": "DataDigger Reloaded",
+  "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
+  "version": "0.0.1",
+  "publisher": "datadigger-reloaded",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "openedge",
+    "progress",
+    "abl",
+    "database",
+    "datadigger"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/openedge-project.json"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "datadigger.restartBackend",
+        "title": "Restart Backend",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.showLog",
+        "title": "Show Log",
+        "category": "DataDigger"
+      }
+    ],
+    "configuration": {
+      "title": "DataDigger Reloaded",
+      "properties": {
+        "datadigger.backend.requestTimeout": {
+          "type": "number",
+          "default": 60,
+          "minimum": 1,
+          "description": "Maximum time in seconds an ABL backend request (query, dump…) may run before it is stopped (STOP-AFTER)."
+        },
+        "datadigger.backend.extraParameters": {
+          "type": "string",
+          "default": "",
+          "description": "Extra _progres startup parameters for the DataDigger backend (added after the project's extraParameters)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit && tsc -p test/e2e --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "node esbuild.mjs && tsc -p test/e2e && node out/test/e2e/runTest.js",
+    "test": "npm run typecheck && npm run test:unit && npm run test:integration && npm run test:e2e",
+    "package": "node esbuild.mjs --production && vsce package --no-dependencies -o dist-vsix/"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.17.0",
+    "@types/vscode": "1.95.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.3.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "mocha": "^11.1.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "DataDigger Reloaded (OpenEdge + Node)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": { "OE_IMAGE": "${localEnv:OE_IMAGE}" }
+  },
+  "containerEnv": { "DLC": "/usr/dlc" },
+  "customizations": {
+    "vscode": {
+      "extensions": ["RiversideSoftware.openedge-abl-lsp"],
+      "settings": {
+        "abl.configuration.runtimes": [{ "name": "12.8", "path": "/usr/dlc" }],
+        "abl.configuration.defaultRuntime": "12.8"
+      }
+    }
+  },
+  "postCreateCommand": "npm ci",
+  "remoteUser": "root"
+}
