@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.p text eol=lf
+*.i text eol=lf
+*.cls text eol=lf
+*.png binary

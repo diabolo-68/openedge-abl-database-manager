@@ -19,6 +19,21 @@ It runs on the *workspace* side, so it works the same locally, in **Dev Containe
 DataDigger Reloaded has **no connection manager of its own**. It uses the database connections, profiles, propath
 and runtimes already defined for the ABL extension.
 
+## How it works
+
+- On activation the extension finds every `openedge-project.json` and resolves the active profile, the same way the ABL extension does.
+- For each project it starts **one headless ABL session** (`_progres -b`) when first needed, with the project's
+  propath, startup procedures and database connections. The session talks to VS Code over a localhost socket that only accepts a one-time token.
+- Editing `openedge-project.json` or switching profile (`.vscode/profile.json`) restarts the session automatically.
+
+### Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| `datadigger.backend.requestTimeout` | `60` | Seconds before a backend request is stopped (`STOP-AFTER`) |
+| `datadigger.backend.extraParameters` | `""` | Extra `_progres` parameters for the backend |
+| `datadigger.readOnly` | `false` | Open every database read-only |
+
 ## Development
 
 ```bash

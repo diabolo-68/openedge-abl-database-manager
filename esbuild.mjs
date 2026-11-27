@@ -14,6 +14,7 @@ const contexts = await Promise.all([
     format: 'cjs',
     target: 'node20',
     external: ['vscode'],
+    mainFields: ['module', 'main'],
   }),
   esbuild.context({
     ...common,

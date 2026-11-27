@@ -36,6 +36,16 @@
         "command": "datadigger.showLog",
         "title": "Show Log",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.showBackendLog",
+        "title": "Show Backend Log",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.focus",
+        "title": "Show DataDigger",
+        "category": "DataDigger"
       }
     ],
     "configuration": {
@@ -51,6 +61,11 @@
           "type": "string",
           "default": "",
           "description": "Extra _progres startup parameters for the DataDigger backend (added after the project's extraParameters)."
+        },
+        "datadigger.readOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open every database read-only (like DataReader): no add, edit or delete."
         }
       }
     }
