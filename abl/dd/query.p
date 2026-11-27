@@ -72,6 +72,27 @@ function applyQueryHooks returns character (pcDb as character, pcTable as charac
   return cQuery.
 end function.
 
+/* CustomFormat hook: the hooks procedure may change the display format of any field */
+procedure applyFormatHooks:
+  define input parameter pcDb     as character no-undo.
+  define input parameter pcTable  as character no-undo.
+  define input parameter phBuffer as handle    no-undo.
+
+  define variable hField as handle    no-undo.
+  define variable cFmt   as character no-undo.
+  define variable i      as integer   no-undo.
+  do i = 1 to phBuffer:num-fields:
+    hField = phBuffer:buffer-field(i).
+    if hField:private-data = "fmt" then next. /* explicit user format wins */
+    cFmt = hField:format.
+    publish "ddCustomFormat" (pcDb, pcTable, hField:name, input-output cFmt).
+    if cFmt <> hField:format then do:
+      hField:format = cFmt no-error.
+      if not error-status:error then hField:private-data = "fmt".
+    end.
+  end.
+end procedure.
+
 function columnList returns character (phBuffer as handle):
   define variable cList  as character no-undo.
   define variable hField as handle    no-undo.
@@ -216,6 +237,7 @@ procedure open:
     end.
   end.
 
+  run applyFormatHooks(cDb, cTable, hBuffer).
   cQuery = applyQueryHooks(cDb, cTable, buildQuery(cDb, cTable, poParams)).
   create query hQuery.
   hQuery:set-buffers(hBuffer).

@@ -30,6 +30,10 @@ export interface InitMessage {
   batchSize: number;
   autoRun: boolean;
   inlineEdit: boolean;
+  /** initial column filters (GetFilterValue hook) */
+  filters?: Record<string, string>;
+  /** accent colour of the database (datadigger.databaseColors) */
+  accent?: string;
 }
 
 export type ToWebview =

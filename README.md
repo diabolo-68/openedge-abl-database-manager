@@ -120,6 +120,49 @@ The output extension comes from the name (`dataset.i.tpl` → `.i`). Syntax: `{{
 **Compile Check with Connected Databases** (editor context menu) compiles the current file with the project's
 databases and reports errors as diagnostics. The ABL extension compiles without database connections.
 
+### Customisation hooks (myDataDigger.p)
+Set `datadigger.hooks.procedure` to an ABL procedure of your project (e.g. `hooks/myHooks.p`). It is run persistent
+in the backend session. Implement only the hooks you need. They all have the same signature:
+
+```abl
+using Progress.Json.ObjectModel.JsonObject.
+
+/* Only show customers of the current company ("poor man's multi-tenancy") */
+procedure CustomQuery:
+  define input  parameter poContext as JsonObject no-undo. /* db, table, query */
+  define output parameter poResult  as JsonObject no-undo. /* query */
+  if poContext:GetCharacter("table") <> "Customer" then return.
+  poResult = new JsonObject().
+  poResult:Add("query", replace(poContext:GetCharacter("query"), " no-lock", " no-lock where Customer.Company = 1")).
+end procedure.
+
+/* Refuse some changes */
+procedure PreSave:
+  define input  parameter poContext as JsonObject no-undo. /* db, table, action, values */
+  define output parameter poResult  as JsonObject no-undo. /* veto */
+  if poContext:GetJsonObject("values"):Has("CreditLimit") then do:
+    poResult = new JsonObject().
+    poResult:Add("veto", "Credit limits are changed in the ERP only").
+  end.
+end procedure.
+```
+
+| Hook | Context | Result |
+|---|---|---|
+| `StartDataDigger` | `databases` | — |
+| `CustomQuery` | `db`, `table`, `query` | `query` (rewritten) |
+| `QueryOpen` | `db`, `table`, `query` | — |
+| `CustomFormat` | `db`, `table`, `field`, `format` | `format` |
+| `CustomShowField` | `db`, `table`, `field` | `show` (false = hidden by default) |
+| `GetFilterValue` | `db`, `table`, `field` | `value` (initial column filter) |
+| `SaveFilterValue` | `db`, `table`, `field`, `value` | — |
+| `PreSave` | `db`, `table`, `action` (create/update), `values` | `veto` (message) |
+| `PreDelete` | `db`, `table`, `values` | `veto` (message) |
+| `CustomDump` | `db`, `table`, `file` | — |
+
+A failing hook is logged in the backend log and ignored. See `test/fixtures/workspace/hooks/myHooks.p` for a
+complete example.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -145,6 +188,9 @@ databases and reports errors as diagnostics. The ABL extension compiles without 
 | `datadigger.codegen.abbreviateTypes` | `false` | `char`/`int`/`dec`/`log` in generated code |
 | `datadigger.codegen.qualifyDatabase` | `true` | Qualify tables with the database name |
 | `datadigger.codegen.templateFolder` | `.datadigger/templates` | Folder of user templates |
+| `datadigger.hooks.procedure` | `""` | Customisation hooks procedure (relative to the project) |
+| `datadigger.panel.titleTemplate` | `<TABLE> · <DB>` | Data panel title |
+| `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
 
 ## Development
 

@@ -16,7 +16,26 @@ export interface DatabaseInfo extends DbConnection {
 
 /** Signature of everything that requires a backend restart when it changes */
 function launchSignature(project: OpenEdgeProject, profile: ResolvedProfile, dlc: string | undefined): string {
-  return JSON.stringify([project.charset, profile.name, dlc, profile.extraParameters, profile.buildPath, profile.dbConnections, profile.procedures]);
+  const cfg = vscode.workspace.getConfiguration('datadigger');
+  return JSON.stringify([
+    project.charset,
+    profile.name,
+    dlc,
+    profile.extraParameters,
+    profile.buildPath,
+    profile.dbConnections,
+    profile.procedures,
+    cfg.get('hooks.procedure'),
+    cfg.get('backend.extraParameters'),
+  ]);
+}
+
+export interface HooksInfo {
+  configured: boolean;
+  loaded: boolean;
+  file: string;
+  error: string;
+  hooks: string[];
 }
 
 /** The backend session of one OpenEdge project. */
@@ -68,6 +87,29 @@ export class ProjectSession implements vscode.Disposable {
   }
   get logFile(): string | undefined {
     return this.backend?.logFile;
+  }
+
+  private hooksInfo?: { backend: AblBackend; info: Promise<HooksInfo> };
+
+  /** State of the customisation hooks of this session (cached per backend process) */
+  async hooks(): Promise<HooksInfo> {
+    if (!vscode.workspace.getConfiguration('datadigger').get<string>('hooks.procedure')) {
+      return { configured: false, loaded: false, file: '', error: '', hooks: [] };
+    }
+    const backend = await this.ensureStarted();
+    if (this.hooksInfo?.backend !== backend) {
+      const info = backend.request<HooksInfo>('hooks.info');
+      this.hooksInfo = { backend, info };
+      info.catch(() => {
+        if (this.hooksInfo?.info === info) this.hooksInfo = undefined;
+      });
+    }
+    return this.hooksInfo.info;
+  }
+
+  /** Re-evaluates settings that need a restart (hooks, backend parameters) */
+  async configurationChanged(): Promise<void> {
+    await this.update(this.entry);
   }
 
   private computeSignature(): string {
@@ -194,6 +236,7 @@ export class ProjectSession implements vscode.Disposable {
   async stop(): Promise<void> {
     const b = this.backend;
     this.backend = undefined;
+    this.hooksInfo = undefined;
     this.statuses.clear();
     this.schema.clear();
     if (b) await b.stop();
@@ -253,6 +296,10 @@ export class SessionManager implements vscode.Disposable {
       }
     }
     this.emitter.fire(undefined);
+  }
+
+  async configurationChanged(): Promise<void> {
+    await Promise.all(this.list().map((s) => s.configurationChanged()));
   }
 
   async stopAll(): Promise<void> {

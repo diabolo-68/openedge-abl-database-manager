@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0]
+
+### Phase 8 — Customisation hooks
+- `datadigger.hooks.procedure`: an ABL procedure run persistent in the backend, the equivalent of DataDigger's `myDataDigger.p`. Every hook has the signature `(input JsonObject context, output JsonObject result)`: `StartDataDigger`, `CustomQuery` (rewrite the query), `QueryOpen`, `CustomFormat`, `CustomShowField` (default hidden fields), `GetFilterValue` (initial column filters), `SaveFilterValue`, `PreSave` / `PreDelete` (veto with a message), `CustomDump`.
+- A missing or failing hooks procedure, or a failing hook, is logged and never breaks the backend. Changing the setting restarts the backend.
+- `datadigger.panel.titleTemplate` (`<TABLE>`, `<DB>`, `<PROJECT>`, `<PROFILE>`, `<LABEL>`) and `datadigger.databaseColors` (accent colour per database, e.g. red for production).
+- *Reset layout* forgets the saved layout of the table, so defaults (including hook hints) apply again.
+- Fixed a race where a stale hooks state could be cached across a backend restart.
+
 ### Phase 7 — Code generation
 - *Generate Code…* (tree context menu, *Code* button in the data panel, palette): temp-table definition (all fields, or `LIKE`; with indexes; abbreviated types optional), `ASSIGN` statement, `FOR EACH` with the panel's query, `BUFFER-COPY` to a temp-table, bulk delete routine (transactions of 1000), dump/load procedure, active-record class (properties, `Find` / `Save` / `Delete` on the primary key, `LoadFrom(BUFFER …)`).
 - **Generate your own code**: mustache-like user templates (`*.tpl`) in `datadigger.codegen.templateFolder`, with a schema model (fields, types, extents, indexes, initial values, query). *Open Code Templates Folder* creates a sample.

@@ -31,6 +31,11 @@ export class LayoutStore {
     return { ...EMPTY_LAYOUT, ...(l ?? {}) };
   }
 
+  /** true when the user saved a layout for the table */
+  has(db: string, table: string): boolean {
+    return this.store.get(`layout:${tableKey(db, table)}`) !== undefined;
+  }
+
   async set(db: string, table: string, layout: TableLayout): Promise<void> {
     await this.store.update(`layout:${tableKey(db, table)}`, layout);
   }

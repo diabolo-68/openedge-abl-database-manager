@@ -143,6 +143,11 @@ export class TableView {
         this.history = msg.history;
         if (msg.where) this.el.query.value = msg.where;
         this.columns = this.columnsFromInit(msg);
+        if (msg.filters && !Object.keys(this.filters).length) this.filters = { ...msg.filters };
+        if (msg.accent) {
+          this.root.style.setProperty('--dd-accent', msg.accent);
+          this.root.classList.add('accent');
+        }
         this.renderHeader();
         document.title = msg.title;
         this.root.classList.toggle('readonly', msg.readOnly);

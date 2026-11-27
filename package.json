@@ -2,7 +2,7 @@
   "name": "datadigger-reloaded",
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "datadigger-reloaded",
   "license": "MIT",
   "engines": {
@@ -391,6 +391,24 @@
           "type": "string",
           "default": ".datadigger/templates",
           "description": "Folder (relative to the project root) with user code templates (*.tpl)."
+        },
+        "datadigger.hooks.procedure": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "ABL procedure with customisation hooks (relative to the project root), run persistent in the backend — the DataDigger `myDataDigger.p`. Hooks: `StartDataDigger`, `CustomQuery`, `QueryOpen`, `CustomFormat`, `CustomShowField`, `GetFilterValue`, `SaveFilterValue`, `PreSave`, `PreDelete`, `CustomDump`. See the README."
+        },
+        "datadigger.panel.titleTemplate": {
+          "type": "string",
+          "default": "<TABLE> · <DB>",
+          "markdownDescription": "Title of data panels. Tags: `<TABLE>` `<DB>` `<PROJECT>` `<PROFILE>` `<LABEL>`."
+        },
+        "datadigger.databaseColors": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "markdownDescription": "Accent colour per database for the data panels, e.g. `{ \"proddb\": \"#d32f2f\" }` to recognise production at a glance."
         }
       }
     },

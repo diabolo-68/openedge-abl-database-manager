@@ -60,3 +60,4 @@ input.inline { width: 100%; font: inherit; border: 1px solid var(--vscode-focusB
 .dirty { border-color: var(--vscode-inputValidation-warningBorder, #b89500) !important; }
 .invalid { border-color: var(--vscode-inputValidation-errorBorder, #be1100) !important; background: var(--vscode-inputValidation-errorBackground) !important; }
 .badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+#app.accent #toolbar { border-top: 3px solid var(--dd-accent); }

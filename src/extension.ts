@@ -93,6 +93,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerCodegenCommands(sessions, panels, logger),
   );
 
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('datadigger.hooks') || e.affectsConfiguration('datadigger.backend.extraParameters')) void sessions.configurationChanged();
+    }),
+  );
+
   await projects.refresh();
   return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries };
 }

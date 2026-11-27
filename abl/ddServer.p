@@ -281,6 +281,12 @@ end.
 
 run runProcedures(false).
 
+/* Customisation hooks (datadigger.hooks.procedure) */
+if pChar(goConfig, "hooks", "") > "" then do:
+  find ttLib where ttLib.cName = "hooks" no-error.
+  if available ttLib then run init in ttLib.hProc (pChar(goConfig, "hooks", "")).
+end.
+
 /* Connect back to the extension */
 create socket ghSocket.
 ghSocket:connect(substitute("-H 127.0.0.1 -S &1", goConfig:GetInteger("port"))).

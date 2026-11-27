@@ -5,6 +5,7 @@ import { FilterError, SortSpec, combineWhere, splitUserQuery } from '../query/qu
 import { columnsFromFields, toColumnFilters } from './columns';
 import type { NextResult, OpenQueryResult, QueryColumn, QueryRow, RecordValues } from '../query/types';
 import { InputError, parseInput } from './editLogic';
+import { applyHints, ColumnHint, databaseColor, panelTitle } from './panelTitle';
 import type { TableRef } from '../schema/schemaTree';
 import type { FieldInfo } from '../schema/types';
 import { HistoryStore, LayoutStore } from '../state/stores';
@@ -61,7 +62,12 @@ export class TablePanel implements vscode.Disposable {
     const { extensionUri } = services;
     this.panel = vscode.window.createWebviewPanel(
       TABLE_VIEW_TYPE,
-      `${ref.table} · ${ref.db}`,
+      panelTitle(vscode.workspace.getConfiguration('datadigger.panel').get<string>('titleTemplate', '<TABLE> · <DB>'), {
+        table: ref.table,
+        db: ref.db,
+        project: session.label,
+        profile: session.project?.activeProfile,
+      }),
       { viewColumn: vscode.ViewColumn.Active, preserveFocus: false },
       {
         enableScripts: true,
@@ -189,6 +195,20 @@ export class TablePanel implements vscode.Disposable {
     const indexes = await this.session.schema.indexes(db, table);
     this.columns = columnsFromFields(this.fields);
     const cfg = this.config();
+    let layout = this.services.layouts.get(db, table);
+    let hintFilters: Record<string, string> | undefined;
+    try {
+      const hooks = await this.session.hooks();
+      if (hooks.loaded) {
+        const hints = await this.session.request<Record<string, ColumnHint>>('hooks.columnHints', { db, table, fields: this.fields.map((f) => f.name) });
+        const saved = this.services.layouts.has?.(db, table) ?? false;
+        const applied = applyHints(hints, layout, saved);
+        layout = { ...layout, hidden: applied.hidden };
+        if (Object.keys(applied.filters).length) hintFilters = applied.filters;
+      }
+    } catch (e) {
+      this.services.logger.warn(`hooks: ${(e as Error).message}`);
+    }
     this.ready = true;
     const pending = this.pendingQuery;
     this.pendingQuery = undefined;
@@ -199,13 +219,15 @@ export class TablePanel implements vscode.Disposable {
       title: `${db}.${table}`,
       fields: this.fields,
       indexes,
-      layout: this.services.layouts.get(db, table),
+      layout,
       history: this.services.history.get(db, table),
       where: pending?.where ?? '',
       readOnly: this.readOnly,
       batchSize: cfg.batchSize,
       autoRun: pending ? pending.run : cfg.autoRun,
       inlineEdit: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('inlineEditing', false) && !this.readOnly,
+      filters: hintFilters,
+      accent: databaseColor(vscode.workspace.getConfiguration('datadigger').get<Record<string, string>>('databaseColors'), db),
     });
   }
 
@@ -245,6 +267,12 @@ export class TablePanel implements vscode.Disposable {
     this.loaded = r.rows.length;
     this.post({ type: 'result', columns: r.columns, rows: r.rows, append: false, done: r.done, ms: r.ms, query: r.query });
     if (where.trim()) this.post({ type: 'history', history: await this.services.history.add(db, table, where) });
+    if (Object.keys(filters).length) {
+      void this.session
+        .hooks()
+        .then((h) => (h.loaded && h.hooks.includes('SaveFilterValue') ? this.session.request('hooks.saveFilters', { db, table, filters }) : undefined))
+        .catch(() => undefined);
+    }
     return r;
   }
 
@@ -279,7 +307,10 @@ export class TablePanel implements vscode.Disposable {
 
   private async saveLayout(layout: TableLayout): Promise<void> {
     const before = this.services.layouts.get(this.ref.db, this.ref.table);
-    await this.services.layouts.set(this.ref.db, this.ref.table, layout);
+    const empty = !layout.hidden.length && !layout.order.length && !Object.keys(layout.formats).length && !Object.keys(layout.widths).length;
+    // an empty layout is a reset: forget it, so defaults (e.g. CustomShowField hooks) apply again
+    if (empty) await this.services.layouts.reset(this.ref.db, this.ref.table);
+    else await this.services.layouts.set(this.ref.db, this.ref.table, layout);
     if (JSON.stringify(before.formats) !== JSON.stringify(layout.formats)) this.post({ type: 'info', message: 'Formats changed — re-run the query to apply them' });
   }
 
