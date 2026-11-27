@@ -238,6 +238,8 @@ define variable cLibDir  as character  no-undo.
 
 session:add-super-procedure(this-procedure).
 session:error-stack-trace = true.
+/* The protocol and generated WHERE phrases use "." as decimal point, whatever -E / -numdec says */
+session:numeric-format = "AMERICAN".
 goParser = new ObjectModelParser().
 goConfig = cast(goParser:ParseFile(session:parameter), JsonObject).
 os-delete value(session:parameter).

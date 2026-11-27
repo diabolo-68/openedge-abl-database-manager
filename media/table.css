@@ -40,3 +40,23 @@ tbody tr.empty td { color: var(--vscode-descriptionForeground); font-style: ital
 .panel-actions { display: flex; gap: 4px; margin-bottom: 6px; }
 #app.readonly #toolbar::after { content: "read-only"; align-self: center; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
 @media (forced-colors: active) { tbody tr.selected { outline: 1px solid Highlight; } }
+
+.sep { width: 1px; align-self: stretch; background: var(--dd-border); margin: 0 4px; }
+#app.readonly .edit-only { display: none; }
+button.danger:hover { background: var(--vscode-inputValidation-errorBackground); }
+input.inline { width: 100%; font: inherit; border: 1px solid var(--vscode-focusBorder); background: var(--vscode-input-background); color: var(--vscode-input-foreground); padding: 0 2px; }
+/* record editor */
+#app[data-view=editor] { overflow: auto; }
+#app[data-view=editor] #toolbar { position: sticky; top: 0; background: var(--vscode-editor-background); z-index: 2; align-items: center; flex-wrap: wrap; }
+#app[data-view=editor] #toolbar input[type=search] { flex: 1; min-width: 120px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; }
+#form { padding: 6px 10px 20px; display: grid; gap: 2px; }
+.field-row { display: grid; grid-template-columns: minmax(120px, 200px) 1fr minmax(100px, 200px); gap: 8px; align-items: start; padding: 2px 0; }
+.field-row label { padding-top: 4px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.field-row .hint { color: var(--vscode-descriptionForeground); font-size: 11px; padding-top: 5px; font-family: var(--vscode-editor-font-family); }
+.field-row input, .field-row select, .field-row textarea { width: 100%; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
+.field-row .extents { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 3px; }
+.field-row .extent { display: flex; align-items: center; gap: 3px; }
+.field-row .ext { color: var(--vscode-descriptionForeground); font-size: 11px; }
+.dirty { border-color: var(--vscode-inputValidation-warningBorder, #b89500) !important; }
+.invalid { border-color: var(--vscode-inputValidation-errorBorder, #be1100) !important; background: var(--vscode-inputValidation-errorBackground) !important; }
+.badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }

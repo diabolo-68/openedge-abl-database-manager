@@ -1,4 +1,4 @@
-import type { FromWebview, InitMessage, TableLayout, ToWebview } from '../src/data/messages';
+import type { FromWebview, InitMessage, RowAction, TableLayout, ToWebview } from '../src/data/messages';
 import { EMPTY_LAYOUT } from '../src/data/messages';
 import { SortSpec, toggleSort } from '../src/query/queryBuilder';
 import type { QueryColumn, QueryRow } from '../src/query/types';
@@ -97,6 +97,12 @@ export class TableView {
       h('button', { id: 'count', title: 'Count records', onclick: () => this.count() }, 'Count'),
       h('button', { id: 'clear', title: 'Clear query and filters (Shift+Del)', onclick: () => this.clearAll() }, 'Clear'),
       h('button', { id: 'columns', title: 'Show / hide / order columns and formats', onclick: () => this.toggleColumnsPanel() }, 'Columns'),
+      h('span', { className: 'sep' }),
+      h('button', { id: 'view', title: 'View the selected record(s) (Enter)', onclick: () => this.action('view') }, 'View'),
+      h('button', { id: 'edit', className: 'edit-only', title: 'Edit the selected record(s) (Enter)', onclick: () => this.action('edit') }, 'Edit'),
+      h('button', { id: 'add', className: 'edit-only', title: 'Add a record (Ins)', onclick: () => this.action('add') }, 'Add'),
+      h('button', { id: 'clone', className: 'edit-only', title: 'Clone the selected record (Shift+Ins)', onclick: () => this.action('clone') }, 'Clone'),
+      h('button', { id: 'delete', className: 'edit-only danger', title: 'Delete the selected record(s) (Del)', onclick: () => this.action('delete') }, 'Delete'),
     );
     const footer = h('div', { id: 'footer' }, status, selection);
     root.replaceChildren(toolbar, error, columnsPanel, grid, footer);
@@ -174,7 +180,40 @@ export class TableView {
       case 'info':
         this.updateStatus(msg.message);
         break;
+      case 'rowsChanged':
+        this.applyRowChanges(msg.updated, msg.added, msg.removed);
+        break;
     }
+  }
+
+  /** Updates rows in place after an edit, prepends added rows, removes deleted ones */
+  applyRowChanges(updated: QueryRow[], added: QueryRow[], removed: string[]): void {
+    const byId = new Map(updated.map((r) => [r.r, r]));
+    const gone = new Set(removed);
+    const selected = new Set(this.selectedRowids());
+    this.rows = [...added, ...this.rows.filter((r) => !gone.has(r.r)).map((r) => byId.get(r.r) ?? r)];
+    this.selection.clear();
+    this.rows.forEach((r, i) => {
+      if (selected.has(r.r) || added.some((a) => a.r === r.r)) this.selection.click(i, true, false);
+    });
+    this.renderBody();
+    this.updateStatus(added.length ? `${added.length} added` : removed.length ? `${removed.length} deleted` : updated.length ? `${updated.length} updated` : undefined);
+    this.updateSelectionInfo();
+  }
+
+  get readOnly(): boolean {
+    return !!this.init?.readOnly;
+  }
+
+  /** Row action (handled by the extension: editor / delete confirmation) */
+  action(action: RowAction): void {
+    if (this.readOnly && action !== 'view') return;
+    const rowids = action === 'add' ? [] : this.selectedRowids();
+    if (action !== 'add' && !rowids.length) {
+      this.showError('Select one or more records first');
+      return;
+    }
+    this.host.postMessage({ type: 'action', action, rowids });
   }
 
   private columnsFromInit(msg: InitMessage): QueryColumn[] {
@@ -301,15 +340,54 @@ export class TableView {
     } else if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
       e.preventDefault();
       this.run();
-    } else {
-      this.onRowKey?.(e);
+    } else if (e.key === 'Insert') {
+      e.preventDefault();
+      this.action(e.shiftKey ? 'clone' : 'add');
+    } else if (e.key === 'Delete') {
+      e.preventDefault();
+      this.action('delete');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      this.action(this.readOnly ? 'view' : 'edit');
     }
   }
 
-  /** Extension point for editing shortcuts (phase 4) */
-  onRowKey?: (e: KeyboardEvent) => void;
-  /** Extension point for row double click (phase 4) */
-  onRowOpen?: (index: number) => void;
+  /** Double click: inline cell editor when enabled, otherwise the record editor */
+  private onCellOpen(i: number, td: HTMLTableCellElement, col: QueryColumn): void {
+    if (this.init?.inlineEdit && !this.readOnly && !['blob', 'clob', 'raw'].includes(col.type)) {
+      this.startInlineEdit(i, td, col);
+      return;
+    }
+    this.selection.click(i, false, false);
+    this.refreshSelection();
+    this.action(this.readOnly ? 'view' : 'edit');
+  }
+
+  startInlineEdit(i: number, td: HTMLTableCellElement, col: QueryColumn): HTMLInputElement {
+    const row = this.rows[i];
+    const idx = this.columns.findIndex((c) => c.key === col.key);
+    const original = row.v[idx];
+    const input = h('input', { className: 'inline', 'aria-label': `Edit ${col.key}` });
+    input.value = original === null || original === undefined ? '?' : typeof original === 'boolean' ? (original ? 'yes' : 'no') : String(original);
+    td.replaceChildren(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = (commit: boolean) => {
+      if (done) return;
+      done = true;
+      td.textContent = row.d[idx] ?? '';
+      if (commit && input.value !== td.dataset.orig) this.host.postMessage({ type: 'inlineEdit', rowid: row.r, key: col.key, value: input.value, original });
+    };
+    td.dataset.orig = input.value;
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') finish(true);
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(false));
+    return input;
+  }
 
   private onScroll(): void {
     const g = this.el.grid;
@@ -384,13 +462,17 @@ export class TableView {
       const v = row.d[idx[k]];
       const td = h('td', { className: isNumericType(cols[k].type) ? 'num' : undefined }, v ?? '');
       if (row.v[idx[k]] === null) td.classList.add('unknown');
+      const col = cols[k];
+      td.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        this.onCellOpen(i, td, col);
+      });
       tr.append(td);
     }
     tr.addEventListener('click', (e) => {
       this.selection.click(i, e.ctrlKey || e.metaKey, e.shiftKey);
       this.refreshSelection();
     });
-    tr.addEventListener('dblclick', () => this.onRowOpen?.(i));
     return tr;
   }
 

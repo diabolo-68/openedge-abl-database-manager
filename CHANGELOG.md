@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Phase 4 — Editing data
+- Record editor (webview) for one or many selected records. It has typed inputs (yes/no/? for logicals, a date picker, number validation, one input per extent element), a field finder, and highlights changed fields. Only changed fields are saved. Ctrl+S saves, Esc cancels.
+- Add (Ins) with the table's initial values, clone the selected record (Shift+Ins), edit (Enter / double click), view (read-only), delete (Del, confirmed, one transaction).
+- Optimistic locking: updates use `EXCLUSIVE-LOCK NO-WAIT` and compare the values read by the client. A record changed by someone else is never overwritten, and locked records are reported.
+- Triggers: `datadigger.edit.disableTriggers` sets the default, and the editor can change it per save (`DISABLE-LOAD-TRIGGERS`). Schema validation runs with `BUFFER-VALIDATE`, and unique index errors roll back.
+- Automatic JSON backup of records before every update or delete (`datadigger.backup.enabled`, `datadigger.backup.folder`).
+- Read-only enforcement in the backend and the UI: `-RO` connections, read-only databases, `datadigger.readOnly`, metaschema / VST tables.
+- Optional inline cell editing (`datadigger.edit.inlineEditing`). The grid updates rows in place after saves.
+- The backend session always uses the American numeric format, so the protocol and dynamic queries do not depend on `-E` / `-numdec`.
+
 ## [0.1.0] — read-only MVP
 
 ### Phase 3 — Data browsing & querying

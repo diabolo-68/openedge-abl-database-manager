@@ -29,6 +29,7 @@ export interface InitMessage {
   readOnly: boolean;
   batchSize: number;
   autoRun: boolean;
+  inlineEdit: boolean;
 }
 
 export type ToWebview =
@@ -41,7 +42,8 @@ export type ToWebview =
   | { type: 'insert'; text: string }
   | { type: 'setQuery'; where: string; run: boolean }
   | { type: 'layout'; layout: TableLayout }
-  | { type: 'info'; message: string };
+  | { type: 'info'; message: string }
+  | { type: 'rowsChanged'; updated: QueryRow[]; added: QueryRow[]; removed: string[] };
 
 export type FromWebview =
   | { type: 'ready' }
@@ -51,4 +53,34 @@ export type FromWebview =
   | { type: 'layout'; layout: TableLayout }
   | { type: 'copy'; text: string }
   | { type: 'cancel' }
-  | { type: 'action'; action: string; rowids: string[]; column?: string };
+  | { type: 'action'; action: RowAction; rowids: string[]; column?: string }
+  | { type: 'inlineEdit'; rowid: string; key: string; value: string; original: unknown };
+
+export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view';
+
+export type EditorMode = 'edit' | 'create' | 'clone' | 'view';
+
+export interface EditorRecord {
+  rowid: string;
+  values: Record<string, unknown>;
+}
+
+export interface EditorInit {
+  type: 'editorInit';
+  mode: EditorMode;
+  db: string;
+  table: string;
+  title: string;
+  fields: FieldInfo[];
+  records: EditorRecord[];
+  readOnly: boolean;
+  disableTriggers: boolean;
+}
+
+export type ToEditor = EditorInit | { type: 'error'; message: string; field?: string } | { type: 'busy'; busy: boolean } | { type: 'saved'; message: string };
+
+export type FromEditor =
+  | { type: 'ready' }
+  | { type: 'save'; changes: Record<string, unknown>; disableTriggers: boolean }
+  | { type: 'cancel' }
+  | { type: 'copy'; text: string };

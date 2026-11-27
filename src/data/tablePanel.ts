@@ -3,7 +3,8 @@ import * as vscode from 'vscode';
 import type { ProjectSession } from '../backend/sessionManager';
 import { FilterError, SortSpec, combineWhere, splitUserQuery } from '../query/queryBuilder';
 import { columnsFromFields, toColumnFilters } from './columns';
-import type { NextResult, OpenQueryResult, QueryColumn } from '../query/types';
+import type { NextResult, OpenQueryResult, QueryColumn, QueryRow, RecordValues } from '../query/types';
+import { InputError, parseInput } from './editLogic';
 import type { TableRef } from '../schema/schemaTree';
 import type { FieldInfo } from '../schema/types';
 import { HistoryStore, LayoutStore } from '../state/stores';
@@ -17,6 +18,8 @@ export interface PanelServices {
   layouts: LayoutStore;
   history: HistoryStore;
   logger: Logger;
+  /** called with the records as they are before an inline update (backups) */
+  onBeforeUpdate?: (panel: TablePanel, records: { rowid: string; values: Record<string, unknown> }[]) => void;
 }
 
 interface QueryParams {
@@ -162,6 +165,9 @@ export class TablePanel implements vscode.Disposable {
         case 'action':
           await vscode.commands.executeCommand(`datadigger.row.${msg.action}`, { panelKey: this.key, rowids: msg.rowids, column: msg.column });
           break;
+        case 'inlineEdit':
+          await this.enqueue(() => this.inlineEdit(msg.rowid, msg.key, msg.value, msg.original));
+          break;
       }
     } catch (e) {
       this.post({ type: 'busy', busy: false });
@@ -191,6 +197,7 @@ export class TablePanel implements vscode.Disposable {
       readOnly: this.readOnly,
       batchSize: cfg.batchSize,
       autoRun: pending ? pending.run : cfg.autoRun,
+      inlineEdit: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('inlineEditing', false) && !this.readOnly,
     });
   }
 
@@ -266,6 +273,49 @@ export class TablePanel implements vscode.Disposable {
     const before = this.services.layouts.get(this.ref.db, this.ref.table);
     await this.services.layouts.set(this.ref.db, this.ref.table, layout);
     if (JSON.stringify(before.formats) !== JSON.stringify(layout.formats)) this.post({ type: 'info', message: 'Formats changed — re-run the query to apply them' });
+  }
+
+  get isReadOnly(): boolean {
+    return this.readOnly;
+  }
+
+  /** Re-reads changed / added rows and updates the grid in place */
+  async applyChanges(updated: string[], added: string[], removed: string[] = []): Promise<void> {
+    const { db, table } = this.ref;
+    const fetch = async (rowids: string[]): Promise<QueryRow[]> =>
+      rowids.length
+        ? (await this.session.request<{ rows: QueryRow[] }>('query.getRows', { db, table, rowids, formats: this.services.layouts.get(db, table).formats })).rows
+        : [];
+    const up = await fetch(updated);
+    const add = await fetch(added);
+    this.loaded += add.length - removed.length;
+    this.post({ type: 'rowsChanged', updated: up, added: add, removed });
+  }
+
+  /** Saves one cell edited in the grid */
+  async inlineEdit(rowid: string, key: string, text: string, original: unknown): Promise<void> {
+    if (this.readOnly) throw new Error('This table is read-only');
+    const col = this.columns.find((c) => c.key === key);
+    if (!col) throw new Error(`unknown column ${key}`);
+    const field = this.fields.find((f) => f.name === col.field);
+    let value: unknown;
+    try {
+      value = parseInput(col.type, text, key, field?.mandatory);
+    } catch (e) {
+      throw e instanceof InputError ? new FilterError(e.message, col.field) : e;
+    }
+    const { db, table } = this.ref;
+    const rec = await this.session.request<RecordValues>('query.getRecord', { db, table, rowid });
+    this.services.onBeforeUpdate?.(this, [{ rowid, values: rec.values }]);
+    await this.session.request('crud.save', {
+      db,
+      table,
+      rowid,
+      values: { [key]: value },
+      original: { [key]: original === undefined ? null : original },
+      disableTriggers: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('disableTriggers', false),
+    });
+    await this.applyChanges([rowid], []);
   }
 
   /** Inserts text in the query editor (fields / USE-INDEX from the tree) */

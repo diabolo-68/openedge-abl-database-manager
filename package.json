@@ -2,7 +2,7 @@
   "name": "datadigger-reloaded",
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "datadigger-reloaded",
   "license": "MIT",
   "engines": {
@@ -125,6 +125,36 @@
         "title": "Query Using Index Fields",
         "category": "DataDigger",
         "icon": "$(key)"
+      },
+      {
+        "command": "datadigger.row.edit",
+        "title": "Edit Selected Records",
+        "category": "DataDigger",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "datadigger.row.view",
+        "title": "View Selected Records",
+        "category": "DataDigger",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "datadigger.row.add",
+        "title": "Add Record",
+        "category": "DataDigger",
+        "icon": "$(add)"
+      },
+      {
+        "command": "datadigger.row.clone",
+        "title": "Clone Selected Record",
+        "category": "DataDigger",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "datadigger.row.delete",
+        "title": "Delete Selected Records",
+        "category": "DataDigger",
+        "icon": "$(trash)"
       }
     ],
     "configuration": {
@@ -188,6 +218,26 @@
           "type": "boolean",
           "default": false,
           "description": "Always open a table in a new panel instead of reusing the existing one."
+        },
+        "datadigger.edit.disableTriggers": {
+          "type": "boolean",
+          "default": false,
+          "description": "Disable database triggers (CREATE / WRITE / ASSIGN / DELETE) when saving or deleting. The record editor lets you change this per save."
+        },
+        "datadigger.edit.inlineEditing": {
+          "type": "boolean",
+          "default": false,
+          "description": "Edit cells directly in the grid with a double click (otherwise a double click opens the record editor)."
+        },
+        "datadigger.backup.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Write a JSON backup of records before they are updated or deleted."
+        },
+        "datadigger.backup.folder": {
+          "type": "string",
+          "default": "",
+          "description": "Folder for record backups (relative to the project root). Empty: the extension storage folder."
         }
       }
     },
@@ -307,6 +357,26 @@
         },
         {
           "command": "datadigger.queryFromIndex",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.edit",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.view",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.add",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.clone",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.delete",
           "when": "false"
         }
       ]

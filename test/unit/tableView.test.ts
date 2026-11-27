@@ -32,6 +32,7 @@ function initMsg(extra: Partial<InitMessage> = {}): InitMessage {
     readOnly: false,
     batchSize: 50,
     autoRun: false,
+    inlineEdit: false,
     ...extra,
   };
 }

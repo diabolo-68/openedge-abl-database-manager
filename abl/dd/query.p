@@ -14,6 +14,7 @@
 block-level on error undo, throw.
 
 {dd/json.i}
+{dd/record.i}
 
 define variable giNextId   as integer no-undo.
 define variable giMaxOpen  as integer no-undo initial 25.
@@ -107,33 +108,6 @@ function columnsJson returns JsonArray (phBuffer as handle, pcColumns as charact
   end.
   return oCols.
 end function.
-
-/* Typed raw value of a field (element) into a JsonArray */
-procedure addRaw:
-  define input parameter poArr   as JsonArray no-undo.
-  define input parameter phField as handle    no-undo.
-  define input parameter piExt   as integer   no-undo.
-
-  if phField:data-type = "blob" or phField:data-type = "clob" then do:
-    poArr:AddNull().
-    return.
-  end.
-  if phField:buffer-value(piExt) = ? then do:
-    poArr:AddNull().
-    return.
-  end.
-  case phField:data-type:
-    when "character" or when "longchar" then poArr:Add(string(phField:buffer-value(piExt))).
-    when "integer" then poArr:Add(integer(phField:buffer-value(piExt))).
-    when "int64" then poArr:Add(int64(phField:buffer-value(piExt))).
-    when "decimal" then poArr:Add(decimal(phField:buffer-value(piExt))).
-    when "logical" then poArr:Add(logical(phField:buffer-value(piExt))).
-    when "date" then poArr:Add(iso-date(date(phField:buffer-value(piExt)))).
-    when "datetime" then poArr:Add(iso-date(datetime(phField:buffer-value(piExt)))).
-    when "datetime-tz" then poArr:Add(iso-date(datetime-tz(phField:buffer-value(piExt)))).
-    otherwise poArr:Add(string(phField:buffer-value(piExt))).
-  end case.
-end procedure.
 
 function displayValue returns character (phField as handle, piExt as integer):
   define variable cValue as character no-undo.
@@ -369,44 +343,65 @@ procedure getRecord:
 
   define variable cDb     as character  no-undo.
   define variable hBuffer as handle     no-undo.
-  define variable hField  as handle     no-undo.
   define variable oRes    as JsonObject no-undo.
-  define variable oVals   as JsonObject no-undo.
-  define variable oArr    as JsonArray  no-undo.
-  define variable oOne    as JsonArray  no-undo.
-  define variable i       as integer    no-undo.
-  define variable j       as integer    no-undo.
 
   cDb = checkDb(pChar(poParams, "db", "")).
   create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
   hBuffer:find-by-rowid(to-rowid(pChar(poParams, "rowid", "")), no-lock) no-error.
   if not hBuffer:available then
     undo, throw new Progress.Lang.AppError("Record not found (deleted by another user?)", 0).
-  oVals = new JsonObject().
-  do i = 1 to hBuffer:num-fields:
-    hField = hBuffer:buffer-field(i).
-    if hField:extent > 0 then do:
-      oArr = new JsonArray().
-      do j = 1 to hField:extent:
-        run addRaw(oArr, hField, j).
-      end.
-      oVals:Add(hField:name, oArr).
-    end.
-    else do:
-      oOne = new JsonArray().
-      run addRaw(oOne, hField, 0).
-      if oOne:IsNull(1) then oVals:AddNull(hField:name).
-      else case oOne:GetType(1):
-        when 1 then oVals:Add(hField:name, oOne:GetCharacter(1)).
-        when 2 then oVals:Add(hField:name, oOne:GetDecimal(1)).
-        when 3 then oVals:Add(hField:name, oOne:GetLogical(1)).
-      end case.
-    end.
-  end.
   oRes = new JsonObject().
   oRes:Add("rowid", string(hBuffer:rowid)).
   oRes:Add("recid", integer(hBuffer:recid)).
-  oRes:Add("values", oVals).
+  oRes:Add("values", recordValues(hBuffer)).
+  poResult = oRes.
+  finally:
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.
+
+/* Grid rows for a list of rowids (refresh after edits): { rows:[...], missing:[rowid] } */
+procedure getRows:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb      as character  no-undo.
+  define variable hBuffer  as handle     no-undo.
+  define variable hField   as handle     no-undo.
+  define variable oRowids  as JsonArray  no-undo.
+  define variable oRows    as JsonArray  no-undo.
+  define variable oMissing as JsonArray  no-undo.
+  define variable oFmt     as JsonObject no-undo.
+  define variable oRes     as JsonObject no-undo.
+  define variable cNames   as character  no-undo extent.
+  define variable cColumns as character  no-undo.
+  define variable i        as integer    no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
+  if poParams:Has("formats") and poParams:GetType("formats") = 4 then do:
+    oFmt = poParams:GetJsonObject("formats").
+    cNames = oFmt:GetNames().
+    do i = 1 to extent(cNames):
+      hField = hBuffer:buffer-field(cNames[i]) no-error.
+      if valid-handle(hField) then do:
+        hField:format = oFmt:GetCharacter(cNames[i]) no-error.
+        if not error-status:error then hField:private-data = "fmt".
+      end.
+    end.
+  end.
+  cColumns = columnList(hBuffer).
+  oRows = new JsonArray().
+  oMissing = new JsonArray().
+  oRowids = poParams:GetJsonArray("rowids").
+  do i = 1 to oRowids:Length:
+    hBuffer:find-by-rowid(to-rowid(oRowids:GetCharacter(i)), no-lock) no-error.
+    if hBuffer:available then oRows:Add(rowJson(hBuffer, cColumns)).
+    else oMissing:Add(oRowids:GetCharacter(i)).
+  end.
+  oRes = new JsonObject().
+  oRes:Add("rows", oRows).
+  oRes:Add("missing", oMissing).
   poResult = oRes.
   finally:
     if valid-handle(hBuffer) then delete object hBuffer.

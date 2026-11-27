@@ -6,6 +6,8 @@ import { StatusBar } from './statusBar';
 import { registerSchemaCommands } from './commands/schemaCommands';
 import { registerDataCommands } from './commands/dataCommands';
 import { TablePanelRegistry } from './data/tablePanel';
+import { EditorRegistry, backupFolderFor, registerRowCommands } from './commands/rowCommands';
+import { writeBackup } from './data/backup';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
@@ -18,6 +20,7 @@ export interface DataDiggerApi {
   readonly statusBar: StatusBar;
   readonly tree: SchemaTreeProvider;
   readonly panels: TablePanelRegistry;
+  readonly editors: EditorRegistry;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -66,11 +69,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     layouts: new LayoutStore(context.globalState),
     history: new HistoryStore(context.globalState, () => vscode.workspace.getConfiguration('datadigger.query').get<number>('historySize', 20)),
     logger,
+    onBeforeUpdate: (panel, records) => {
+      const folder = backupFolderFor(panel, context.globalStorageUri.fsPath);
+      if (folder) writeBackup(folder, panel.ref.db, panel.ref.table, 'update', records);
+    },
   });
-  context.subscriptions.push(panels, ...registerDataCommands(sessions, panels));
+  const editors = new EditorRegistry();
+  context.subscriptions.push(
+    panels,
+    editors,
+    ...registerDataCommands(sessions, panels),
+    ...registerRowCommands(panels, editors, context.extensionUri, context.globalStorageUri.fsPath, logger),
+  );
 
   await projects.refresh();
-  return { version, projects, sessions, statusBar, tree, panels };
+  return { version, projects, sessions, statusBar, tree, panels, editors };
 }
 
 export async function deactivate(): Promise<void> {

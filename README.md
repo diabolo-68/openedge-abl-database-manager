@@ -61,6 +61,19 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 - **Selection**: click / Ctrl+click / Shift+click, Ctrl+A selects all, Ctrl+C copies as TSV. The footer shows the selected count and Σ/min/max/avg of the first numeric column.
 - **Count** counts all records matching the query. Shift+Del clears the query and filters.
 
+### Editing
+| Key | Action |
+|---|---|
+| Enter / double click | edit the selected record(s) — view when read-only |
+| Ins | add a record (initial values from the schema) |
+| Shift+Ins | clone the selected record |
+| Del | delete the selected record(s) after confirmation |
+
+The record editor saves only the fields you changed. It refuses to overwrite a record that someone else changed
+since you read it. Each update or delete first writes a JSON backup of the records (see `datadigger.backup.*`).
+Tables are read-only when the connection uses `-RO`, the database is read-only, `datadigger.readOnly` is set, or the table is a
+metaschema/VST table.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -75,6 +88,10 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 | `datadigger.query.autoRun` | `true` | Run the query when a table opens |
 | `datadigger.query.dateFormat` | `dmy` | How dates in filters are read (ISO always works) |
 | `datadigger.openTableInNewPanel` | `false` | Always open tables in a new panel |
+| `datadigger.edit.disableTriggers` | `false` | Default for disabling triggers on save / delete |
+| `datadigger.edit.inlineEditing` | `false` | Double click edits the cell in the grid |
+| `datadigger.backup.enabled` | `true` | JSON backup before update / delete |
+| `datadigger.backup.folder` | `""` | Backup folder (relative to the project); empty = extension storage |
 
 ## Development
 
