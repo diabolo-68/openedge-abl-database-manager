@@ -8,6 +8,7 @@ import { registerDataCommands } from './commands/dataCommands';
 import { TablePanelRegistry } from './data/tablePanel';
 import { EditorRegistry, backupFolderFor, registerRowCommands } from './commands/rowCommands';
 import { writeBackup } from './data/backup';
+import { registerExportCommands } from './commands/exportCommands';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
@@ -80,6 +81,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     editors,
     ...registerDataCommands(sessions, panels),
     ...registerRowCommands(panels, editors, context.extensionUri, context.globalStorageUri.fsPath, logger),
+    ...registerExportCommands(sessions, panels, logger),
   );
 
   await projects.refresh();

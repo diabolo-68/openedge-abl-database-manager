@@ -22,11 +22,13 @@ export interface PanelServices {
   onBeforeUpdate?: (panel: TablePanel, records: { rowid: string; values: Record<string, unknown> }[]) => void;
 }
 
-interface QueryParams {
+export interface QueryParams {
   where: string;
   useIndex?: string;
   by?: string;
   sort: SortSpec[];
+  /** what the user typed (before the column filters were added) */
+  userWhere?: string;
 }
 
 /** One data panel (webview) showing the records of a table. */
@@ -86,6 +88,11 @@ export class TablePanel implements vscode.Disposable {
 
   get loadedRows(): number {
     return this.loaded;
+  }
+
+  /** Parameters of the last successful query (used by exports) */
+  get lastQuery(): QueryParams | undefined {
+    return this.last;
   }
 
   private html(): string {
@@ -217,7 +224,7 @@ export class TablePanel implements vscode.Disposable {
     await this.closeQuery();
     this.post({ type: 'busy', busy: true, what: 'query' });
     const layout = this.services.layouts.get(db, table);
-    const params: QueryParams = { where: combined, useIndex: phrases.useIndex, by: phrases.by, sort };
+    const params: QueryParams = { where: combined, useIndex: phrases.useIndex, by: phrases.by, sort, userWhere: where };
     let r: OpenQueryResult;
     try {
       r = await this.session.request<OpenQueryResult>('query.open', {

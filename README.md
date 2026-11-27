@@ -74,6 +74,15 @@ since you read it. Each update or delete first writes a JSON backup of the recor
 Tables are read-only when the connection uses `-RO`, the database is read-only, `datadigger.readOnly` is set, or the table is a
 metaschema/VST table.
 
+### Export, dump & load
+- **Export** (Ctrl+S in the grid, or right-click a table): selected records or the whole current query to
+  CSV, Excel, JSON, XML, HTML, an ABL program or a Progress `.d` dump. The default file name comes from
+  `datadigger.dump.fileTemplate` (e.g. `<DB>/<DUMPNAME>.<TIMESTAMP>.<EXT>`).
+- **Load** (Ctrl+L): CSV, JSON or `.d`. DataDigger first checks the file inside a transaction that is undone and reports any
+  problems. It loads only after you confirm.
+- **Dump definitions**: right-click a table or a database → *Dump Definitions (.df)…*.
+- In a dev container or a remote, files are written in the remote workspace. Use *Download…* in the Explorer to copy them to your machine.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -92,6 +101,10 @@ metaschema/VST table.
 | `datadigger.edit.inlineEditing` | `false` | Double click edits the cell in the grid |
 | `datadigger.backup.enabled` | `true` | JSON backup before update / delete |
 | `datadigger.backup.folder` | `""` | Backup folder (relative to the project); empty = extension storage |
+| `datadigger.dump.folder` | `""` | Default export folder (relative to the project) |
+| `datadigger.dump.fileTemplate` | `<DUMPNAME>.<EXT>` | Default export file name |
+| `datadigger.dump.csvDelimiter` | `,` | CSV delimiter |
+| `datadigger.dump.maxRows` | `0` | Maximum records per export (0 = all) |
 
 ## Development
 

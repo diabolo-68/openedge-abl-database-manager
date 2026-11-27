@@ -103,6 +103,9 @@ export class TableView {
       h('button', { id: 'add', className: 'edit-only', title: 'Add a record (Ins)', onclick: () => this.action('add') }, 'Add'),
       h('button', { id: 'clone', className: 'edit-only', title: 'Clone the selected record (Shift+Ins)', onclick: () => this.action('clone') }, 'Clone'),
       h('button', { id: 'delete', className: 'edit-only danger', title: 'Delete the selected record(s) (Del)', onclick: () => this.action('delete') }, 'Delete'),
+      h('span', { className: 'sep' }),
+      h('button', { id: 'export', title: 'Export / dump records (Ctrl+S)', onclick: () => this.action('export') }, 'Export'),
+      h('button', { id: 'import', className: 'edit-only', title: 'Load records from a CSV, JSON or .d file (Ctrl+L)', onclick: () => this.action('import') }, 'Load'),
     );
     const footer = h('div', { id: 'footer' }, status, selection);
     root.replaceChildren(toolbar, error, columnsPanel, grid, footer);
@@ -207,9 +210,9 @@ export class TableView {
 
   /** Row action (handled by the extension: editor / delete confirmation) */
   action(action: RowAction): void {
-    if (this.readOnly && action !== 'view') return;
-    const rowids = action === 'add' ? [] : this.selectedRowids();
-    if (action !== 'add' && !rowids.length) {
+    if (this.readOnly && action !== 'view' && action !== 'export') return;
+    const rowids = action === 'add' || action === 'import' ? [] : this.selectedRowids();
+    if (!['add', 'export', 'import'].includes(action) && !rowids.length) {
       this.showError('Select one or more records first');
       return;
     }
@@ -340,6 +343,12 @@ export class TableView {
     } else if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
       e.preventDefault();
       this.run();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      this.action('export');
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      this.action('import');
     } else if (e.key === 'Insert') {
       e.preventDefault();
       this.action(e.shiftKey ? 'clone' : 'add');

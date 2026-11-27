@@ -177,6 +177,40 @@ procedure save:
   end finally.
 end procedure.
 
+/* Tables with schema delete validation can only be deleted with a static DELETE statement
+   (BUFFER-DELETE raises 7347): a small program is generated and compiled on the fly. */
+define temp-table ttStaticDelete no-undo
+  field cTable as character
+  field cProg  as character
+  index ix is primary unique cTable.
+
+procedure staticDelete:
+  define input parameter pcDb    as character no-undo.
+  define input parameter pcTable as character no-undo.
+  define input parameter prRowid as rowid     no-undo.
+  define input parameter plNoTrg as logical   no-undo.
+
+  define variable lcCode as longchar no-undo.
+  define variable cKey   as character no-undo.
+  cKey = pcDb + "." + pcTable + (if plNoTrg then ":notrg" else "").
+  find ttStaticDelete where ttStaticDelete.cTable = cKey no-error.
+  if not available ttStaticDelete then do:
+    create ttStaticDelete.
+    assign
+      ttStaticDelete.cTable = cKey
+      ttStaticDelete.cProg  = replace(session:temp-directory, "~\", "/") + "/dddel" + guid(generate-uuid) + ".p".
+    lcCode =
+      "block-level on error undo, throw.~n" +
+      "define input parameter prRowid as rowid no-undo.~n" +
+      (if plNoTrg then "disable triggers for load of &T.~n" else "") +
+      "find &T where rowid(&T) = prRowid exclusive-lock no-wait no-error.~n" +
+      "if available &T then delete &T.~n".
+    lcCode = replace(lcCode, "&T", pcDb + "." + pcTable).
+    copy-lob from lcCode to file ttStaticDelete.cProg no-convert.
+  end.
+  run value(ttStaticDelete.cProg) (prRowid).
+end procedure.
+
 procedure delete:
   define input  parameter poParams as JsonObject no-undo.
   define output parameter poResult as JsonConstruct no-undo.
@@ -205,7 +239,13 @@ procedure delete:
       if not hBuffer:available then next. /* already gone */
       publish "ddPreDelete" (cDb, cTable, recordValues(hBuffer), output cVeto).
       if cVeto > "" then undo, throw new Progress.Lang.AppError(cVeto, 0).
-      hBuffer:buffer-delete().
+      do on error undo, throw:
+        hBuffer:buffer-delete().
+        catch eDel as Progress.Lang.Error:
+          if eDel:GetMessageNum(1) <> 7347 then undo, throw eDel.
+          run staticDelete(cDb, cTable, hBuffer:rowid, pLog(poParams, "disableTriggers", false)).
+        end catch.
+      end.
       iDone = iDone + 1.
     end.
   end.

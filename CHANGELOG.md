@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Phase 5 — Export, dump & load
+- **Export** the selected records or the whole current query (with its WHERE / USE-INDEX / BY) to CSV, Excel (`.xlsx` with an auto filter and a frozen header), JSON (extents as arrays), XML, HTML, an ABL program (`CREATE` / `ASSIGN`) or a Progress `.d` dump (`EXPORT` format). Exports are written batch by batch, with progress, a cancel button and `datadigger.dump.maxRows`.
+- Dump file name template `datadigger.dump.fileTemplate` with DataDigger tags (`<DB>`, `<TABLE>`, `<DUMPNAME>`, `<TIMESTAMP>`, `<USERID>`, `<DAYNAME>`, …) and `${env:NAME}`. Default folder `datadigger.dump.folder`.
+- **Load** CSV (delimiter auto-detected), JSON or `.d` files. Columns map to fields by name, label or `field[n]`, and unknown columns are reported. Every load runs a check first (a dry run inside a transaction that is undone) and shows a report of the problems, then loads on confirmation. Records with problems are skipped.
+- **Dump definitions** (`.df`) of a table or of a whole database (`prodict/dump_df.p`).
+- Tables with schema delete validation are deleted with a generated static `DELETE`, so their validation expression runs (dynamic `BUFFER-DELETE` refuses them with error 7347).
+- Toolbar buttons *Export* (Ctrl+S) and *Load* (Ctrl+L), and context menu entries in the tree.
+- Snapshot tests for every export format.
+
 ## [0.2.0]
 
 ### Phase 4 — Editing data

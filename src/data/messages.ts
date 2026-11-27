@@ -56,7 +56,7 @@ export type FromWebview =
   | { type: 'action'; action: RowAction; rowids: string[]; column?: string }
   | { type: 'inlineEdit'; rowid: string; key: string; value: string; original: unknown };
 
-export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view';
+export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import';
 
 export type EditorMode = 'edit' | 'create' | 'clone' | 'view';
 
