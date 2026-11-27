@@ -249,6 +249,29 @@
         "title": "Dig into Table under Cursor",
         "category": "DataDigger",
         "icon": "$(search)"
+      },
+      {
+        "command": "datadigger.generateCode",
+        "title": "Generate Code…",
+        "category": "DataDigger",
+        "icon": "$(symbol-snippet)"
+      },
+      {
+        "command": "datadigger.compileCheck",
+        "title": "Compile Check with Connected Databases",
+        "category": "DataDigger",
+        "icon": "$(check)"
+      },
+      {
+        "command": "datadigger.openTemplateFolder",
+        "title": "Open Code Templates Folder",
+        "category": "DataDigger",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "datadigger.row.generate",
+        "title": "Generate Code",
+        "category": "DataDigger"
       }
     ],
     "configuration": {
@@ -353,6 +376,21 @@
           "default": 0,
           "minimum": 0,
           "description": "Maximum number of records exported (0 = no limit). Does not apply to .d dumps."
+        },
+        "datadigger.codegen.abbreviateTypes": {
+          "type": "boolean",
+          "default": false,
+          "description": "Generate char / int / dec / log instead of character / integer / decimal / logical."
+        },
+        "datadigger.codegen.qualifyDatabase": {
+          "type": "boolean",
+          "default": true,
+          "description": "Qualify table names with the database name in generated code."
+        },
+        "datadigger.codegen.templateFolder": {
+          "type": "string",
+          "default": ".datadigger/templates",
+          "description": "Folder (relative to the project root) with user code templates (*.tpl)."
         }
       }
     },
@@ -420,6 +458,11 @@
         },
         {
           "command": "datadigger.openDataDictionary",
+          "when": "view == datadigger.schema",
+          "group": "3_tools"
+        },
+        {
+          "command": "datadigger.openTemplateFolder",
           "when": "view == datadigger.schema",
           "group": "3_tools"
         }
@@ -499,6 +542,11 @@
           "command": "datadigger.deleteFavouriteGroup",
           "when": "view == datadigger.schema && viewItem == favGroup",
           "group": "1_group"
+        },
+        {
+          "command": "datadigger.generateCode",
+          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "group": "4_code"
         }
       ],
       "commandPalette": [
@@ -561,6 +609,10 @@
         {
           "command": "datadigger.toggleFavourite",
           "when": "false"
+        },
+        {
+          "command": "datadigger.row.generate",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -568,6 +620,11 @@
           "command": "datadigger.openTableAtCursor",
           "when": "editorLangId == abl || resourceExtname =~ /\\.(p|w|i|cls|t)$/",
           "group": "navigation@90"
+        },
+        {
+          "command": "datadigger.compileCheck",
+          "when": "resourceExtname =~ /\\.(p|i|cls|w|t)$/",
+          "group": "navigation@91"
         }
       ]
     },

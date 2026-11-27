@@ -108,6 +108,7 @@ export class TableView {
       h('button', { id: 'delete', className: 'edit-only danger', title: 'Delete the selected record(s) (Del)', onclick: () => this.action('delete') }, 'Delete'),
       h('span', { className: 'sep' }),
       h('button', { id: 'export', title: 'Export / dump records (Ctrl+S)', onclick: () => this.action('export') }, 'Export'),
+      h('button', { id: 'generate', title: 'Generate ABL code for this table / query', onclick: () => this.action('generate') }, 'Code'),
       h('button', { id: 'import', className: 'edit-only', title: 'Load records from a CSV, JSON or .d file (Ctrl+L)', onclick: () => this.action('import') }, 'Load'),
     );
     const footer = h('div', { id: 'footer' }, status, selection);
@@ -230,9 +231,9 @@ export class TableView {
 
   /** Row action (handled by the extension: editor / delete confirmation) */
   action(action: RowAction): void {
-    const always: RowAction[] = ['view', 'export', 'compare', 'queries', 'favourite'];
+    const always: RowAction[] = ['view', 'export', 'compare', 'queries', 'favourite', 'generate'];
     if (this.readOnly && !always.includes(action)) return;
-    const noRows: RowAction[] = ['add', 'import', 'queries', 'favourite'];
+    const noRows: RowAction[] = ['add', 'import', 'queries', 'favourite', 'generate'];
     const rowids = noRows.includes(action) ? [] : this.selectedRowids();
     if (action === 'compare' && rowids.length !== 2) {
       this.showError('Select exactly two records to compare');

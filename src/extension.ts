@@ -10,6 +10,7 @@ import { EditorRegistry, backupFolderFor, registerRowCommands } from './commands
 import { writeBackup } from './data/backup';
 import { registerExportCommands } from './commands/exportCommands';
 import { registerProductivityCommands } from './commands/productivityCommands';
+import { registerCodegenCommands } from './commands/codegenCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
@@ -89,6 +90,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerRowCommands(panels, editors, context.extensionUri, context.globalStorageUri.fsPath, logger),
     ...registerExportCommands(sessions, panels, logger),
     ...registerProductivityCommands(sessions, panels, tree, favourites, savedQueries, logger),
+    ...registerCodegenCommands(sessions, panels, logger),
   );
 
   await projects.refresh();

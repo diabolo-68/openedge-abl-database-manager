@@ -99,6 +99,27 @@ metaschema/VST table.
 | Ctrl+Enter, F5 | data panel | run the query |
 | Ctrl+S / Ctrl+L | data panel | export / load |
 
+### Code generation
+Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
+
+| Generator | Output |
+|---|---|
+| Temp-table definition | `DEFINE TEMP-TABLE` with all fields and indexes, or `LIKE` the table |
+| ASSIGN statement | every field (extents element by element) with initial values |
+| FOR EACH / BUFFER-COPY | using the WHERE / USE-INDEX / BY of the data panel |
+| Bulk delete | deletes the query's records in transactions of 1000 |
+| Dump / load procedure | `EXPORT` / `IMPORT` program |
+| Active record class | properties + `Find` / `Save` / `Delete` on the primary key |
+
+**Your own templates**: put `*.tpl` files in `.datadigger/templates` (*Open Code Templates Folder* creates an example).
+The output extension comes from the name (`dataset.i.tpl` → `.i`). Syntax: `{{tableName}}`, `{{db}}`, `{{where}}`,
+`{{#fields}}…{{/fields}}` with `name`, `ablType`, `shortType`, `format`, `label`, `extent`, `isExtent`, `isLob`,
+`initialLiteral`, `{{#elements}}{{element}}{{/elements}}`; `{{#indexes}}` with `name`, `primary`, `unique`, `fields`;
+`{{^@last}},{{/@last}}`, `{{@number}}`.
+
+**Compile Check with Connected Databases** (editor context menu) compiles the current file with the project's
+databases and reports errors as diagnostics. The ABL extension compiles without database connections.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -121,6 +142,9 @@ metaschema/VST table.
 | `datadigger.dump.fileTemplate` | `<DUMPNAME>.<EXT>` | Default export file name |
 | `datadigger.dump.csvDelimiter` | `,` | CSV delimiter |
 | `datadigger.dump.maxRows` | `0` | Maximum records per export (0 = all) |
+| `datadigger.codegen.abbreviateTypes` | `false` | `char`/`int`/`dec`/`log` in generated code |
+| `datadigger.codegen.qualifyDatabase` | `true` | Qualify tables with the database name |
+| `datadigger.codegen.templateFolder` | `.datadigger/templates` | Folder of user templates |
 
 ## Development
 

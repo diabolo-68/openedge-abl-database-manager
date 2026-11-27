@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Phase 7 — Code generation
+- *Generate Code…* (tree context menu, *Code* button in the data panel, palette): temp-table definition (all fields, or `LIKE`; with indexes; abbreviated types optional), `ASSIGN` statement, `FOR EACH` with the panel's query, `BUFFER-COPY` to a temp-table, bulk delete routine (transactions of 1000), dump/load procedure, active-record class (properties, `Find` / `Save` / `Delete` on the primary key, `LoadFrom(BUFFER …)`).
+- **Generate your own code**: mustache-like user templates (`*.tpl`) in `datadigger.codegen.templateFolder`, with a schema model (fields, types, extents, indexes, initial values, query). *Open Code Templates Folder* creates a sample.
+- **Compile Check with Connected Databases** (editor context menu): compiles the current file in the backend session and shows the errors as diagnostics.
+- Every generator is snapshot-tested and compiled against the real sports2020 schema in the integration tests.
+
 ## [0.4.0]
 
 ### Phase 6 — Productivity

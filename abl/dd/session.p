@@ -129,6 +129,61 @@ procedure disconnect:
   poResult = oRes.
 end procedure.
 
+/* Compiles a piece of generated code with the connected databases:
+   { code, ext: "p"|"i"|"cls", className } -> { ok, messages:[{ row, message }] } */
+procedure compileCheck:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDir     as character  no-undo.
+  define variable cExt     as character  no-undo.
+  define variable cFile    as character  no-undo.
+  define variable cTarget  as character  no-undo.
+  define variable cPropath as character  no-undo.
+  define variable lcCode   as longchar   no-undo.
+  define variable oRes     as JsonObject no-undo.
+  define variable oMsgs    as JsonArray  no-undo.
+  define variable oMsg     as JsonObject no-undo.
+  define variable i        as integer    no-undo.
+
+  cExt = pChar(poParams, "ext", "p").
+  cDir = replace(session:temp-directory, "~\", "/") + "/ddcc" + replace(guid(generate-uuid), "-", "").
+  os-create-dir value(cDir).
+  lcCode = poParams:GetLongchar("code").
+  if cExt = "cls" then cFile = cDir + "/" + pChar(poParams, "className", "Generated") + ".cls".
+  else cFile = cDir + "/generated." + cExt.
+  copy-lob from lcCode to file cFile no-convert.
+  cTarget = cFile.
+  if cExt = "i" then do:
+    cTarget = cDir + "/wrapper.p".
+    lcCode = "~{" + cFile + "~}~n".
+    copy-lob from lcCode to file cTarget no-convert.
+  end.
+
+  cPropath = propath.
+  propath = cDir + "," + propath.
+  compile value(cTarget) save = false no-error.
+  propath = cPropath.
+
+  oRes = new JsonObject().
+  oMsgs = new JsonArray().
+  do i = 1 to compiler:num-messages:
+    oMsg = new JsonObject().
+    oMsg:Add("row", compiler:get-row(i)).
+    oMsg:Add("message", compiler:get-message(i)).
+    oMsg:Add("error", compiler:get-error-column(i) <> ? and not compiler:warning).
+    oMsgs:Add(oMsg).
+  end.
+  oRes:Add("ok", not compiler:error).
+  oRes:Add("messages", oMsgs).
+  poResult = oRes.
+  finally:
+    if cFile > "" then os-delete value(cFile) no-error.
+    if cTarget <> cFile and cTarget > "" then os-delete value(cTarget) no-error.
+    if cDir > "" then os-delete value(cDir) recursive no-error.
+  end finally.
+end procedure.
+
 /* Returns its parameters (protocol / codepage tests) */
 procedure echo:
   define input  parameter poParams as JsonObject no-undo.
