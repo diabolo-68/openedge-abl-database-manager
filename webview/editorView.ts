@@ -120,6 +120,9 @@ export class EditorView {
         this.fieldByKey.set(k, f);
         const input = this.inputFor(f, k, common.get(k));
         this.inputs.set(k, input);
+        if (isLob(f.type) && init.records.length === 1 && init.records[0].rowid) {
+          return h('div', { className: 'lob' }, input, h('button', { 'data-lob': f.name, title: `Open the ${f.type.toUpperCase()} content`, onclick: () => this.host.postMessage({ type: 'openLob', field: f.name }) }, 'Open'));
+        }
         return f.extent > 0 ? h('div', { className: 'extent' }, h('span', { className: 'ext', text: `[${k.slice(f.name.length + 1, -1)}]` }), input) : input;
       });
       form.append(

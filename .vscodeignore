@@ -7,4 +7,5 @@
 !CHANGELOG.md
 !LICENSE
 !walkthrough/**
+!docs/**
 dist/**/*.map

@@ -381,6 +381,9 @@ export class TableView {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       this.action('import');
+    } else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key) && !e.altKey) {
+      e.preventDefault();
+      this.moveCursor(e.key, e.shiftKey);
     } else if (e.key === 'Insert') {
       e.preventDefault();
       this.action(e.shiftKey ? 'clone' : 'add');
@@ -391,6 +394,27 @@ export class TableView {
       e.preventDefault();
       this.action(this.readOnly ? 'view' : 'edit');
     }
+  }
+
+  private cursor = -1;
+
+  /** Keyboard row navigation (Shift extends the selection) */
+  moveCursor(key: string, extend: boolean): void {
+    if (!this.rows.length) return;
+    const page = Math.max(1, Math.floor(this.el.grid.clientHeight / 22) - 2);
+    const selected = this.selection.indexes()[0];
+    // without a current row, ArrowDown starts on the first row and the other keys move from it
+    const cur = this.cursor >= 0 ? this.cursor : selected ?? (key === 'ArrowDown' ? -1 : 0);
+    const delta: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page };
+    let next = key === 'Home' ? 0 : key === 'End' ? this.rows.length - 1 : cur + (delta[key] ?? 0);
+    next = Math.max(0, Math.min(this.rows.length - 1, next));
+    this.cursor = next;
+    this.selection.click(next, false, extend);
+    this.refreshSelection();
+    const tr = this.el.tbody.querySelector<HTMLElement>(`tr[data-i="${next}"]`);
+    tr?.scrollIntoView?.({ block: 'nearest' });
+    tr?.setAttribute('aria-current', 'true');
+    if (key === 'End' || next >= this.rows.length - 2) this.onScroll();
   }
 
   /** Double click: inline cell editor when enabled, otherwise the record editor */

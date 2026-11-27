@@ -184,6 +184,61 @@ procedure compileCheck:
   end finally.
 end procedure.
 
+/* Multi-tenancy: { db } -> { multiTenant, effective, tenants:[{ name, id, type }] } */
+procedure tenants:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb    as character  no-undo.
+  define variable hBuf   as handle     no-undo.
+  define variable hQuery as handle     no-undo.
+  define variable oRes   as JsonObject no-undo.
+  define variable oList  as JsonArray  no-undo.
+  define variable oT     as JsonObject no-undo.
+
+  cDb = pChar(poParams, "db", "").
+  if not connected(cDb) then undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", cDb), 0).
+  oRes = new JsonObject().
+  oList = new JsonArray().
+  oRes:Add("multiTenant", is-db-multi-tenant(cDb)).
+  if is-db-multi-tenant(cDb) then do:
+    oRes:Add("effective", get-effective-tenant-name(cDb)).
+    create buffer hBuf for table cDb + "._Tenant".
+    create query hQuery.
+    hQuery:set-buffers(hBuf).
+    hQuery:query-prepare("for each _Tenant no-lock by _Tenant._Tenant-Name").
+    hQuery:query-open().
+    hQuery:get-first().
+    do while not hQuery:query-off-end:
+      oT = new JsonObject().
+      oT:Add("name", hBuf::_Tenant-Name).
+      oT:Add("id", hBuf::_TenantId).
+      oT:Add("type", hBuf::_Tenant-Type).
+      oList:Add(oT).
+      hQuery:get-next().
+    end.
+    delete object hQuery.
+    delete object hBuf.
+  end.
+  else oRes:AddNull("effective").
+  oRes:Add("tenants", oList).
+  poResult = oRes.
+end procedure.
+
+/* { db, tenant } -> { effective }  (requires a super-tenant user) */
+procedure setTenant:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+  define variable cDb  as character  no-undo.
+  define variable oRes as JsonObject no-undo.
+  cDb = pChar(poParams, "db", "").
+  if not is-db-multi-tenant(cDb) then undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not multi-tenant", cDb), 0).
+  set-effective-tenant(pChar(poParams, "tenant", ""), cDb).
+  oRes = new JsonObject().
+  oRes:Add("effective", get-effective-tenant-name(cDb)).
+  poResult = oRes.
+end procedure.
+
 /* Returns its parameters (protocol / codepage tests) */
 procedure echo:
   define input  parameter poParams as JsonObject no-undo.

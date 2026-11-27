@@ -282,3 +282,60 @@ procedure getSignature:
     run closeMeta(hQuery).
   end finally.
 end procedure.
+
+/* ---------------------------------------------------------------------- */
+/* Sequences: { db } -> [{ name, initial, increment, min, max, cycle, current }] */
+procedure getSequences:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb    as character  no-undo.
+  define variable hQuery as handle     no-undo.
+  define variable hSeq   as handle     no-undo.
+  define variable oList  as JsonArray  no-undo.
+  define variable oSeq   as JsonObject no-undo.
+  define variable iCur   as int64      no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  oList = new JsonArray().
+  hQuery = openMeta(cDb, "_Sequence", "for each _Sequence no-lock by _Sequence._Seq-Name").
+  hSeq = hQuery:get-buffer-handle(1).
+  hQuery:get-first().
+  do while not hQuery:query-off-end:
+    oSeq = new JsonObject().
+    oSeq:Add("name", hSeq::_Seq-Name).
+    oSeq:Add("initial", hSeq::_Seq-Init).
+    oSeq:Add("increment", hSeq::_Seq-Incr).
+    oSeq:Add("min", hSeq::_Seq-Min).
+    if hSeq::_Seq-Max = ? then oSeq:AddNull("max"). else oSeq:Add("max", hSeq::_Seq-Max).
+    oSeq:Add("cycle", hSeq::_Cycle-Ok).
+    iCur = dynamic-current-value(hSeq::_Seq-Name, cDb) no-error.
+    if error-status:error then oSeq:AddNull("current"). else oSeq:Add("current", iCur).
+    oList:Add(oSeq).
+    hQuery:get-next().
+  end.
+  poResult = oList.
+  finally:
+    run closeMeta(hQuery).
+  end finally.
+end procedure.
+
+/* { db, name, value } -> { name, current } */
+procedure setSequence:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb   as character  no-undo.
+  define variable cName as character  no-undo.
+  define variable oRes  as JsonObject no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  if dbrestrictions(cDb) matches "*READ-ONLY*" then
+    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is connected read-only", cDb), 0).
+  cName = pChar(poParams, "name", "").
+  dynamic-current-value(cName, cDb) = poParams:GetInt64("value").
+  oRes = new JsonObject().
+  oRes:Add("name", cName).
+  oRes:Add("current", dynamic-current-value(cName, cDb)).
+  poResult = oRes.
+end procedure.

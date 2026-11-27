@@ -124,6 +124,18 @@ export class ProjectSession implements vscode.Disposable {
     return this.databases().find((d) => d.name.toLowerCase() === name.toLowerCase());
   }
 
+  private readonly tenants = new Map<string, string>();
+
+  /** Effective tenant set from DataDigger (undefined: not multi-tenant / never set) */
+  tenantOf(db: string): string | undefined {
+    return this.tenants.get(db.toLowerCase());
+  }
+
+  setTenantOf(db: string, tenant: string): void {
+    this.tenants.set(db.toLowerCase(), tenant);
+    this.emitter.fire(this);
+  }
+
   /** Read-only: global setting, -RO connection, or read-only database restriction */
   isReadOnly(db: string): boolean {
     if (vscode.workspace.getConfiguration('datadigger').get<boolean>('readOnly')) return true;
@@ -237,6 +249,7 @@ export class ProjectSession implements vscode.Disposable {
     const b = this.backend;
     this.backend = undefined;
     this.hooksInfo = undefined;
+    this.tenants.clear();
     this.statuses.clear();
     this.schema.clear();
     if (b) await b.stop();

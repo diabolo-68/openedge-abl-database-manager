@@ -24,24 +24,38 @@ export function tableKey(db: string, table: string, dbIndependent = false): stri
 }
 
 export class LayoutStore {
+  /** write-through cache: reads never depend on the Memento's asynchronous storage round trip */
+  private readonly cache = new Map<string, TableLayout | undefined>();
+
   constructor(private readonly store: KeyValueStore) {}
 
+  private key(db: string, table: string): string {
+    return `layout:${tableKey(db, table)}`;
+  }
+
+  private raw(db: string, table: string): Partial<TableLayout> | undefined {
+    const k = this.key(db, table);
+    return this.cache.has(k) ? this.cache.get(k) : this.store.get<Partial<TableLayout>>(k);
+  }
+
   get(db: string, table: string): TableLayout {
-    const l = this.store.get<Partial<TableLayout>>(`layout:${tableKey(db, table)}`);
-    return { ...EMPTY_LAYOUT, ...(l ?? {}) };
+    return { ...EMPTY_LAYOUT, ...(this.raw(db, table) ?? {}) };
   }
 
   /** true when the user saved a layout for the table */
   has(db: string, table: string): boolean {
-    return this.store.get(`layout:${tableKey(db, table)}`) !== undefined;
+    return this.raw(db, table) !== undefined;
   }
 
   async set(db: string, table: string, layout: TableLayout): Promise<void> {
-    await this.store.update(`layout:${tableKey(db, table)}`, layout);
+    const copy = JSON.parse(JSON.stringify(layout)) as TableLayout;
+    this.cache.set(this.key(db, table), copy);
+    await this.store.update(this.key(db, table), copy);
   }
 
   async reset(db: string, table: string): Promise<void> {
-    await this.store.update(`layout:${tableKey(db, table)}`, undefined);
+    this.cache.set(this.key(db, table), undefined);
+    await this.store.update(this.key(db, table), undefined);
   }
 }
 

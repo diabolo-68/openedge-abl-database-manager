@@ -154,7 +154,10 @@ function rowJson returns JsonObject (phBuffer as handle, pcColumns as character)
   oRaw  = new JsonArray().
   oDisp = new JsonArray().
   oRow:Add("r", string(phBuffer:rowid)).
-  oRow:Add("i", integer(phBuffer:recid)).
+  /* RECID is not available on every DataServer */
+  iExt = integer(phBuffer:recid) no-error.
+  oRow:Add("i", (if error-status:error or iExt = ? then 0 else iExt)).
+  iExt = 0.
   do i = 1 to num-entries(pcColumns):
     cCol = entry(i, pcColumns).
     hFld = phBuffer:buffer-field(entry(1, cCol, ":")).
@@ -424,6 +427,89 @@ procedure getRows:
   oRes = new JsonObject().
   oRes:Add("rows", oRows).
   oRes:Add("missing", oMissing).
+  poResult = oRes.
+  finally:
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.
+
+/* LOB content, loaded on demand: { db, table, rowid, field, maxChars } -> { type, size, text?, truncated } */
+procedure getLob:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb     as character  no-undo.
+  define variable hBuffer as handle     no-undo.
+  define variable hField  as handle     no-undo.
+  define variable lcText  as longchar   no-undo.
+  define variable mData   as memptr     no-undo.
+  define variable iMax    as int64      no-undo.
+  define variable iSize   as int64      no-undo.
+  define variable oRes    as JsonObject no-undo.
+  define variable cHex    as character  no-undo.
+  define variable i       as integer    no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  iMax = pInt(poParams, "maxChars", 1000000).
+  create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
+  hBuffer:find-by-rowid(to-rowid(pChar(poParams, "rowid", "")), no-lock) no-error.
+  if not hBuffer:available then undo, throw new Progress.Lang.AppError("Record not found", 0).
+  hField = hBuffer:buffer-field(pChar(poParams, "field", "")).
+  oRes = new JsonObject().
+  oRes:Add("type", hField:data-type).
+  if hField:buffer-value = ? then do:
+    oRes:AddNull("text").
+    oRes:Add("size", 0).
+    oRes:Add("truncated", false).
+  end.
+  else if hField:data-type = "clob" then do:
+    copy-lob from hField:buffer-value to lcText.
+    iSize = length(lcText).
+    oRes:Add("size", iSize).
+    oRes:Add("truncated", iSize > iMax).
+    if iSize > iMax then lcText = substring(lcText, 1, iMax).
+    oRes:Add("text", lcText).
+  end.
+  else do:
+    copy-lob from hField:buffer-value to mData.
+    iSize = get-size(mData).
+    oRes:Add("size", iSize).
+    oRes:Add("truncated", iSize > 4096).
+    do i = 1 to min(iSize, 4096):
+      cHex = cHex + string(hex-encode(get-bytes(mData, i, 1))).
+    end.
+    oRes:Add("hex", cHex).
+  end.
+  poResult = oRes.
+  finally:
+    set-size(mData) = 0.
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.
+
+/* Writes a LOB to a file: { db, table, rowid, field, file } -> { file, size } */
+procedure saveLob:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb     as character  no-undo.
+  define variable hBuffer as handle     no-undo.
+  define variable hField  as handle     no-undo.
+  define variable cFile   as character  no-undo.
+  define variable oRes    as JsonObject no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  cFile = pChar(poParams, "file", "").
+  create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
+  hBuffer:find-by-rowid(to-rowid(pChar(poParams, "rowid", "")), no-lock) no-error.
+  if not hBuffer:available then undo, throw new Progress.Lang.AppError("Record not found", 0).
+  hField = hBuffer:buffer-field(pChar(poParams, "field", "")).
+  if hField:buffer-value = ? then undo, throw new Progress.Lang.AppError(substitute("&1 is unknown (?)", hField:name), 0).
+  copy-lob from hField:buffer-value to file cFile no-convert.
+  file-info:file-name = cFile.
+  oRes = new JsonObject().
+  oRes:Add("file", cFile).
+  oRes:Add("size", file-info:file-size).
   poResult = oRes.
   finally:
     if valid-handle(hBuffer) then delete object hBuffer.

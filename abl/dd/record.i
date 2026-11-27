@@ -93,6 +93,13 @@ function isoOffset returns integer (pcIso as character):
   return (if cTz begins "-" then -1 else 1) * (integer(substring(cTz, 2, 2)) * 60 + integer(substring(cTz, 5, 2))).
 end function.
 
+/* JSON numbers as text always use "." — independent of -E / -numdec / SESSION:NUMERIC-FORMAT */
+function decimalFromText returns decimal (pcText as character):
+  if session:numeric-decimal-point <> "." then
+    pcText = replace(pcText, ".", session:numeric-decimal-point).
+  return decimal(pcText).
+end function.
+
 /* Assigns element piIdx of a JsonArray to a field (element piExt) with type conversion */
 procedure assignFromJson:
   define input parameter phField as handle    no-undo.
@@ -118,7 +125,7 @@ procedure assignFromJson:
     when "integer" or when "int64" or when "recid" then
       phField:buffer-value(piExt) = (if iType = 2 then int64(poArr:GetDecimal(piIdx)) else int64(cText)).
     when "decimal" then
-      phField:buffer-value(piExt) = (if iType = 2 then poArr:GetDecimal(piIdx) else decimal(cText)).
+      phField:buffer-value(piExt) = (if iType = 2 then poArr:GetDecimal(piIdx) else decimalFromText(cText)).
     when "logical" then do:
       if iType = 3 then phField:buffer-value(piExt) = poArr:GetLogical(piIdx).
       else if lookup(cText, "yes,true,y,1") > 0 then phField:buffer-value(piExt) = true.

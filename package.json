@@ -2,7 +2,7 @@
   "name": "datadigger-reloaded",
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "0.5.0",
+  "version": "0.9.0",
   "publisher": "datadigger-reloaded",
   "license": "MIT",
   "engines": {
@@ -272,6 +272,23 @@
         "command": "datadigger.row.generate",
         "title": "Generate Code",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.editSequence",
+        "title": "Set Sequence Value…",
+        "category": "DataDigger",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "datadigger.setTenant",
+        "title": "Set Effective Tenant…",
+        "category": "DataDigger",
+        "icon": "$(organization)"
+      },
+      {
+        "command": "datadigger.openLob",
+        "title": "Open LOB",
+        "category": "DataDigger"
       }
     ],
     "configuration": {
@@ -409,6 +426,17 @@
             "type": "string"
           },
           "markdownDescription": "Accent colour per database for the data panels, e.g. `{ \"proddb\": \"#d32f2f\" }` to recognise production at a glance."
+        },
+        "datadigger.query.maxLoadedRows": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 0,
+          "description": "Maximum number of records loaded in a data panel while scrolling (0 = no limit). Use Export for more."
+        },
+        "datadigger.tables.showSequences": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a Sequences node (current values, editable) under each database."
         }
       }
     },
@@ -493,7 +521,7 @@
         },
         {
           "command": "datadigger.disconnectDb",
-          "when": "view == datadigger.schema && viewItem == db.connected",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
           "group": "1_db"
         },
         {
@@ -533,7 +561,7 @@
         },
         {
           "command": "datadigger.dumpDf",
-          "when": "view == datadigger.schema && viewItem =~ /^(table|db.connected)/",
+          "when": "view == datadigger.schema && viewItem =~ /^(table|db\\.connected)/",
           "group": "2_data@3"
         },
         {
@@ -565,6 +593,16 @@
           "command": "datadigger.generateCode",
           "when": "view == datadigger.schema && viewItem =~ /^table/",
           "group": "4_code"
+        },
+        {
+          "command": "datadigger.editSequence",
+          "when": "view == datadigger.schema && viewItem == sequence",
+          "group": "inline"
+        },
+        {
+          "command": "datadigger.setTenant",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "group": "1_db@2"
         }
       ],
       "commandPalette": [
@@ -631,6 +669,14 @@
         {
           "command": "datadigger.row.generate",
           "when": "false"
+        },
+        {
+          "command": "datadigger.editSequence",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.openLob",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -662,6 +708,47 @@
         "command": "datadigger.openTable",
         "key": "ctrl+alt+t",
         "mac": "cmd+alt+t"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "datadigger.getStarted",
+        "title": "Get started with DataDigger Reloaded",
+        "description": "Browse, query and edit OpenEdge databases with the connections of your OpenEdge ABL project.",
+        "steps": [
+          {
+            "id": "runtime",
+            "title": "Declare your OpenEdge runtime",
+            "description": "DataDigger uses the runtimes of the OpenEdge ABL extension.\n[Open settings](command:workbench.action.openSettings?%5B%22abl.configuration.runtimes%22%5D)",
+            "media": {
+              "markdown": "walkthrough/runtime.md"
+            }
+          },
+          {
+            "id": "project",
+            "title": "Describe the databases in openedge-project.json",
+            "description": "Add your databases to `dbConnections`; profiles and `.vscode/profile.json` are supported.",
+            "media": {
+              "markdown": "walkthrough/project.md"
+            }
+          },
+          {
+            "id": "browse",
+            "title": "Open the DataDigger view",
+            "description": "Browse tables, fields and indexes and open a table.\n[Show DataDigger](command:datadigger.focus)",
+            "media": {
+              "markdown": "walkthrough/browse.md"
+            }
+          },
+          {
+            "id": "query",
+            "title": "Query, filter, edit and export",
+            "description": "Type a WHERE clause, filter columns, edit records and export data.\n[Open a table](command:datadigger.openTable)",
+            "media": {
+              "markdown": "walkthrough/query.md"
+            }
+          }
+        ]
       }
     ]
   },

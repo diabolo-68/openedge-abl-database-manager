@@ -43,3 +43,19 @@ export interface IndexInfo {
   description: string;
   fields: IndexField[];
 }
+
+export interface SequenceInfo {
+  name: string;
+  initial: number;
+  increment: number;
+  min: number;
+  max: number | null;
+  cycle: boolean;
+  current: number | null;
+}
+
+export interface TenantInfo {
+  multiTenant: boolean;
+  effective: string | null;
+  tenants: { name: string; id: number; type: string }[];
+}

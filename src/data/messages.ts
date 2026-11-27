@@ -87,4 +87,5 @@ export type FromEditor =
   | { type: 'ready' }
   | { type: 'save'; changes: Record<string, unknown>; disableTriggers: boolean }
   | { type: 'cancel' }
-  | { type: 'copy'; text: string };
+  | { type: 'copy'; text: string }
+  | { type: 'openLob'; field: string };

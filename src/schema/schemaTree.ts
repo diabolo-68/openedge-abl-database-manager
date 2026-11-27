@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { DatabaseInfo, ProjectSession, SessionManager } from '../backend/sessionManager';
 import { filterTables, needsFieldNames } from './tableFilter';
-import type { FieldInfo, IndexInfo, TableInfo } from './types';
+import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
 
 export type SchemaNode =
@@ -15,6 +15,8 @@ export type SchemaNode =
   | { kind: 'field'; session: ProjectSession; db: string; table: string; field: FieldInfo }
   | { kind: 'index'; session: ProjectSession; db: string; table: string; index: IndexInfo }
   | { kind: 'indexField'; name: string; descending: boolean }
+  | { kind: 'sequences'; session: ProjectSession; db: string }
+  | { kind: 'sequence'; session: ProjectSession; db: string; sequence: SequenceInfo }
   | { kind: 'message'; text: string; tooltip?: string; command?: vscode.Command; icon?: string };
 
 /** Command argument carried by table/field nodes (also accepted by the commands from the palette). */
@@ -118,9 +120,15 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const st = node.db.status;
         const item = new vscode.TreeItem(node.db.name, C.Collapsed);
         item.id = `${node.session.id}|${node.db.name}`;
-        item.contextValue = st?.connected ? 'db.connected' : 'db.disconnected';
+        item.contextValue = st?.connected ? (node.session.tenantOf(node.db.name) !== undefined ? 'db.connected.mt' : 'db.connected') : 'db.disconnected';
         item.description = st?.connected
-          ? [st.readOnly || node.db.readOnly ? 'read-only' : '', st.dbType && st.dbType !== 'PROGRESS' ? st.dbType : ''].filter(Boolean).join(' ')
+          ? [
+              st.readOnly || node.db.readOnly ? 'read-only' : '',
+              st.dbType && st.dbType !== 'PROGRESS' ? st.dbType : '',
+              node.session.tenantOf(node.db.name) ? `tenant ${node.session.tenantOf(node.db.name)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
           : st?.error
             ? 'not connected (error)'
             : node.session.state === 'ready'
@@ -190,6 +198,24 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         item.tooltip = i.description || undefined;
         return item;
       }
+      case 'sequences': {
+        const item = new vscode.TreeItem('Sequences', C.Collapsed);
+        item.id = `${node.session.id}|${node.db}|#sequences`;
+        item.iconPath = new vscode.ThemeIcon('list-ordered');
+        item.contextValue = 'sequences';
+        return item;
+      }
+      case 'sequence': {
+        const q = node.sequence;
+        const item = new vscode.TreeItem(q.name, C.None);
+        item.description = q.current === null ? '?' : String(q.current);
+        item.iconPath = new vscode.ThemeIcon('symbol-number');
+        item.contextValue = 'sequence';
+        item.tooltip = new vscode.MarkdownString(
+          `**${q.name}** = ${q.current ?? '?'}\n\nInitial ${q.initial}, increment ${q.increment}, min ${q.min}, max ${q.max ?? '?'}${q.cycle ? ', cycles' : ''}`,
+        );
+        return item;
+      }
       case 'indexField': {
         const item = new vscode.TreeItem(node.name, C.None);
         item.description = node.descending ? 'descending' : 'ascending';
@@ -257,8 +283,11 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const all = await s.schema.tables(db.name, opts.showSystem);
         const fieldsByTable = needsFieldNames(this._filter) ? await s.schema.fieldNames(db.name) : undefined;
         const tables = filterTables(all, this._filter, { ...opts, fieldsByTable });
-        if (!tables.length) return [{ kind: 'message', text: this._filter ? `No table matches "${this._filter}"` : 'No tables', icon: 'filter' }];
-        return tables.map((table) => ({ kind: 'table', session: s, db: db.name, table }));
+        // the Sequences node is not a table: shown after the tables, hidden while filtering
+        const seqNode: SchemaNode[] =
+          !this._filter && vscode.workspace.getConfiguration('datadigger.tables').get<boolean>('showSequences', true) ? [{ kind: 'sequences', session: s, db: db.name }] : [];
+        if (!tables.length) return [{ kind: 'message', text: this._filter ? `No table matches "${this._filter}"` : 'No tables', icon: 'filter' }, ...seqNode];
+        return [...tables.map((table): SchemaNode => ({ kind: 'table', session: s, db: db.name, table })), ...seqNode];
       }
       case 'table':
         return [
@@ -271,6 +300,11 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         return (await node.session.schema.indexes(node.db, node.table)).map((index) => ({ ...node, kind: 'index', index }));
       case 'index':
         return node.index.fields.map((f) => ({ kind: 'indexField', name: f.name, descending: f.descending }));
+      case 'sequences': {
+        const seqs = await node.session.request<SequenceInfo[]>('schema.getSequences', { db: node.db });
+        if (!seqs.length) return [{ kind: 'message', text: 'No sequences', icon: 'info' }];
+        return seqs.map((sequence) => ({ kind: 'sequence', session: node.session, db: node.db, sequence }));
+      }
       default:
         return [];
     }

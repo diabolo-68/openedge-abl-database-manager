@@ -5,7 +5,8 @@ Browse, query and edit **Progress OpenEdge** databases from VS Code. This is a V
 
 It runs on the *workspace* side, so it works the same locally, in **Dev Containers**, over Remote-SSH, in WSL and in Codespaces.
 
-> Status: under development. See `ROADMAP.md` for the plan and `CHANGELOG.md` for what is done.
+> Status: phases 0–9 of `ROADMAP.md` are implemented (v0.9.0). See `CHANGELOG.md` for the details and
+> `docs/MIGRATING.md` if you come from DataDigger.
 
 ## Requirements
 
@@ -163,6 +164,11 @@ end procedure.
 A failing hook is logged in the backend log and ignored. See `test/fixtures/workspace/hooks/myHooks.p` for a
 complete example.
 
+### Sequences, tenants, LOBs
+- *Sequences* under each database lists the current values. Use the pencil to set one.
+- Multi-tenant databases: right-click the database → *Set Effective Tenant…*.
+- BLOB / CLOB fields are loaded only when needed: *Open* in the record editor opens the content in VS Code.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -191,6 +197,8 @@ complete example.
 | `datadigger.hooks.procedure` | `""` | Customisation hooks procedure (relative to the project) |
 | `datadigger.panel.titleTemplate` | `<TABLE> · <DB>` | Data panel title |
 | `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
+| `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
+| `datadigger.tables.showSequences` | `true` | Show the Sequences node |
 
 ## Development
 
@@ -203,9 +211,25 @@ npm run test:e2e         # VS Code e2e tests with a fixture workspace (needs DLC
 npm run package          # build a .vsix into dist-vsix/
 ```
 
+| Suite | What | Count |
+|---|---|---|
+| unit (vitest, jsdom) | config parsing, protocol, query builder, filters, stores, webview DOM, exporters, generators, templates (with snapshots) | 163 |
+| integration (vitest) | real ABL backend on a fresh `sports2020` copy: protocol, schema, queries, CRUD, dump/load, hooks, generated code compiled with the ABL compiler, ABLUnit tests | 123 |
+| e2e (VS Code) | the extension in a VS Code instance with a fixture workspace and the real webviews | 66 |
+
 The tests find OpenEdge through `$DLC`, falling back to `C:\Progress\OpenEdge128`, `/usr/dlc` or `/psc/dlc`.
 To develop inside a container, set `OE_IMAGE` to an OpenEdge development image and use **Reopen in Container**
 (see the `.devcontainer` folder).
+
+## Known limitations
+
+- One ABL session per project. A long request blocks the other panels of the project until it ends or is stopped by
+  `datadigger.backend.requestTimeout` (`STOP-AFTER`). *Restart Backend* stops a session that hangs.
+- Dumps (`.d`) and loads, `.df` dumps and compile checks compile small programs on the fly, so the OpenEdge licence of the
+  session must allow compiling (any development licence).
+- `.d` files are written without the PSC trailer. The Data Administration tool loads them anyway.
+- DataServers and multi-tenant databases are handled, but they are only tested against the OpenEdge `sports2020` database.
+- CI runs the unit tests only. The integration and e2e tests need an OpenEdge installation.
 
 ## Licence
 

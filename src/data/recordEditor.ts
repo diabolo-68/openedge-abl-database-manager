@@ -103,6 +103,9 @@ export class RecordEditor implements vscode.Disposable {
       case 'copy':
         await vscode.env.clipboard.writeText(msg.text);
         break;
+      case 'openLob':
+        await vscode.commands.executeCommand('datadigger.openLob', { sessionId: this.session.id, db: this.ref.db, table: this.ref.table, rowid: this.records[0]?.rowid, field: msg.field });
+        break;
     }
   }
 

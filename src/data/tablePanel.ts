@@ -158,13 +158,13 @@ export class TablePanel implements vscode.Disposable {
           await this.init();
           break;
         case 'run':
-          await this.enqueue(() => this.run(msg.where, msg.filters, msg.sort));
+          await this.run(msg.where, msg.filters, msg.sort);
           break;
         case 'more':
-          await this.enqueue(() => this.more());
+          await this.more();
           break;
         case 'count':
-          await this.enqueue(() => this.count());
+          await this.count();
           break;
         case 'layout':
           await this.saveLayout(msg.layout);
@@ -238,8 +238,21 @@ export class TablePanel implements vscode.Disposable {
     if (id !== undefined && this.session.state === 'ready') await this.session.request('query.close', { queryId: id }).catch(() => undefined);
   }
 
-  /** Runs a query (also used by commands and tests) */
-  async run(where: string, filters: Record<string, string> = {}, sort: SortSpec[] = []): Promise<OpenQueryResult> {
+  /** Runs a query (also used by commands and tests); serialised with the other backend work of the panel */
+  run(where: string, filters: Record<string, string> = {}, sort: SortSpec[] = []): Promise<OpenQueryResult> {
+    return this.enqueue(() => this.doRun(where, filters, sort));
+  }
+
+  /** Next batch of the open query (serialised: concurrent calls never pass the row limit) */
+  more(): Promise<NextResult | undefined> {
+    return this.enqueue(() => this.doMore());
+  }
+
+  count(): Promise<number> {
+    return this.enqueue(() => this.doCount());
+  }
+
+  private async doRun(where: string, filters: Record<string, string>, sort: SortSpec[]): Promise<OpenQueryResult> {
     const { db, table } = this.ref;
     const cfg = this.config();
     const phrases = splitUserQuery(where);
@@ -276,8 +289,15 @@ export class TablePanel implements vscode.Disposable {
     return r;
   }
 
-  async more(): Promise<NextResult | undefined> {
+  private async doMore(): Promise<NextResult | undefined> {
     if (this.done || this.queryId === undefined) return undefined;
+    const max = vscode.workspace.getConfiguration('datadigger.query').get<number>('maxLoadedRows', 20000);
+    if (max > 0 && this.loaded >= max) {
+      this.post({ type: 'info', message: `${this.loaded} records loaded (datadigger.query.maxLoadedRows) — refine the query or export the data` });
+      this.post({ type: 'result', columns: this.columns, rows: [], append: true, done: true, ms: 0, query: '' });
+      await this.closeQuery();
+      return undefined;
+    }
     this.post({ type: 'busy', busy: true, what: 'more' });
     let r: NextResult;
     try {
@@ -292,7 +312,7 @@ export class TablePanel implements vscode.Disposable {
     return r;
   }
 
-  async count(): Promise<number> {
+  private async doCount(): Promise<number> {
     const { db, table } = this.ref;
     const p = this.last ?? { where: '', sort: [] };
     this.post({ type: 'busy', busy: true, what: 'count' });

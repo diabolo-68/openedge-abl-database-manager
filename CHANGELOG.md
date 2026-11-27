@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0]
+
+### Phase 9 — Robustness, performance, multi-environment
+- **Sequences** node under each database: current value, initial / increment / min / max / cycle, and *Set Sequence Value…*.
+- **Multi-tenant databases**: *Set Effective Tenant…* (needs a super-tenant user). The tenant shows in the tree.
+- **LOBs** are never sent with the rows. *Open* in the record editor writes the BLOB / CLOB to a file and opens it in VS Code (image preview for pictures, text editor for CLOBs).
+- `datadigger.query.maxLoadedRows` (default 20000) limits the rows kept in a data panel. Use Export for more.
+- **Keyboard navigation** in the grid: ↑/↓, PageUp/PageDown, Home/End, Shift extends the selection. ARIA attributes are kept up to date.
+- DataServers: RECID is read defensively, and the database type is shown in the tree.
+- Locale independence: decimals in JSON text are parsed regardless of `-E` / `-numdec` (found by the new ABLUnit tests).
+- Fixed: concurrent "load more" requests from the webview could pass the row limit (panel work is now serialised); saved layouts could briefly read back stale from VS Code's `globalState` (write-through cache).
+- Getting-started **walkthrough** (4 steps) and a migration guide for DataDigger users (`docs/MIGRATING.md`).
+- **ABLUnit** tests of the backend conversions (`test/abl/unit`), run by the integration suite.
+
 ## [0.5.0]
 
 ### Phase 8 — Customisation hooks
