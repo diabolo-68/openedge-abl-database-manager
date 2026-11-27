@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 import { ProjectRegistry } from './config/projectRegistry';
 import { SessionManager } from './backend/sessionManager';
 import { StatusBar } from './statusBar';
+import { registerSchemaCommands } from './commands/schemaCommands';
+import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
 
@@ -11,6 +13,7 @@ export interface DataDiggerApi {
   readonly projects: ProjectRegistry;
   readonly sessions: SessionManager;
   readonly statusBar: StatusBar;
+  readonly tree: SchemaTreeProvider;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -43,11 +46,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
       if (s?.logFile) await vscode.window.showTextDocument(vscode.Uri.file(s.logFile));
       else void vscode.window.showInformationMessage('DataDigger: backend not started yet');
     }),
-    vscode.commands.registerCommand('datadigger.focus', () => logger.show()),
+  );
+
+  const tree = new SchemaTreeProvider(sessions, context.workspaceState);
+  const view = vscode.window.createTreeView<SchemaNode>('datadigger.schema', { treeDataProvider: tree, showCollapseAll: true });
+  context.subscriptions.push(
+    tree,
+    view,
+    ...registerSchemaCommands(sessions, tree, view),
+    vscode.commands.registerCommand('datadigger.focus', () => vscode.commands.executeCommand('datadigger.schema.focus')),
   );
 
   await projects.refresh();
-  return { version, projects, sessions, statusBar };
+  return { version, projects, sessions, statusBar, tree };
 }
 
 export async function deactivate(): Promise<void> {

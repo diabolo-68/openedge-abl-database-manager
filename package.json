@@ -23,7 +23,8 @@
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
-    "workspaceContains:**/openedge-project.json"
+    "workspaceContains:**/openedge-project.json",
+    "onView:datadigger.schema"
   ],
   "contributes": {
     "commands": [
@@ -46,6 +47,60 @@
         "command": "datadigger.focus",
         "title": "Show DataDigger",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.refresh",
+        "title": "Refresh",
+        "category": "DataDigger",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datadigger.filterTables",
+        "title": "Filter Tables…",
+        "category": "DataDigger",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "datadigger.clearTableFilter",
+        "title": "Clear Table Filter",
+        "category": "DataDigger",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "datadigger.toggleHiddenTables",
+        "title": "Toggle Hidden Tables",
+        "category": "DataDigger",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "datadigger.toggleSystemTables",
+        "title": "Toggle System Tables (metaschema / VST)",
+        "category": "DataDigger",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "datadigger.connectDb",
+        "title": "Connect Database",
+        "category": "DataDigger",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "datadigger.disconnectDb",
+        "title": "Disconnect Database",
+        "category": "DataDigger",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "datadigger.copyName",
+        "title": "Copy Name",
+        "category": "DataDigger",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "datadigger.openDataDictionary",
+        "title": "Open Data Dictionary",
+        "category": "DataDigger",
+        "icon": "$(book)"
       }
     ],
     "configuration": {
@@ -66,8 +121,110 @@
           "type": "boolean",
           "default": false,
           "description": "Open every database read-only (like DataReader): no add, edit or delete."
+        },
+        "datadigger.tables.showHidden": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show hidden tables in the table list."
+        },
+        "datadigger.tables.showSystem": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show metaschema and virtual system tables (VST) in the table list."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "datadigger",
+          "title": "DataDigger",
+          "icon": "media/datadigger.svg"
+        }
+      ]
+    },
+    "views": {
+      "datadigger": [
+        {
+          "id": "datadigger.schema",
+          "name": "Databases",
+          "icon": "media/datadigger.svg",
+          "contextualTitle": "DataDigger"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "datadigger.schema",
+        "contents": "No openedge-project.json found in this workspace.\nDataDigger uses the database connections of the OpenEdge ABL extension.\n[Learn more](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "datadigger.filterTables",
+          "when": "view == datadigger.schema",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datadigger.clearTableFilter",
+          "when": "view == datadigger.schema",
+          "group": "navigation@2"
+        },
+        {
+          "command": "datadigger.refresh",
+          "when": "view == datadigger.schema",
+          "group": "navigation@3"
+        },
+        {
+          "command": "datadigger.toggleHiddenTables",
+          "when": "view == datadigger.schema",
+          "group": "1_options"
+        },
+        {
+          "command": "datadigger.toggleSystemTables",
+          "when": "view == datadigger.schema",
+          "group": "1_options"
+        },
+        {
+          "command": "datadigger.restartBackend",
+          "when": "view == datadigger.schema",
+          "group": "2_backend"
+        },
+        {
+          "command": "datadigger.showBackendLog",
+          "when": "view == datadigger.schema",
+          "group": "2_backend"
+        },
+        {
+          "command": "datadigger.openDataDictionary",
+          "when": "view == datadigger.schema",
+          "group": "3_tools"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "datadigger.connectDb",
+          "when": "view == datadigger.schema && viewItem == db.disconnected",
+          "group": "inline"
+        },
+        {
+          "command": "datadigger.disconnectDb",
+          "when": "view == datadigger.schema && viewItem == db.connected",
+          "group": "1_db"
+        },
+        {
+          "command": "datadigger.copyName",
+          "when": "view == datadigger.schema && viewItem =~ /^(table|field)/",
+          "group": "9_copy"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "datadigger.copyName",
+          "when": "false"
+        }
+      ]
     }
   },
   "scripts": {

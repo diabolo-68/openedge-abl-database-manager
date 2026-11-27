@@ -26,6 +26,20 @@ and runtimes already defined for the ABL extension.
   propath, startup procedures and database connections. The session talks to VS Code over a localhost socket that only accepts a one-time token.
 - Editing `openedge-project.json` or switching profile (`.vscode/profile.json`) restarts the session automatically.
 
+## Features
+
+### Database tree
+Open the **DataDigger** view in the activity bar. Each database from `dbConnections` shows its tables, and each table its
+fields and indexes. Use the filter button to filter tables:
+
+| Filter | Shows |
+|---|---|
+| `cust` | tables whose name contains *cust* |
+| `order*, item` | comma separated list; with `*`/`?` the whole name must match |
+| `field:custnum` (or `f:`) | tables having a field matching *custnum* |
+
+Hidden tables and system tables (metaschema, VST) can be shown from the view's `…` menu.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -33,6 +47,8 @@ and runtimes already defined for the ABL extension.
 | `datadigger.backend.requestTimeout` | `60` | Seconds before a backend request is stopped (`STOP-AFTER`) |
 | `datadigger.backend.extraParameters` | `""` | Extra `_progres` parameters for the backend |
 | `datadigger.readOnly` | `false` | Open every database read-only |
+| `datadigger.tables.showHidden` | `false` | Show hidden tables |
+| `datadigger.tables.showSystem` | `false` | Show metaschema and VST tables |
 
 ## Development
 

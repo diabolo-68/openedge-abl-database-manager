@@ -5,6 +5,7 @@ import { dlcFor, propathFor } from '../config/ablExtension';
 import { DbConnection, OpenEdgeProject, ResolvedProfile, activeProfile } from '../config/projectConfig';
 import { ProjectEntry, ProjectRegistry } from '../config/projectRegistry';
 import type { Logger } from '../util/logger';
+import { SchemaCache } from '../schema/schemaCache';
 import { AblBackend, DatabaseStatus, RequestOptions } from './backendClient';
 
 export type SessionState = 'idle' | 'starting' | 'ready' | 'failed' | 'noRuntime' | 'configError';
@@ -28,6 +29,8 @@ export class ProjectSession implements vscode.Disposable {
   readonly onDidChange = this.emitter.event;
   private signature = '';
   private starting?: Promise<AblBackend>;
+  /** Schema cache of this session's databases */
+  readonly schema = new SchemaCache(this);
 
   constructor(
     public entry: ProjectEntry,
@@ -171,6 +174,7 @@ export class ProjectSession implements vscode.Disposable {
     if (!db) throw new Error(`unknown database ${name}`);
     const st = await this.request<DatabaseStatus>('session.connect', { name: db.name, connect: db.connect, aliases: db.aliases });
     this.statuses.set(db.name, st);
+    this.schema.clear(db.name);
     this.emitter.fire(this);
     return st;
   }
@@ -191,6 +195,7 @@ export class ProjectSession implements vscode.Disposable {
     const b = this.backend;
     this.backend = undefined;
     this.statuses.clear();
+    this.schema.clear();
     if (b) await b.stop();
     if (this._state !== 'configError') this.setState('idle');
   }
