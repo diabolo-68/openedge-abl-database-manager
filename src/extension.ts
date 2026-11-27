@@ -4,6 +4,9 @@ import { ProjectRegistry } from './config/projectRegistry';
 import { SessionManager } from './backend/sessionManager';
 import { StatusBar } from './statusBar';
 import { registerSchemaCommands } from './commands/schemaCommands';
+import { registerDataCommands } from './commands/dataCommands';
+import { TablePanelRegistry } from './data/tablePanel';
+import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
@@ -14,6 +17,7 @@ export interface DataDiggerApi {
   readonly sessions: SessionManager;
   readonly statusBar: StatusBar;
   readonly tree: SchemaTreeProvider;
+  readonly panels: TablePanelRegistry;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -57,8 +61,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     vscode.commands.registerCommand('datadigger.focus', () => vscode.commands.executeCommand('datadigger.schema.focus')),
   );
 
+  const panels = new TablePanelRegistry({
+    extensionUri: context.extensionUri,
+    layouts: new LayoutStore(context.globalState),
+    history: new HistoryStore(context.globalState, () => vscode.workspace.getConfiguration('datadigger.query').get<number>('historySize', 20)),
+    logger,
+  });
+  context.subscriptions.push(panels, ...registerDataCommands(sessions, panels));
+
   await projects.refresh();
-  return { version, projects, sessions, statusBar, tree };
+  return { version, projects, sessions, statusBar, tree, panels };
 }
 
 export async function deactivate(): Promise<void> {

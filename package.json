@@ -2,7 +2,7 @@
   "name": "datadigger-reloaded",
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "datadigger-reloaded",
   "license": "MIT",
   "engines": {
@@ -101,6 +101,30 @@
         "title": "Open Data Dictionary",
         "category": "DataDigger",
         "icon": "$(book)"
+      },
+      {
+        "command": "datadigger.openTable",
+        "title": "Open Table…",
+        "category": "DataDigger",
+        "icon": "$(table)"
+      },
+      {
+        "command": "datadigger.openTableInNewPanel",
+        "title": "Open Table in New Panel",
+        "category": "DataDigger",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "datadigger.insertIntoQuery",
+        "title": "Insert into Query",
+        "category": "DataDigger",
+        "icon": "$(insert)"
+      },
+      {
+        "command": "datadigger.queryFromIndex",
+        "title": "Query Using Index Fields",
+        "category": "DataDigger",
+        "icon": "$(key)"
       }
     ],
     "configuration": {
@@ -131,6 +155,39 @@
           "type": "boolean",
           "default": false,
           "description": "Show metaschema and virtual system tables (VST) in the table list."
+        },
+        "datadigger.query.batchSize": {
+          "type": "number",
+          "default": 200,
+          "minimum": 10,
+          "maximum": 5000,
+          "description": "Number of records fetched per batch while scrolling."
+        },
+        "datadigger.query.historySize": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "description": "Number of queries kept in the history of each table."
+        },
+        "datadigger.query.autoRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run the query as soon as a table is opened."
+        },
+        "datadigger.query.dateFormat": {
+          "type": "string",
+          "enum": [
+            "dmy",
+            "mdy",
+            "ymd"
+          ],
+          "default": "dmy",
+          "description": "How dates typed in column filters are read (ISO yyyy-mm-dd always works)."
+        },
+        "datadigger.openTableInNewPanel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Always open a table in a new panel instead of reusing the existing one."
         }
       }
     },
@@ -217,11 +274,39 @@
           "command": "datadigger.copyName",
           "when": "view == datadigger.schema && viewItem =~ /^(table|field)/",
           "group": "9_copy"
+        },
+        {
+          "command": "datadigger.openTable",
+          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "group": "inline"
+        },
+        {
+          "command": "datadigger.openTableInNewPanel",
+          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "group": "1_open"
+        },
+        {
+          "command": "datadigger.insertIntoQuery",
+          "when": "view == datadigger.schema && viewItem =~ /^(field|index)$/",
+          "group": "inline"
+        },
+        {
+          "command": "datadigger.queryFromIndex",
+          "when": "view == datadigger.schema && viewItem == index",
+          "group": "1_open"
         }
       ],
       "commandPalette": [
         {
           "command": "datadigger.copyName",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.insertIntoQuery",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.queryFromIndex",
           "when": "false"
         }
       ]
@@ -235,7 +320,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "node esbuild.mjs && tsc -p test/e2e && node out/test/e2e/runTest.js",
     "test": "npm run typecheck && npm run test:unit && npm run test:integration && npm run test:e2e",
-    "package": "node esbuild.mjs --production && vsce package --no-dependencies -o dist-vsix/"
+    "package": "node esbuild.mjs --production && node -e \"require('fs').mkdirSync('dist-vsix',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository -o dist-vsix/"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

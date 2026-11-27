@@ -1,0 +1,414 @@
+/*------------------------------------------------------------------------
+  dd/query.p — data queries with server side cursors.
+
+  open   { db, table, where, sort:[{field,desc}], useIndex, batchSize, formats:{field:fmt} }
+         -> { queryId, query, columns:[...], rows:[...], done, ms }
+  next   { queryId, batchSize } -> { rows, done, ms }
+  close  { queryId }
+  count  { db, table, where, useIndex } -> { count, ms }
+  getRecord { db, table, rowid } -> { rowid, recid, values:{ field: value | [extent values] } }
+
+  Rows are { r: rowid, i: recid, v: [raw values], d: [display values] } with one
+  column per field (extent fields: one column per element).
+------------------------------------------------------------------------*/
+block-level on error undo, throw.
+
+{dd/json.i}
+
+define variable giNextId   as integer no-undo.
+define variable giMaxOpen  as integer no-undo initial 25.
+
+define temp-table ttQuery no-undo
+  field iId      as integer
+  field hQuery   as handle
+  field hBuffer  as handle
+  field cColumns as character   /* field[:extent] list */
+  field iUsed    as int64
+  index ix is primary unique iId
+  index used iUsed.
+
+/* ---------------------------------------------------------------------- */
+function checkDb returns character (pcDb as character):
+  if pcDb = "" or pcDb = ? or not connected(pcDb) then
+    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
+  return ldbname(pcDb).
+end function.
+
+/* Builds the FOR EACH phrase */
+function buildQuery returns character (pcDb as character, pcTable as character, poParams as JsonObject):
+  define variable cQuery as character no-undo.
+  define variable cWhere as character no-undo.
+  define variable cIdx   as character no-undo.
+  define variable oSort  as JsonArray  no-undo.
+  define variable oItem  as JsonObject no-undo.
+  define variable i      as integer    no-undo.
+
+  cWhere = trim(pChar(poParams, "where", "")).
+  if cWhere begins "where " then cWhere = trim(substring(cWhere, 7)).
+  cIdx = trim(pChar(poParams, "useIndex", "")).
+
+  cQuery = substitute("for each &1.&2 no-lock", pcDb, pcTable).
+  if cWhere > "" then cQuery = cQuery + " where " + cWhere.
+  if cIdx > "" then cQuery = cQuery + " use-index " + cIdx.
+  if poParams:Has("sort") and poParams:GetType("sort") = 5 then do:
+    oSort = poParams:GetJsonArray("sort").
+    do i = 1 to oSort:Length:
+      oItem = oSort:GetJsonObject(i).
+      cQuery = cQuery + " by " + pcTable + "." + oItem:GetCharacter("field") + (if pLog(oItem, "desc", false) then " descending" else "").
+    end.
+  end.
+  if trim(pChar(poParams, "by", "")) > "" then cQuery = cQuery + " by " + trim(pChar(poParams, "by", "")).
+  return cQuery.
+end function.
+
+/* Lets the hooks procedure rewrite the query (CustomQuery hook, phase 8) */
+function applyQueryHooks returns character (pcDb as character, pcTable as character, pcQuery as character):
+  define variable cQuery as character no-undo.
+  cQuery = pcQuery.
+  /* dd/hooks.p subscribes to these when a hooks procedure is configured */
+  publish "ddCustomQuery" (pcDb, pcTable, input-output cQuery).
+  publish "ddQueryOpen" (pcDb, pcTable, cQuery).
+  return cQuery.
+end function.
+
+function columnList returns character (phBuffer as handle):
+  define variable cList  as character no-undo.
+  define variable hField as handle    no-undo.
+  define variable i      as integer   no-undo.
+  define variable j      as integer   no-undo.
+  do i = 1 to phBuffer:num-fields:
+    hField = phBuffer:buffer-field(i).
+    if hField:extent > 0 then do j = 1 to hField:extent:
+      cList = cList + (if cList > "" then "," else "") + hField:name + ":" + string(j).
+    end.
+    else cList = cList + (if cList > "" then "," else "") + hField:name.
+  end.
+  return cList.
+end function.
+
+function columnsJson returns JsonArray (phBuffer as handle, pcColumns as character):
+  define variable oCols  as JsonArray  no-undo.
+  define variable oCol   as JsonObject no-undo.
+  define variable hField as handle     no-undo.
+  define variable cCol   as character  no-undo.
+  define variable i      as integer    no-undo.
+  oCols = new JsonArray().
+  do i = 1 to num-entries(pcColumns):
+    cCol = entry(i, pcColumns).
+    hField = phBuffer:buffer-field(entry(1, cCol, ":")).
+    oCol = new JsonObject().
+    oCol:Add("key", (if num-entries(cCol, ":") > 1 then substitute("&1[&2]", hField:name, entry(2, cCol, ":")) else hField:name)).
+    oCol:Add("field", hField:name).
+    oCol:Add("index", (if num-entries(cCol, ":") > 1 then integer(entry(2, cCol, ":")) else 0)).
+    oCol:Add("type", hField:data-type).
+    oCol:Add("format", hField:format).
+    oCol:Add("label", hField:column-label).
+    oCols:Add(oCol).
+  end.
+  return oCols.
+end function.
+
+/* Typed raw value of a field (element) into a JsonArray */
+procedure addRaw:
+  define input parameter poArr   as JsonArray no-undo.
+  define input parameter phField as handle    no-undo.
+  define input parameter piExt   as integer   no-undo.
+
+  if phField:data-type = "blob" or phField:data-type = "clob" then do:
+    poArr:AddNull().
+    return.
+  end.
+  if phField:buffer-value(piExt) = ? then do:
+    poArr:AddNull().
+    return.
+  end.
+  case phField:data-type:
+    when "character" or when "longchar" then poArr:Add(string(phField:buffer-value(piExt))).
+    when "integer" then poArr:Add(integer(phField:buffer-value(piExt))).
+    when "int64" then poArr:Add(int64(phField:buffer-value(piExt))).
+    when "decimal" then poArr:Add(decimal(phField:buffer-value(piExt))).
+    when "logical" then poArr:Add(logical(phField:buffer-value(piExt))).
+    when "date" then poArr:Add(iso-date(date(phField:buffer-value(piExt)))).
+    when "datetime" then poArr:Add(iso-date(datetime(phField:buffer-value(piExt)))).
+    when "datetime-tz" then poArr:Add(iso-date(datetime-tz(phField:buffer-value(piExt)))).
+    otherwise poArr:Add(string(phField:buffer-value(piExt))).
+  end case.
+end procedure.
+
+function displayValue returns character (phField as handle, piExt as integer):
+  define variable cValue as character no-undo.
+  if phField:data-type = "blob" then return "<BLOB>".
+  if phField:data-type = "clob" then return "<CLOB>".
+  if phField:buffer-value(piExt) = ? then return "?".
+  if phField:data-type = "character" and phField:private-data <> "fmt" then return string(phField:buffer-value(piExt)).
+  cValue = phField:string-value(piExt) no-error.
+  if error-status:error or cValue = ? then cValue = string(phField:buffer-value(piExt)).
+  return trim(cValue).
+end function.
+
+function rowJson returns JsonObject (phBuffer as handle, pcColumns as character):
+  define variable oRow  as JsonObject no-undo.
+  define variable oRaw  as JsonArray  no-undo.
+  define variable oDisp as JsonArray  no-undo.
+  define variable hFld  as handle     no-undo.
+  define variable cCol  as character  no-undo.
+  define variable iExt  as integer    no-undo.
+  define variable i     as integer    no-undo.
+
+  oRow  = new JsonObject().
+  oRaw  = new JsonArray().
+  oDisp = new JsonArray().
+  oRow:Add("r", string(phBuffer:rowid)).
+  oRow:Add("i", integer(phBuffer:recid)).
+  do i = 1 to num-entries(pcColumns):
+    cCol = entry(i, pcColumns).
+    hFld = phBuffer:buffer-field(entry(1, cCol, ":")).
+    iExt = (if num-entries(cCol, ":") > 1 then integer(entry(2, cCol, ":")) else 0).
+    run addRaw(oRaw, hFld, iExt).
+    oDisp:Add(displayValue(hFld, iExt)).
+  end.
+  oRow:Add("v", oRaw).
+  oRow:Add("d", oDisp).
+  return oRow.
+end function.
+
+/* Fetches up to piBatch rows from an open query */
+function fetchRows returns JsonArray (buffer bQuery for ttQuery, piBatch as integer, output plDone as logical):
+  define variable oRows as JsonArray no-undo.
+  define variable n     as integer   no-undo.
+  oRows = new JsonArray().
+  plDone = false.
+  do while n < piBatch:
+    bQuery.hQuery:get-next(no-lock).
+    if bQuery.hQuery:query-off-end then do:
+      plDone = true.
+      leave.
+    end.
+    oRows:Add(rowJson(bQuery.hBuffer, bQuery.cColumns)).
+    n = n + 1.
+  end.
+  bQuery.iUsed = etime.
+  return oRows.
+end function.
+
+procedure closeQuery:
+  define input parameter piId as integer no-undo.
+  define buffer bQuery for ttQuery.
+  find bQuery where bQuery.iId = piId no-error.
+  if not available bQuery then return.
+  if valid-handle(bQuery.hQuery) then do:
+    bQuery.hQuery:query-close() no-error.
+    delete object bQuery.hQuery no-error.
+  end.
+  if valid-handle(bQuery.hBuffer) then delete object bQuery.hBuffer no-error.
+  delete bQuery.
+end procedure.
+
+/* ---------------------------------------------------------------------- */
+procedure open:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb      as character  no-undo.
+  define variable cTable   as character  no-undo.
+  define variable cQuery   as character  no-undo.
+  define variable hQuery   as handle     no-undo.
+  define variable hBuffer  as handle     no-undo.
+  define variable oRes     as JsonObject no-undo.
+  define variable oFmt     as JsonObject no-undo.
+  define variable cNames   as character  no-undo extent.
+  define variable hField   as handle     no-undo.
+  define variable lDone    as logical    no-undo.
+  define variable iStart   as int64      no-undo.
+  define variable i        as integer    no-undo.
+  define variable iOpen    as integer    no-undo.
+  define buffer bQuery for ttQuery.
+
+  iStart = etime.
+  cDb    = checkDb(pChar(poParams, "db", "")).
+  cTable = pChar(poParams, "table", "").
+
+  create buffer hBuffer for table cDb + "." + cTable.
+  /* Format overrides */
+  if poParams:Has("formats") and poParams:GetType("formats") = 4 then do:
+    oFmt = poParams:GetJsonObject("formats").
+    cNames = oFmt:GetNames().
+    do i = 1 to extent(cNames):
+      hField = hBuffer:buffer-field(cNames[i]) no-error.
+      if valid-handle(hField) then do:
+        hField:format = oFmt:GetCharacter(cNames[i]) no-error.
+        if not error-status:error then hField:private-data = "fmt".
+      end.
+    end.
+  end.
+
+  cQuery = applyQueryHooks(cDb, cTable, buildQuery(cDb, cTable, poParams)).
+  create query hQuery.
+  hQuery:set-buffers(hBuffer).
+  hQuery:forward-only = true.
+  do on error undo, throw:
+    hQuery:query-prepare(cQuery).
+    hQuery:query-open().
+    catch e as Progress.Lang.Error:
+      delete object hQuery no-error.
+      delete object hBuffer no-error.
+      undo, throw new Progress.Lang.AppError(substitute("Invalid query: &1", e:GetMessage(1)), 0).
+    end catch.
+  end.
+
+  /* Limit the number of open cursors */
+  for each bQuery: iOpen = iOpen + 1. end.
+  if iOpen >= giMaxOpen then do:
+    find first bQuery use-index used no-error.
+    if available bQuery then run closeQuery(bQuery.iId).
+  end.
+
+  giNextId = giNextId + 1.
+  create bQuery.
+  assign
+    bQuery.iId      = giNextId
+    bQuery.hQuery   = hQuery
+    bQuery.hBuffer  = hBuffer
+    bQuery.cColumns = columnList(hBuffer)
+    bQuery.iUsed    = etime.
+
+  oRes = new JsonObject().
+  oRes:Add("queryId", bQuery.iId).
+  oRes:Add("query", cQuery).
+  oRes:Add("columns", columnsJson(hBuffer, bQuery.cColumns)).
+  oRes:Add("rows", fetchRows(buffer bQuery, pInt(poParams, "batchSize", 200), output lDone)).
+  oRes:Add("done", lDone).
+  oRes:Add("ms", etime - iStart).
+  if lDone then run closeQuery(bQuery.iId).
+  poResult = oRes.
+end procedure.
+
+procedure next:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable oRes   as JsonObject no-undo.
+  define variable lDone  as logical    no-undo.
+  define variable iStart as int64      no-undo.
+  define buffer bQuery for ttQuery.
+
+  iStart = etime.
+  find bQuery where bQuery.iId = pInt(poParams, "queryId", 0) no-error.
+  if not available bQuery then
+    undo, throw new Progress.Lang.AppError("Query is closed (re-run the query)", 0).
+  oRes = new JsonObject().
+  oRes:Add("rows", fetchRows(buffer bQuery, pInt(poParams, "batchSize", 200), output lDone)).
+  oRes:Add("done", lDone).
+  oRes:Add("ms", etime - iStart).
+  if lDone then run closeQuery(bQuery.iId).
+  poResult = oRes.
+end procedure.
+
+procedure close:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+  run closeQuery(pInt(poParams, "queryId", 0)).
+  poResult = new JsonObject().
+end procedure.
+
+procedure openQueries:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+  define variable oRes as JsonObject no-undo.
+  define variable n    as integer    no-undo.
+  for each ttQuery: n = n + 1. end.
+  oRes = new JsonObject().
+  oRes:Add("count", n).
+  poResult = oRes.
+end procedure.
+
+procedure count:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb     as character  no-undo.
+  define variable cTable  as character  no-undo.
+  define variable hQuery  as handle     no-undo.
+  define variable hBuffer as handle     no-undo.
+  define variable iCount  as int64      no-undo.
+  define variable iStart  as int64      no-undo.
+  define variable oRes    as JsonObject no-undo.
+  define variable oNoSort as JsonObject no-undo.
+
+  iStart = etime.
+  cDb    = checkDb(pChar(poParams, "db", "")).
+  cTable = pChar(poParams, "table", "").
+  oNoSort = cast(poParams:Clone(), JsonObject).
+  if oNoSort:Has("sort") then oNoSort:Remove("sort").
+  if oNoSort:Has("by") then oNoSort:Remove("by").
+  create buffer hBuffer for table cDb + "." + cTable.
+  create query hQuery.
+  hQuery:set-buffers(hBuffer).
+  hQuery:forward-only = true.
+  hQuery:query-prepare(applyQueryHooks(cDb, cTable, buildQuery(cDb, cTable, oNoSort))).
+  hQuery:query-open().
+  hQuery:get-first(no-lock).
+  do while not hQuery:query-off-end:
+    iCount = iCount + 1.
+    hQuery:get-next(no-lock).
+  end.
+  oRes = new JsonObject().
+  oRes:Add("count", iCount).
+  oRes:Add("ms", etime - iStart).
+  poResult = oRes.
+  finally:
+    if valid-handle(hQuery) then delete object hQuery.
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.
+
+/* One record with all its fields, raw values (extents as arrays) */
+procedure getRecord:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb     as character  no-undo.
+  define variable hBuffer as handle     no-undo.
+  define variable hField  as handle     no-undo.
+  define variable oRes    as JsonObject no-undo.
+  define variable oVals   as JsonObject no-undo.
+  define variable oArr    as JsonArray  no-undo.
+  define variable oOne    as JsonArray  no-undo.
+  define variable i       as integer    no-undo.
+  define variable j       as integer    no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
+  hBuffer:find-by-rowid(to-rowid(pChar(poParams, "rowid", "")), no-lock) no-error.
+  if not hBuffer:available then
+    undo, throw new Progress.Lang.AppError("Record not found (deleted by another user?)", 0).
+  oVals = new JsonObject().
+  do i = 1 to hBuffer:num-fields:
+    hField = hBuffer:buffer-field(i).
+    if hField:extent > 0 then do:
+      oArr = new JsonArray().
+      do j = 1 to hField:extent:
+        run addRaw(oArr, hField, j).
+      end.
+      oVals:Add(hField:name, oArr).
+    end.
+    else do:
+      oOne = new JsonArray().
+      run addRaw(oOne, hField, 0).
+      if oOne:IsNull(1) then oVals:AddNull(hField:name).
+      else case oOne:GetType(1):
+        when 1 then oVals:Add(hField:name, oOne:GetCharacter(1)).
+        when 2 then oVals:Add(hField:name, oOne:GetDecimal(1)).
+        when 3 then oVals:Add(hField:name, oOne:GetLogical(1)).
+      end case.
+    end.
+  end.
+  oRes = new JsonObject().
+  oRes:Add("rowid", string(hBuffer:rowid)).
+  oRes:Add("recid", integer(hBuffer:recid)).
+  oRes:Add("values", oVals).
+  poResult = oRes.
+  finally:
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.

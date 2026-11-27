@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] — read-only MVP
+
+### Phase 3 — Data browsing & querying
+- Table data panel (webview) that opens from the tree, the palette (*Open Table…*) or *Open Table in New Panel*. One panel per table is reused unless `datadigger.openTableInNewPanel` is set.
+- Server-side cursors (`dd/query.p`) with batched fetching and infinite scroll. At most 25 cursors stay open per session, and a cursor closes when its panel closes.
+- Query editor for ABL `WHERE` clauses, with `USE-INDEX` and `BY` typed inline. Run with Enter or Ctrl+Enter; Ctrl+↓ / Ctrl+↑ expands or collapses the editor. A missing closing quote is added automatically, and errors show inline.
+- Column header sorting: none → ascending → descending, Shift+click adds a sort.
+- Filter row per column, DataDigger syntax: `BEGINS` by default for character, `*` → `MATCHES`, operators `= <> != < <= > >=`, `!` negation, `?` unknown, `a..b` ranges, logical and date values (independent of `-d`). Active filters are outlined and invalid filters are marked.
+- Extent fields show as one column per element. Dates come back as ISO values, and LOBs show as `<BLOB>` / `<CLOB>`.
+- Columns panel: show or hide fields, change their order, display format overrides, and reset. Column widths can be resized. The layout is saved per table.
+- Query history per table (↑/↓, PageUp/PageDown). Failed queries are not added.
+- Record count on demand, execution time, row selection (click / Ctrl / Shift, Ctrl+A, Ctrl+D), selected count with Σ / min / max / avg. Ctrl+C copies the selection as TSV. Shift+Del clears the query and filters.
+- Insert a field or a `USE-INDEX` phrase from the tree into the query, or query using an index's fields.
+
 ### Phase 2 — Schema browsing
 - **DataDigger** activity bar view: databases → tables → fields / indexes (index fields with asc/desc).
 - Table details (label, description, dump name, hidden, frozen), field details (type, extent, format, label, initial, mandatory, help, description), index flags (primary, unique, word, inactive in red).

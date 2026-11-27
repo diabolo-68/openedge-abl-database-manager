@@ -122,6 +122,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         item.description = [t.label && t.label !== t.name ? t.label : '', t.hidden ? 'hidden' : '', t.frozen ? 'frozen' : ''].filter(Boolean).join(' · ');
         item.tooltip = new vscode.MarkdownString([`**${node.db}.${t.name}**`, t.description, t.dumpName && `Dump name: ${t.dumpName}`].filter(Boolean).join('\n\n'));
         item.contextValue = t.system ? 'table.system' : 'table';
+        item.command = { command: 'datadigger.openTable', title: 'Open table', arguments: [tableRef(node)] };
         item.iconPath = new vscode.ThemeIcon(t.vst ? 'pulse' : t.system ? 'gear' : 'table');
         return item;
       }

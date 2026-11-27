@@ -1,7 +1,10 @@
 import * as esbuild from 'esbuild';
+import * as fs from 'node:fs';
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
+
+if (production) fs.rmSync('dist', { recursive: true, force: true });
 
 const common = { bundle: true, minify: production, sourcemap: !production, logLevel: 'info' };
 

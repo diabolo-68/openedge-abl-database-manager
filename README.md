@@ -5,7 +5,7 @@ Browse, query and edit **Progress OpenEdge** databases from VS Code. This is a V
 
 It runs on the *workspace* side, so it works the same locally, in **Dev Containers**, over Remote-SSH, in WSL and in Codespaces.
 
-> Status: under development. See [ROADMAP.md](ROADMAP.md) for the plan and [CHANGELOG.md](CHANGELOG.md) for what is done.
+> Status: under development. See `ROADMAP.md` for the plan and `CHANGELOG.md` for what is done.
 
 ## Requirements
 
@@ -40,6 +40,27 @@ fields and indexes. Use the filter button to filter tables:
 
 Hidden tables and system tables (metaschema, VST) can be shown from the view's `…` menu.
 
+### Data panel
+Click a table (or run **DataDigger: Open Table…**) to open its records. The query runs immediately.
+
+- **Query editor**: type an ABL `WHERE` clause, optionally followed by `USE-INDEX x` and/or `BY field [DESCENDING]`.
+  Enter runs it; Ctrl+↓ / Ctrl+↑ expands or collapses the editor; ↑/↓ browse the history.
+- **Sort**: click a column header (none → ascending → descending), Shift+click to add a sort column.
+- **Filter row**: one filter per column, combined with the query:
+
+  | Filter | Meaning |
+  |---|---|
+  | `abc` | character: `BEGINS "abc"`, other types: `= abc` |
+  | `*abc*` | `MATCHES "*abc*"` |
+  | `>= 100`, `<> 5`, `= Smith` | explicit operator |
+  | `!abc` | negation |
+  | `?` | unknown value |
+  | `10..20`, `2024-01-01..2024-12-31` | range |
+
+- **Columns**: show or hide fields, reorder them, set display formats. Drag a header border to resize. The layout is saved per table.
+- **Selection**: click / Ctrl+click / Shift+click, Ctrl+A selects all, Ctrl+C copies as TSV. The footer shows the selected count and Σ/min/max/avg of the first numeric column.
+- **Count** counts all records matching the query. Shift+Del clears the query and filters.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -49,6 +70,11 @@ Hidden tables and system tables (metaschema, VST) can be shown from the view's `
 | `datadigger.readOnly` | `false` | Open every database read-only |
 | `datadigger.tables.showHidden` | `false` | Show hidden tables |
 | `datadigger.tables.showSystem` | `false` | Show metaschema and VST tables |
+| `datadigger.query.batchSize` | `200` | Records fetched per batch while scrolling |
+| `datadigger.query.historySize` | `20` | Queries kept per table |
+| `datadigger.query.autoRun` | `true` | Run the query when a table opens |
+| `datadigger.query.dateFormat` | `dmy` | How dates in filters are read (ISO always works) |
+| `datadigger.openTableInNewPanel` | `false` | Always open tables in a new panel |
 
 ## Development
 
@@ -63,7 +89,7 @@ npm run package          # build a .vsix into dist-vsix/
 
 The tests find OpenEdge through `$DLC`, falling back to `C:\Progress\OpenEdge128`, `/usr/dlc` or `/psc/dlc`.
 To develop inside a container, set `OE_IMAGE` to an OpenEdge development image and use **Reopen in Container**
-(see [.devcontainer](.devcontainer)).
+(see the `.devcontainer` folder).
 
 ## Licence
 
