@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Phase 6 — Productivity
+- **Favourites**: database-independent favourite tables in named groups, shown in a *Favourites* section at the top of the tree. Add or remove them from the tree or with the ★ button in the data panel, and rename or delete groups.
+- **Saved queries** per table (query, column filters and sort). Save, apply and delete them from the *Queries* button, the palette or the table's context menu.
+- **Compare two records** in the VS Code diff editor (JSON in schema field order, with the number of differences in the title).
+- **Dig into table under cursor** (Ctrl+Alt+D, or the editor context menu in ABL files): opens the table named at the cursor (`Customer`, `db.Customer`, `Customer.Name`).
+- The view / edit title shows the primary key values of the record.
+- Keyboard shortcuts: Alt+T filters tables (DataDigger view), Ctrl+Alt+T opens a table, and Alt+W / Alt+F / Alt+G move the focus to the query, the filter row or the grid in the data panel. All of them can be changed in VS Code keybindings.
+- Several panels for the same table side by side (*Open Table in New Panel*).
+
 ## [0.3.0]
 
 ### Phase 5 — Export, dump & load

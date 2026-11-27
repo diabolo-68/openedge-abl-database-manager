@@ -97,8 +97,11 @@ export class TableView {
       h('button', { id: 'count', title: 'Count records', onclick: () => this.count() }, 'Count'),
       h('button', { id: 'clear', title: 'Clear query and filters (Shift+Del)', onclick: () => this.clearAll() }, 'Clear'),
       h('button', { id: 'columns', title: 'Show / hide / order columns and formats', onclick: () => this.toggleColumnsPanel() }, 'Columns'),
+      h('button', { id: 'queries', title: 'Saved queries (save / apply / delete)', onclick: () => this.action('queries') }, 'Queries'),
+      h('button', { id: 'favourite', title: 'Add / remove the table from the favourites', 'aria-label': 'Toggle favourite', onclick: () => this.action('favourite') }, '★'),
       h('span', { className: 'sep' }),
       h('button', { id: 'view', title: 'View the selected record(s) (Enter)', onclick: () => this.action('view') }, 'View'),
+      h('button', { id: 'compare', title: 'Compare two selected records', onclick: () => this.action('compare') }, 'Compare'),
       h('button', { id: 'edit', className: 'edit-only', title: 'Edit the selected record(s) (Enter)', onclick: () => this.action('edit') }, 'Edit'),
       h('button', { id: 'add', className: 'edit-only', title: 'Add a record (Ins)', onclick: () => this.action('add') }, 'Add'),
       h('button', { id: 'clone', className: 'edit-only', title: 'Clone the selected record (Shift+Ins)', onclick: () => this.action('clone') }, 'Clone'),
@@ -109,6 +112,20 @@ export class TableView {
     );
     const footer = h('div', { id: 'footer' }, status, selection);
     root.replaceChildren(toolbar, error, columnsPanel, grid, footer);
+    root.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'w') {
+        e.preventDefault();
+        this.el.query.focus();
+      } else if (k === 'f') {
+        e.preventDefault();
+        this.el.thead.querySelector<HTMLInputElement>('input.filter')?.focus();
+      } else if (k === 'g') {
+        e.preventDefault();
+        this.el.grid.focus();
+      }
+    });
     this.el = { query, status, error, grid, table, thead, tbody, columnsPanel, selection };
     this.updateStatus();
   }
@@ -172,6 +189,9 @@ export class TableView {
         break;
       case 'setQuery':
         this.el.query.value = msg.where;
+        if (msg.filters) this.filters = { ...msg.filters };
+        if (msg.sort) this.sort = [...msg.sort];
+        if (msg.filters || msg.sort) this.renderHeader();
         this.persist();
         if (msg.run) this.run();
         break;
@@ -210,9 +230,15 @@ export class TableView {
 
   /** Row action (handled by the extension: editor / delete confirmation) */
   action(action: RowAction): void {
-    if (this.readOnly && action !== 'view' && action !== 'export') return;
-    const rowids = action === 'add' || action === 'import' ? [] : this.selectedRowids();
-    if (!['add', 'export', 'import'].includes(action) && !rowids.length) {
+    const always: RowAction[] = ['view', 'export', 'compare', 'queries', 'favourite'];
+    if (this.readOnly && !always.includes(action)) return;
+    const noRows: RowAction[] = ['add', 'import', 'queries', 'favourite'];
+    const rowids = noRows.includes(action) ? [] : this.selectedRowids();
+    if (action === 'compare' && rowids.length !== 2) {
+      this.showError('Select exactly two records to compare');
+      return;
+    }
+    if (![...noRows, 'export'].includes(action) && !rowids.length) {
       this.showError('Select one or more records first');
       return;
     }

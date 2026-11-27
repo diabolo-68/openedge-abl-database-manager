@@ -9,6 +9,8 @@ import { TablePanelRegistry } from './data/tablePanel';
 import { EditorRegistry, backupFolderFor, registerRowCommands } from './commands/rowCommands';
 import { writeBackup } from './data/backup';
 import { registerExportCommands } from './commands/exportCommands';
+import { registerProductivityCommands } from './commands/productivityCommands';
+import { FavouritesStore, SavedQueryStore } from './state/favourites';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
@@ -22,6 +24,8 @@ export interface DataDiggerApi {
   readonly tree: SchemaTreeProvider;
   readonly panels: TablePanelRegistry;
   readonly editors: EditorRegistry;
+  readonly favourites: FavouritesStore;
+  readonly savedQueries: SavedQueryStore;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -56,7 +60,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     }),
   );
 
-  const tree = new SchemaTreeProvider(sessions, context.workspaceState);
+  const favourites = new FavouritesStore(context.globalState);
+  const savedQueries = new SavedQueryStore(context.globalState);
+  const tree = new SchemaTreeProvider(sessions, context.workspaceState, favourites);
   const view = vscode.window.createTreeView<SchemaNode>('datadigger.schema', { treeDataProvider: tree, showCollapseAll: true });
   context.subscriptions.push(
     tree,
@@ -82,10 +88,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerDataCommands(sessions, panels),
     ...registerRowCommands(panels, editors, context.extensionUri, context.globalStorageUri.fsPath, logger),
     ...registerExportCommands(sessions, panels, logger),
+    ...registerProductivityCommands(sessions, panels, tree, favourites, savedQueries, logger),
   );
 
   await projects.refresh();
-  return { version, projects, sessions, statusBar, tree, panels, editors };
+  return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries };
 }
 
 export async function deactivate(): Promise<void> {

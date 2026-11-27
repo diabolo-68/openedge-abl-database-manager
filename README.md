@@ -83,6 +83,22 @@ metaschema/VST table.
 - **Dump definitions**: right-click a table or a database → *Dump Definitions (.df)…*.
 - In a dev container or a remote, files are written in the remote workspace. Use *Download…* in the Explorer to copy them to your machine.
 
+### Favourites, saved queries & more
+- **Favourites**: ★ in the data panel or *Add to Favourites* on a table. Favourites are database independent and can
+  be grouped. They appear at the top of the tree.
+- **Saved queries**: *Queries* button → save the current query (query, filters and sort), apply or delete saved ones.
+- **Compare**: select two records → *Compare* opens a diff editor.
+- **Dig into table under cursor**: Ctrl+Alt+D in an ABL editor opens the table named under the cursor.
+
+| Shortcut | Where | Action |
+|---|---|---|
+| Alt+T | DataDigger view | filter tables |
+| Ctrl+Alt+T | anywhere | open a table |
+| Ctrl+Alt+D | ABL editor | dig into the table under the cursor |
+| Alt+W / Alt+F / Alt+G | data panel | focus query / filter row / grid |
+| Ctrl+Enter, F5 | data panel | run the query |
+| Ctrl+S / Ctrl+L | data panel | export / load |
+
 ### Settings
 
 | Setting | Default | Description |

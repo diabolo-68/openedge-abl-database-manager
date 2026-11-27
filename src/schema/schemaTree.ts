@@ -2,11 +2,14 @@ import * as vscode from 'vscode';
 import type { DatabaseInfo, ProjectSession, SessionManager } from '../backend/sessionManager';
 import { filterTables, needsFieldNames } from './tableFilter';
 import type { FieldInfo, IndexInfo, TableInfo } from './types';
+import type { FavouritesStore } from '../state/favourites';
 
 export type SchemaNode =
+  | { kind: 'favRoot' }
+  | { kind: 'favGroup'; group: string }
   | { kind: 'project'; session: ProjectSession }
   | { kind: 'db'; session: ProjectSession; db: DatabaseInfo }
-  | { kind: 'table'; session: ProjectSession; db: string; table: TableInfo }
+  | { kind: 'table'; session: ProjectSession; db: string; table: TableInfo; favGroup?: string }
   | { kind: 'fields'; session: ProjectSession; db: string; table: string }
   | { kind: 'indexes'; session: ProjectSession; db: string; table: string }
   | { kind: 'field'; session: ProjectSession; db: string; table: string; field: FieldInfo }
@@ -55,6 +58,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
   constructor(
     private readonly sessions: SessionManager,
     private readonly state: vscode.Memento,
+    private readonly favourites?: FavouritesStore,
   ) {
     this._filter = state.get<string>('datadigger.tableFilter', '');
     this.subs.push(sessions.onDidChange(() => this.refresh()));
@@ -87,6 +91,21 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
   getTreeItem(node: SchemaNode): vscode.TreeItem {
     const C = vscode.TreeItemCollapsibleState;
     switch (node.kind) {
+      case 'favRoot': {
+        const item = new vscode.TreeItem('Favourites', C.Expanded);
+        item.id = 'fav-root';
+        item.iconPath = new vscode.ThemeIcon('star-full');
+        item.contextValue = 'favRoot';
+        return item;
+      }
+      case 'favGroup': {
+        const item = new vscode.TreeItem(node.group, C.Expanded);
+        item.id = `fav|${node.group}`;
+        item.iconPath = new vscode.ThemeIcon('folder');
+        item.contextValue = 'favGroup';
+        item.description = String(this.favourites?.tables(node.group).length ?? 0);
+        return item;
+      }
       case 'project': {
         const item = new vscode.TreeItem(node.session.label, C.Expanded);
         item.description = node.session.project?.activeProfile;
@@ -118,10 +137,12 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
       case 'table': {
         const t = node.table;
         const item = new vscode.TreeItem(t.name, C.Collapsed);
-        item.id = `${node.session.id}|${node.db}|${t.name}`;
-        item.description = [t.label && t.label !== t.name ? t.label : '', t.hidden ? 'hidden' : '', t.frozen ? 'frozen' : ''].filter(Boolean).join(' · ');
+        item.id = `${node.favGroup ? `fav|${node.favGroup}|` : ''}${node.session.id}|${node.db}|${t.name}`;
+        item.description = [node.favGroup ? node.db : '', t.label && t.label !== t.name ? t.label : '', t.hidden ? 'hidden' : '', t.frozen ? 'frozen' : '']
+          .filter(Boolean)
+          .join(' · ');
         item.tooltip = new vscode.MarkdownString([`**${node.db}.${t.name}**`, t.description, t.dumpName && `Dump name: ${t.dumpName}`].filter(Boolean).join('\n\n'));
-        item.contextValue = t.system ? 'table.system' : 'table';
+        item.contextValue = (t.system ? 'table.system' : 'table') + (node.favGroup ? '.fav' : this.favourites?.isFavourite(t.name) ? '.starred' : '');
         item.command = { command: 'datadigger.openTable', title: 'Open table', arguments: [tableRef(node)] };
         item.iconPath = new vscode.ThemeIcon(t.vst ? 'pulse' : t.system ? 'gear' : 'table');
         return item;
@@ -206,10 +227,15 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
   private async children(node?: SchemaNode): Promise<SchemaNode[]> {
     if (!node) {
       const list = this.sessions.list();
-      if (list.length === 1) return this.dbNodes(list[0]);
-      return list.map((session) => ({ kind: 'project', session }));
+      const favs: SchemaNode[] = this.favourites?.groups().some((g) => this.favourites!.tables(g).length) ? [{ kind: 'favRoot' }] : [];
+      if (list.length === 1) return [...favs, ...this.dbNodes(list[0])];
+      return [...favs, ...list.map((session): SchemaNode => ({ kind: 'project', session }))];
     }
     switch (node.kind) {
+      case 'favRoot':
+        return (this.favourites?.groups() ?? []).filter((g) => this.favourites!.tables(g).length).map((group) => ({ kind: 'favGroup', group }));
+      case 'favGroup':
+        return this.favouriteTables(node.group);
       case 'project':
         return this.dbNodes(node.session);
       case 'db': {
@@ -248,6 +274,27 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
       default:
         return [];
     }
+  }
+
+  /** Resolves favourite table names in every connected database (database independent favourites) */
+  private async favouriteTables(group: string): Promise<SchemaNode[]> {
+    const names = this.favourites?.tables(group) ?? [];
+    const out: SchemaNode[] = [];
+    for (const name of names) {
+      let found = false;
+      for (const s of this.sessions.list()) {
+        if (s.state !== 'ready') continue;
+        for (const db of s.databases().filter((d) => d.status?.connected)) {
+          const t = await s.schema.table(db.name, name).catch(() => undefined);
+          if (t) {
+            out.push({ kind: 'table', session: s, db: db.name, table: t, favGroup: group });
+            found = true;
+          }
+        }
+      }
+      if (!found) out.push({ kind: 'message', text: `${name} (not connected)`, icon: 'circle-slash' });
+    }
+    return out;
   }
 
   dispose(): void {

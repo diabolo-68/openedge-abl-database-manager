@@ -40,7 +40,7 @@ export type ToWebview =
   | { type: 'error'; message: string; field?: string }
   | { type: 'history'; history: string[] }
   | { type: 'insert'; text: string }
-  | { type: 'setQuery'; where: string; run: boolean }
+  | { type: 'setQuery'; where: string; run: boolean; filters?: Record<string, string>; sort?: SortSpec[] }
   | { type: 'layout'; layout: TableLayout }
   | { type: 'info'; message: string }
   | { type: 'rowsChanged'; updated: QueryRow[]; added: QueryRow[]; removed: string[] };
@@ -56,7 +56,7 @@ export type FromWebview =
   | { type: 'action'; action: RowAction; rowids: string[]; column?: string }
   | { type: 'inlineEdit'; rowid: string; key: string; value: string; original: unknown };
 
-export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import';
+export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import' | 'compare' | 'queries' | 'favourite';
 
 export type EditorMode = 'edit' | 'create' | 'clone' | 'view';
 

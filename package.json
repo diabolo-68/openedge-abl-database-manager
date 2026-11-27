@@ -2,7 +2,7 @@
   "name": "datadigger-reloaded",
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "datadigger-reloaded",
   "license": "MIT",
   "engines": {
@@ -183,6 +183,72 @@
         "command": "datadigger.row.import",
         "title": "Load Records",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.addFavourite",
+        "title": "Add to Favourites",
+        "category": "DataDigger",
+        "icon": "$(star-empty)"
+      },
+      {
+        "command": "datadigger.removeFavourite",
+        "title": "Remove from Favourites",
+        "category": "DataDigger",
+        "icon": "$(star-full)"
+      },
+      {
+        "command": "datadigger.toggleFavourite",
+        "title": "Toggle Favourite",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.renameFavouriteGroup",
+        "title": "Rename Favourites Group…",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.deleteFavouriteGroup",
+        "title": "Delete Favourites Group…",
+        "category": "DataDigger",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "datadigger.saveQuery",
+        "title": "Save Query…",
+        "category": "DataDigger",
+        "icon": "$(save)"
+      },
+      {
+        "command": "datadigger.openSavedQuery",
+        "title": "Saved Queries…",
+        "category": "DataDigger",
+        "icon": "$(bookmark)"
+      },
+      {
+        "command": "datadigger.deleteSavedQuery",
+        "title": "Delete Saved Query…",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.row.compare",
+        "title": "Compare Two Records",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.row.queries",
+        "title": "Saved Queries",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.row.favourite",
+        "title": "Toggle Favourite",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.openTableAtCursor",
+        "title": "Dig into Table under Cursor",
+        "category": "DataDigger",
+        "icon": "$(search)"
       }
     ],
     "configuration": {
@@ -401,13 +467,38 @@
         },
         {
           "command": "datadigger.importData",
-          "when": "view == datadigger.schema && viewItem == table",
+          "when": "view == datadigger.schema && viewItem =~ /^table(\\.fav|\\.starred)?$/",
           "group": "2_data@2"
         },
         {
           "command": "datadigger.dumpDf",
           "when": "view == datadigger.schema && viewItem =~ /^(table|db.connected)/",
           "group": "2_data@3"
+        },
+        {
+          "command": "datadigger.addFavourite",
+          "when": "view == datadigger.schema && viewItem =~ /^table(\\.system)?$/",
+          "group": "3_fav"
+        },
+        {
+          "command": "datadigger.removeFavourite",
+          "when": "view == datadigger.schema && viewItem =~ /\\.(fav|starred)$/",
+          "group": "3_fav"
+        },
+        {
+          "command": "datadigger.openSavedQuery",
+          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "group": "1_open@3"
+        },
+        {
+          "command": "datadigger.renameFavouriteGroup",
+          "when": "view == datadigger.schema && viewItem == favGroup",
+          "group": "1_group"
+        },
+        {
+          "command": "datadigger.deleteFavouriteGroup",
+          "when": "view == datadigger.schema && viewItem == favGroup",
+          "group": "1_group"
         }
       ],
       "commandPalette": [
@@ -450,9 +541,54 @@
         {
           "command": "datadigger.row.import",
           "when": "false"
+        },
+        {
+          "command": "datadigger.row.compare",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.queries",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.favourite",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.removeFavourite",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.toggleFavourite",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "datadigger.openTableAtCursor",
+          "when": "editorLangId == abl || resourceExtname =~ /\\.(p|w|i|cls|t)$/",
+          "group": "navigation@90"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "datadigger.filterTables",
+        "key": "alt+t",
+        "when": "focusedView == datadigger.schema"
+      },
+      {
+        "command": "datadigger.openTableAtCursor",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "datadigger.openTable",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

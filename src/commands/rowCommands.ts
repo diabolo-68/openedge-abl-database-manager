@@ -6,6 +6,7 @@ import { RecordEditor } from '../data/recordEditor';
 import type { TablePanel, TablePanelRegistry } from '../data/tablePanel';
 import type { RecordValues } from '../query/types';
 import type { Logger } from '../util/logger';
+import { primaryKeyLabel } from '../data/recordDiff';
 
 export interface RowArg {
   panelKey: string;
@@ -68,7 +69,10 @@ export function registerRowCommands(
 
   const openEditor = async (panel: TablePanel, mode: EditorMode, records: EditorRecord[]): Promise<RecordEditor> => {
     const fields = await panel.session.schema.fields(panel.ref.db, panel.ref.table);
+    const indexes = await panel.session.schema.indexes(panel.ref.db, panel.ref.table);
+    const key = records.length === 1 && mode !== 'create' ? primaryKeyLabel(indexes, records[0].values) : '';
     const editor = new RecordEditor(panel.session, panel.ref, mode, fields, records, {
+      titleSuffix: key,
       extensionUri,
       backupFolder: () => backupFolderFor(panel, storage),
       logger,

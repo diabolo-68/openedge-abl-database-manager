@@ -12,6 +12,8 @@ import type { EditorMode, EditorRecord, FromEditor, ToEditor } from './messages'
 export const EDITOR_VIEW_TYPE = 'datadigger.editor';
 
 export interface EditorServices {
+  /** shown after the title, e.g. the primary key values */
+  titleSuffix?: string;
   extensionUri: vscode.Uri;
   backupFolder: () => string | undefined;
   logger: Logger;
@@ -46,7 +48,7 @@ export class RecordEditor implements vscode.Disposable {
         ? `New ${ref.table}`
         : mode === 'clone'
           ? `Clone ${ref.table}`
-          : `${mode === 'view' ? 'View' : 'Edit'} ${ref.table}${records.length > 1 ? ` (${records.length})` : ''}`;
+          : `${mode === 'view' ? 'View' : 'Edit'} ${ref.table}${records.length > 1 ? ` (${records.length})` : ''}${services.titleSuffix ? ` ${services.titleSuffix}` : ''}`;
     this.panel = vscode.window.createWebviewPanel(EDITOR_VIEW_TYPE, title, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false }, {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(services.extensionUri, 'dist'), vscode.Uri.joinPath(services.extensionUri, 'media')],
