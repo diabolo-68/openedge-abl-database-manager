@@ -272,6 +272,16 @@ The tests find OpenEdge through `$DLC`, falling back to `C:\Progress\OpenEdge128
 To develop inside a container, set `OE_IMAGE` to an OpenEdge development image and use **Reopen in Container**
 (see the `.devcontainer` folder).
 
+## Related projects
+
+- [DataDigger](https://github.com/patrickTingen/DataDigger) by Patrick Tingen: the original OpenEdge GUI tool this
+  extension brings to VS Code.
+- [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) by Riverside
+  Software: the ABL language support whose runtimes, `openedge-project.json` and profiles DataDigger Reloaded uses.
+- [OpenEdge ABL - Project Manager](https://github.com/diabolo-68/OpenEdge-ABL-properties): manages the workspace
+  databases and the `dbConnections` of the projects, starts and stops databases and opens PROMON. Together with
+  DataDigger Reloaded it covers the whole database workflow in VS Code.
+
 ## Known limitations
 
 - One ABL session per project. A long request blocks the other panels of the project until it ends or is stopped by
