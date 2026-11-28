@@ -5,7 +5,7 @@ import { databaseKey } from '../schema/dbGroups';
 import type { Logger } from '../util/logger';
 import { activeProfile } from './projectConfig';
 import type { ProjectEntry, ProjectRegistry } from './projectRegistry';
-import { QuickConnection, parseWorkspaceDatabases, quickConnectionSources, syntheticProject, workspaceDatabaseSources } from './workspaceDatabases';
+import { QuickConnection, parseWorkspaceDatabases, quickConnectionSources, syntheticProject, workspaceDatabaseSources, resolveProjectManagerFile } from './workspaceDatabases';
 
 /** Folder the Project Manager resolves its workspace databases file from: the .code-workspace folder, else the first folder */
 export function workspaceRoot(): string | undefined {
@@ -16,9 +16,7 @@ export function workspaceRoot(): string | undefined {
 
 export function projectManagerFile(root: string): string {
   const configured = vscode.workspace.getConfiguration('openedge-abl-properties').get<string>('workspaceDatabasesFile', '.vscode/openedge-workspace-databases.json');
-  const f = configured || '.vscode/openedge-workspace-databases.json';
-  const absolute = path.isAbsolute(f) && (process.platform !== 'win32' || /^[a-zA-Z]:/.test(f));
-  return absolute ? f : path.join(root, f);
+  return resolveProjectManagerFile(configured, root);
 }
 
 /**

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { OpenEdgeProject, ResolvedProfile, RuntimeEntry, resolveDlc, resolvePropath } from './projectConfig';
+import { OpenEdgeProject, ResolvedProfile, RuntimeEntry, resolveDlc, resolvePropath, splitPropath } from './projectConfig';
 
 /** Marketplace id of the OpenEdge ABL extension (Riverside Software). */
 export const ABL_EXTENSION_ID = 'RiversideSoftware.openedge-abl-lsp';
@@ -39,7 +39,7 @@ export async function propathFor(project: OpenEdgeProject, profile: ResolvedProf
         ext.exports.getProjectInfo(vscode.Uri.file(project.rootDir).toString()),
         new Promise<undefined>((r) => setTimeout(() => r(undefined), 3000)),
       ]);
-      if (info?.propath) return info.propath.split(process.platform === 'win32' ? /[,;]/ : /[,:]/).filter(Boolean);
+      if (info?.propath) return splitPropath(info.propath);
     } catch {
       /* fall back */
     }

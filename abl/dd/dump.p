@@ -37,7 +37,7 @@ function checkTableName returns character (pcDb as character, pcTable as charact
   if pcTable = "" or pcTable = ? then
     undo, throw new Progress.Lang.AppError("No table name", 0).
   do i = 1 to length(pcTable):
-    if index(" .:;,()'~"~~~{~}[]/\*=<>", substring(pcTable, i, 1)) > 0 then
+    if index(" .:;,()'~"~~~{~}[]/~\*=<>", substring(pcTable, i, 1)) > 0 then
       undo, throw new Progress.Lang.AppError(substitute("Invalid table name '&1'", pcTable), 0).
   end.
   create buffer hBuf for table pcDb + "." + pcTable.

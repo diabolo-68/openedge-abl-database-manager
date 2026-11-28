@@ -1,6 +1,7 @@
 /** How to start PROMON for a database (pure, unit tested) */
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { inTerminal } from '../tools/toolLauncher';
 
 export interface PromonPlan {
   executable: string;
@@ -20,7 +21,7 @@ const LOCAL = new Set(['localhost', '127.0.0.1', '::1', os.hostname().toLowerCas
  * PROMON reads the shared memory of the database, so it runs on the machine (or container) where the database is.
  * physicalName: PDBNAME of the connected database (absolute path on the database machine).
  */
-export function planPromon(o: { platform: NodeJS.Platform; dlc: string; connect: string; rootDir: string; physicalName?: string }): PromonPlan {
+export function planPromon(o: { platform: NodeJS.Platform; dlc: string; connect: string; rootDir: string; physicalName?: string; term?: string }): PromonPlan {
   const host = option(o.connect, 'H');
   if (host && !LOCAL.has(host.toLowerCase())) {
     throw new Error(`PROMON runs on the database server: ${host} is another machine. Use the database monitor instead.`);
@@ -33,5 +34,5 @@ export function planPromon(o: { platform: NodeJS.Platform; dlc: string; connect:
   const promon = p.join(o.dlc, 'bin', o.platform === 'win32' ? 'promon.bat' : 'promon');
   return o.platform === 'win32'
     ? { executable: 'cmd.exe', args: ['/d', '/c', promon, clean], cwd: p.dirname(clean), dbPath: clean }
-    : { executable: promon, args: [clean], cwd: p.dirname(clean), dbPath: clean };
+    : { ...inTerminal(o.platform, promon, [clean], o.term), cwd: p.dirname(clean), dbPath: clean };
 }

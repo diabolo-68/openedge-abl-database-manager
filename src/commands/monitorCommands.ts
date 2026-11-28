@@ -105,6 +105,7 @@ export function registerMonitorCommands(
           connect: conn.connect,
           rootDir: t.session.project.rootDir,
           physicalName: conn.status?.physicalName,
+          term: vscode.workspace.getConfiguration('datadigger').get<string>('tools.terminalType', 'xterm'),
         });
         logger.info(`PROMON ${t.db}: ${plan.executable} ${plan.args.join(' ')}`);
         if ((arg as DbArg | undefined)?.launch === false) return { plan };

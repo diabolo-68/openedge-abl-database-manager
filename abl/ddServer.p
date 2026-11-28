@@ -246,7 +246,7 @@ os-delete value(session:parameter).
 giTimeout = pInt(goConfig, "timeout", 60).
 
 /* PROPATH: backend dir first, then the project propath (same as the ABL extension) */
-cLibDir = replace(this-procedure:file-name, "~\\", "/").
+cLibDir = replace(this-procedure:file-name, "~\", "/").
 cLibDir = substring(cLibDir, 1, r-index(cLibDir, "/") - 1).
 if goConfig:Has("propath") then do:
   oPropath = goConfig:GetJsonArray("propath").

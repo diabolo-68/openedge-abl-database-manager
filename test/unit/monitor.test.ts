@@ -202,8 +202,8 @@ describe('monitor webview', () => {
 describe('PROMON', () => {
   it('runs promon on the local database path', () => {
     expect(planPromon({ platform: 'linux', dlc: '/usr/dlc', connect: '-db db/s2k -1', rootDir: '/work/p' })).toEqual({
-      executable: '/usr/dlc/bin/promon',
-      args: ['/work/p/db/s2k'],
+      executable: '/usr/bin/env',
+      args: ['TERM=xterm', '/usr/dlc/bin/promon', '/work/p/db/s2k'],
       cwd: '/work/p/db',
       dbPath: '/work/p/db/s2k',
     });

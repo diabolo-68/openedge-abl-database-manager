@@ -242,12 +242,37 @@ export function activeProfile(project: OpenEdgeProject): ResolvedProfile {
   return project.profiles.get(project.activeProfile) ?? project.profiles.get(DEFAULT_PROFILE)!;
 }
 
+/** Path API of a platform: Windows paths on win32, POSIX paths elsewhere (Linux, dev containers, macOS) */
+export function pathFor(platform: NodeJS.Platform): path.PlatformPath {
+  return platform === 'win32' ? path.win32 : path.posix;
+}
+
+/**
+ * A path from a configuration file, for the platform where the extension runs: on Linux / Unix a path written on
+ * Windows (src\\abl) means src/abl — a backslash in a file name is legal there, but never meant in a project file.
+ */
+export function platformPath(p: string, platform: NodeJS.Platform = process.platform): string {
+  return platform === 'win32' ? p : p.replace(/\\/g, '/');
+}
+
+/** Resolves a configured path from a base folder (absolute paths are kept) */
+export function resolveConfigPath(base: string, p: string, platform: NodeJS.Platform = process.platform): string {
+  const P = pathFor(platform);
+  const n = platformPath(p, platform);
+  return P.isAbsolute(n) ? P.normalize(n) : P.resolve(base, n);
+}
+
+/** Splits a propath (comma separated; also ; on Windows and : on Linux / Unix, like PROPATH in the environment) */
+export function splitPropath(text: string, platform: NodeJS.Platform = process.platform): string[] {
+  return text
+    .split(platform === 'win32' ? /[,;]/ : /[,:]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 /** Absolute propath for a profile: ${DLC} replaced, relative entries resolved from the project root. */
-export function resolvePropath(project: OpenEdgeProject, profile: ResolvedProfile, dlc: string): string[] {
-  return profile.buildPath.map((p) => {
-    const replaced = p.replace(/\$\{DLC\}/g, dlc);
-    return path.isAbsolute(replaced) ? replaced : path.resolve(project.rootDir, replaced);
-  });
+export function resolvePropath(project: OpenEdgeProject, profile: ResolvedProfile, dlc: string, platform: NodeJS.Platform = process.platform): string[] {
+  return profile.buildPath.map((p) => resolveConfigPath(project.rootDir, p.replace(/\$\{DLC\}/g, dlc), platform));
 }
 
 export interface RuntimeEntry {

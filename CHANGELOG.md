@@ -29,6 +29,9 @@ All notable changes to this project are documented here. The format follows
 - Favourites list a table of a shared database once.
 
 ### Fixed
+- **Linux: backend startup**: the backend no longer fails to compile on Linux / Unix (a backslash in a string escaped the closing quote).
+- **Linux: character tools**: the Data Dictionary, Data Administration, Procedure Editor and PROMON start with `TERM=xterm` (setting `datadigger.tools.terminalType`). The terminal's own `xterm-256color` may be missing from `protermcap`.
+- **Linux: Windows paths**: paths written on Windows (`src\abl`) in `openedge-project.json` and in the Project Manager's workspace databases are understood on Linux.
 - **Character tools and UTF-8**: the character client no longer stops with error 3624 ("Character set utf-8 requires DBE PROGRESS") when the installation or the project uses UTF-8; it gets a single-byte code page.
 - **Open Code Templates Folder** opens the template in a VS Code editor instead of the operating system's file explorer (which pointed at the wrong side in a dev container).
 - **Long queries in the query editor**: on one line the query no longer wraps into half-visible lines. It scrolls horizontally and wraps only when the editor is expanded (Ctrl+↓).

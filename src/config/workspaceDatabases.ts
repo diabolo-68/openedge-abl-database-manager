@@ -5,10 +5,9 @@
  * They become synthetic projects, so the tree, the panels, the tools and the monitor work on them unchanged.
  * Pure module (unit tested).
  */
-import * as path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { databaseKey } from '../schema/dbGroups';
-import { DEFAULT_PROFILE, DbConnection, OpenEdgeProject, ResolvedProfile, isReadOnlyConnect } from './projectConfig';
+import { DEFAULT_PROFILE, DbConnection, OpenEdgeProject, ResolvedProfile, isReadOnlyConnect, resolveConfigPath } from './projectConfig';
 
 /** Database of the Project Manager's workspace databases file */
 export interface WorkspaceDatabaseConfig {
@@ -47,10 +46,18 @@ function quote(p: string): string {
 }
 
 /** Same connect string as the Project Manager builds for its projects: -db <path> [-H <server> -S <port>] */
-export function workspaceDbConnect(db: WorkspaceDatabaseConfig, workspaceRoot: string): string {
-  let connect = `-db ${quote(path.resolve(workspaceRoot, db.path))}`;
+export function workspaceDbConnect(db: WorkspaceDatabaseConfig, workspaceRoot: string, platform: NodeJS.Platform = process.platform): string {
+  let connect = `-db ${quote(resolveConfigPath(workspaceRoot, db.path, platform))}`;
   if (db.server && db.port) connect += ` -H ${db.server} -S ${db.port}`;
   return connect;
+}
+
+/** The Project Manager's workspace databases file: absolute as configured, else relative to the workspace root */
+export function resolveProjectManagerFile(configured: string | undefined, root: string, platform: NodeJS.Platform = process.platform): string {
+  const f = configured || '.vscode/openedge-workspace-databases.json';
+  // like the Project Manager: on Windows only a path with a drive letter (or UNC) is absolute, /x is relative
+  if (platform === 'win32' && /^[\/](?![\/])/.test(f)) return resolveConfigPath(root, f.slice(1), platform);
+  return resolveConfigPath(root, f, platform);
 }
 
 function connection(name: string, connect: string): DbConnection {

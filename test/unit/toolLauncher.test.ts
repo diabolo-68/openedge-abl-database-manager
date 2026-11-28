@@ -28,14 +28,17 @@ describe('which OpenEdge tool is started', () => {
 
   it('starts the character version locally on Linux', () => {
     const p = planTool(env({ platform: 'linux', dlc: '/usr/dlc' }), launch);
-    expect(p).toMatchObject({ ui: 'terminal', executable: '/usr/dlc/bin/_progres' });
+    // through /usr/bin/env: the VS Code terminal would set TERM=xterm-256color, unknown to protermcap
+    expect(p).toMatchObject({ ui: 'terminal', executable: '/usr/bin/env', program: '/usr/dlc/bin/_progres' });
+    expect(p.args.slice(0, 2)).toEqual(['TERM=xterm', '/usr/dlc/bin/_progres']);
     expect(p.reason).toMatch(/no GUI version on linux/);
+    expect(planTool(env({ platform: 'linux', dlc: '/usr/dlc', term: 'vt220' }), launch).args[0]).toBe('TERM=vt220');
   });
 
   it('uses the OpenEdge inside a dev container, WSL or SSH remote — never the Windows host', () => {
     for (const remoteName of ['dev-container', 'wsl', 'ssh-remote', 'codespaces']) {
       const p = planTool(env({ platform: 'linux', dlc: '/usr/dlc', remoteName }), launch);
-      expect(p).toMatchObject({ ui: 'terminal', executable: '/usr/dlc/bin/_progres' });
+      expect(p).toMatchObject({ ui: 'terminal', program: '/usr/dlc/bin/_progres' });
       expect(p.reason).toContain('/usr/dlc');
     }
     expect(planTool(env({ platform: 'linux', dlc: '/usr/dlc', remoteName: 'dev-container' }), launch).reason).toMatch(/^dev container: character version/);
@@ -56,7 +59,7 @@ describe('which OpenEdge tool is started', () => {
     const gui = planTool(env({}), { ...launch, charset: 'ISO8859-1', extraParameters: ['-s', '2000'] });
     expect(gui.args).toEqual(['-p', '/ext/abl/ddTool.p', '-param', '/tmp/p.json', '-cpinternal', 'iso8859-1', '-s', '2000']);
     const tty = planTool(env({ platform: 'linux', dlc: '/usr/dlc' }), { ...launch, charset: 'iso8859-1' });
-    expect(tty.args).toEqual(['-p', '/ext/abl/ddTool.p', '-param', '/tmp/p.json', '-cpinternal', 'iso8859-1', '-cpstream', 'iso8859-1']);
+    expect(tty.args).toEqual(['TERM=xterm', '/usr/dlc/bin/_progres', '-p', '/ext/abl/ddTool.p', '-param', '/tmp/p.json', '-cpinternal', 'iso8859-1', '-cpstream', 'iso8859-1']);
   });
 
   it('lets the installation decide the GUI code page when the project has no charset', () => {

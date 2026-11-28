@@ -80,18 +80,19 @@ Rules:
 
 Check whether the tests have passed on the current source state:
 
-```powershell
-.\.claude\skills\publish\scripts\test-state.ps1 -Check
+```bash
+node .claude/skills/publish/scripts/test-state.mjs --check
 ```
 
 - `UP_TO_DATE` → the typecheck, unit, integration and e2e tests already passed for exactly these sources; continue.
 - `STALE` → run them (takes several minutes; use a 600000 ms timeout):
-  ```powershell
-  .\.claude\skills\publish\scripts\test-state.ps1 -Run
+  ```bash
+  node .claude/skills/publish/scripts/test-state.mjs --run
   ```
   It runs `npm run typecheck`, `npm run test:unit`, `npm run test:integration` (real ABL backend on a fresh
   `sports2020` copy) and `npm run test:e2e` (VS Code instance), with `DD_REQUIRE_OPENEDGE=1`, and records the
-  result only when all pass. The integration and e2e tests need OpenEdge (`$DLC`, or `C:\Progress\OpenEdge128`).
+  result only when all pass. The integration and e2e tests need OpenEdge (`$DLC`, or `C:\Progress\OpenEdge128`, `/usr/dlc`, `/psc/dlc`).
+  On Linux without a display, the e2e tests run under `xvfb-run` (package `xvfb`).
   If it ends with anything other than `TESTS_PASSED`, **stop**: report the failing tests with their output and do not publish.
   If OpenEdge is not available on this machine, say so and do not publish.
 

@@ -1,4 +1,5 @@
-// Tasks for developing DataDigger Reloaded. Node comes from .node-version through fnm.
+// Tasks for developing DataDigger Reloaded. On Windows, Node comes from .node-version through fnm;
+// on Linux / macOS / in the dev container, from the PATH.
 {
 	"version": "2.0.0",
 	"tasks": [
@@ -6,7 +7,8 @@
 			"label": "watch-datadigger",
 			"detail": "esbuild --watch: extension + webview bundles in dist/",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run watch",
+			"command": "npm run watch",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run watch" },
 			"isBackground": true,
 			"problemMatcher": {
 				"owner": "esbuild",
@@ -30,7 +32,8 @@
 			"label": "npm: build",
 			"detail": "one-off esbuild build into dist/",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run build",
+			"command": "npm run build",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run build" },
 			"problemMatcher": [],
 			"group": "build"
 		},
@@ -38,7 +41,8 @@
 			"label": "prepare-dev-workspace",
 			"detail": "test/.work/dev: fixture project + sports2020 copy (kept between sessions)",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run dev:prepare",
+			"command": "npm run dev:prepare",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run dev:prepare" },
 			"problemMatcher": "$tsc",
 			"presentation": { "reveal": "silent" }
 		},
@@ -46,7 +50,8 @@
 			"label": "prepare-e2e-workspace",
 			"detail": "test/.work/e2e: fresh fixture project + database, compiles the e2e tests",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run e2e:prepare",
+			"command": "npm run e2e:prepare",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run e2e:prepare" },
 			"problemMatcher": "$tsc",
 			"presentation": { "reveal": "silent" }
 		},
@@ -64,21 +69,24 @@
 		{
 			"label": "test: unit",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run test:unit",
+			"command": "npm run test:unit",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run test:unit" },
 			"problemMatcher": [],
 			"group": { "kind": "test", "isDefault": true }
 		},
 		{
 			"label": "test: integration (OpenEdge)",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run test:integration",
+			"command": "npm run test:integration",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run test:integration" },
 			"problemMatcher": [],
 			"group": "test"
 		},
 		{
 			"label": "test: e2e (VS Code + OpenEdge)",
 			"type": "shell",
-			"command": "fnm exec --using=.node-version npm.cmd run test:e2e",
+			"command": "npm run test:e2e",
+			"windows": { "command": "fnm exec --using=.node-version npm.cmd run test:e2e" },
 			"problemMatcher": [],
 			"group": "test"
 		}

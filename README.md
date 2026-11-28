@@ -20,6 +20,19 @@ It runs on the *workspace* side, so it works the same locally, in **Dev Containe
 DataDigger Reloaded has **no connection manager of its own**. It uses the database connections, profiles, propath
 and runtimes already defined for the ABL extension.
 
+### Windows, Linux and dev containers
+
+The extension runs where the workspace is (`extensionKind: workspace`) and starts the OpenEdge of that side: locally
+on Windows or Linux, inside a dev container, on WSL or on an SSH remote. On Linux:
+
+- the backend runs `$DLC/bin/_progres`. Set `abl.configuration.runtimes` to the Linux installation
+  (e.g. `/usr/dlc`), or set `DLC`;
+- the Data Dictionary, Data Administration, Procedure Editor and PROMON are the character versions, in a VS Code
+  terminal, with `TERM=xterm` (`datadigger.tools.terminalType`). VS Code's own `xterm-256color` may be missing from
+  `$DLC/protermcap`;
+- paths written on Windows in `openedge-project.json` or in the Project Manager's workspace databases (`src\abl`) are
+  read as `src/abl`. File names are case-sensitive.
+
 ### Recommended extensions
 
 | Extension | Why |
@@ -324,6 +337,7 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.query.filterDelay` | `500` | Milliseconds after the last key before a filter runs |
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
 | `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
+| `datadigger.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
 | `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples |
 | `datadigger.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
 | `datadigger.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
@@ -341,6 +355,13 @@ npm run test:integration # real ABL backend against a fresh sports2020 copy (nee
 npm run test:e2e         # VS Code e2e tests with a fixture workspace (needs DLC)
 npm run package          # build a .vsix into dist-vsix/
 ```
+
+The same commands work on Windows, Linux and macOS, and in the dev container (`.devcontainer/`, with an OpenEdge image
+in `OE_IMAGE`). On Linux without a display, run the e2e tests under `xvfb-run -a npm run test:e2e`.
+`node .claude/skills/publish/scripts/test-state.mjs --run` runs every suite and records the result (it uses `xvfb-run`
+by itself). The unit tests include portability rules: every backslash in the ABL sources is escaped with `~` (on Unix,
+a lone `\` escapes the next character); npm scripts and VS Code tasks use no Windows-only commands; shell scripts stay
+executable, with LF line endings.
 
 | Suite | What | Count |
 |---|---|---|

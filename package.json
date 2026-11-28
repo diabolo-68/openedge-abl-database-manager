@@ -607,6 +607,11 @@
           ],
           "description": "How the Data Dictionary, Data Administration and Procedure Editor are started."
         },
+        "datadigger.tools.terminalType": {
+          "type": "string",
+          "default": "xterm",
+          "markdownDescription": "Linux / Unix: terminal type (`TERM`) of the character Data Dictionary, Data Administration, Procedure Editor and PROMON. It must exist in `$DLC/protermcap`; VS Code's own `xterm-256color` may not."
+        },
         "datadigger.monitor.intervalSeconds": {
           "type": "number",
           "default": 5,

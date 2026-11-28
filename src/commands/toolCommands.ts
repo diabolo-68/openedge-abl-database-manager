@@ -63,7 +63,14 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     fs.mkdirSync(path.join(storage, 'tools'), { recursive: true });
     const paramFile = path.join(storage, 'tools', `tool-${randomBytes(6).toString('hex')}.json`);
     const plan = planTool(
-      { platform: process.platform, remoteName: vscode.env.remoteName, dlc, mode: cfg.get<ToolMode>('tools.mode', 'auto'), exists: (f) => fs.existsSync(f) },
+      {
+        platform: process.platform,
+        remoteName: vscode.env.remoteName,
+        dlc,
+        mode: cfg.get<ToolMode>('tools.mode', 'auto'),
+        exists: (f) => fs.existsSync(f),
+        term: cfg.get<string>('tools.terminalType', 'xterm'),
+      },
       {
         launcher: path.join(ablDir, 'ddTool.p'),
         paramFile,

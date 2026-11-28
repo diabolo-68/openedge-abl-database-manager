@@ -22,12 +22,28 @@ export interface ToolEnvironment {
   dlc: string;
   mode: ToolMode;
   exists(file: string): boolean;
+  /** terminal type of the character client on Linux / Unix (default xterm) */
+  term?: string;
+}
+
+export const DEFAULT_TERM = 'xterm';
+
+/**
+ * Runs a character OpenEdge program in a VS Code terminal. On Linux / Unix the terminal sets TERM to its own type
+ * (xterm-256color, which the OpenEdge protermcap may not know: the character client then stops), whatever the
+ * terminal's env says: the program is started through /usr/bin/env with a TERM that protermcap has.
+ */
+export function inTerminal(platform: NodeJS.Platform, program: string, args: string[], term = DEFAULT_TERM): { executable: string; args: string[] } {
+  if (platform === 'win32') return { executable: program, args };
+  return { executable: '/usr/bin/env', args: [`TERM=${term || DEFAULT_TERM}`, program, ...args] };
 }
 
 export interface ToolPlan {
   ui: 'gui' | 'terminal';
   executable: string;
   args: string[];
+  /** the OpenEdge executable (prowin / _progres), also when executable is the /usr/bin/env wrapper */
+  program: string;
   /** human readable reason, shown in the log */
   reason: string;
 }
@@ -101,7 +117,10 @@ export function planTool(env: ToolEnvironment, o: ToolLaunchOptions): ToolPlan {
   }
   if (cp && !extra.includes('-cpinternal')) args.push('-cpinternal', cp);
   if (cp && ui === 'terminal' && !extra.includes('-cpstream')) args.push('-cpstream', cp);
-  return { ui, executable: ui === 'gui' ? gui! : terminalExecutable(env), args: [...args, ...extra], reason };
+  const all = [...args, ...extra];
+  if (ui === 'gui') return { ui, executable: gui!, args: all, program: gui!, reason };
+  const program = terminalExecutable(env);
+  return { ui, ...inTerminal(env.platform, program, all, env.term), program, reason };
 }
 
 /** Connections used by the tool: read-only when DataDigger is read-only */
