@@ -327,4 +327,6 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
 
 ## Licence
 
-MIT. DataDigger Reloaded contains no code from the original DataDigger. It reimplements the behaviour from its documentation.
+MIT. DataDigger Reloaded reimplements the behaviour of the original DataDigger; it contains no code from it so far.
+DataDigger itself is MIT licensed (© 2021 Patrick Tingen): code reused from it keeps his copyright and permission notice,
+listed in `THIRD-PARTY-NOTICES.md`.

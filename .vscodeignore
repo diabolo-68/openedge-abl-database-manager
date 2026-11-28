@@ -6,6 +6,7 @@
 !README.md
 !CHANGELOG.md
 !LICENSE
+!THIRD-PARTY-NOTICES.md
 !walkthrough/**
 !docs/**
 dist/**/*.map
