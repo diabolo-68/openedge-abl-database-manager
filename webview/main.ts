@@ -3,12 +3,18 @@ import { EditorHost, EditorView } from './editorView';
 import { MonitorHost, MonitorView } from './monitorView';
 import type { ToMonitor } from '../src/monitor/messages';
 import { HostApi, TableView } from './tableView';
+import { LogHost, LogView } from './logView';
+import type { ToLog } from '../src/logs/messages';
 
-declare function acquireVsCodeApi(): HostApi & EditorHost & MonitorHost;
+declare function acquireVsCodeApi(): HostApi & EditorHost & MonitorHost & LogHost;
 
 const host = acquireVsCodeApi();
 const root = document.getElementById('app')!;
-if (root.dataset.view === 'monitor') {
+if (root.dataset.view === 'log') {
+  const view = new LogView(root, host);
+  (window as unknown as { ddView: LogView }).ddView = view;
+  window.addEventListener('message', (e: MessageEvent<ToLog>) => view.receive(e.data));
+} else if (root.dataset.view === 'monitor') {
   const view = new MonitorView(root, host);
   (window as unknown as { ddView: MonitorView }).ddView = view;
   window.addEventListener('message', (e: MessageEvent<ToMonitor>) => view.receive(e.data));

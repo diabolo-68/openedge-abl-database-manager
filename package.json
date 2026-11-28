@@ -375,6 +375,12 @@
         "icon": "$(terminal)"
       },
       {
+        "command": "datadigger.openDatabaseLog",
+        "title": "Open Database Log",
+        "category": "DataDigger",
+        "icon": "$(output)"
+      },
+      {
         "command": "datadigger.exportMonitorCsv",
         "title": "Export Monitor Samples (CSV)…",
         "category": "DataDigger"
@@ -905,9 +911,14 @@
           "group": "6_monitor@2"
         },
         {
+          "command": "datadigger.openDatabaseLog",
+          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "group": "6_monitor@3"
+        },
+        {
           "command": "datadigger.projectManagerActions",
           "when": "view == datadigger.schema && viewItem =~ /^db/ && datadigger.projectManager",
-          "group": "6_monitor@3"
+          "group": "6_monitor@9"
         },
         {
           "command": "datadigger.setCredentials",

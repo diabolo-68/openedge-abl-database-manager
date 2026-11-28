@@ -244,6 +244,32 @@ With the OpenEdge ABL - Project Manager installed, its database actions are offe
 
 ![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/monitor-areas.png)
 
+### Database log
+
+*Open Database Log* (database context menu or palette) shows the `.lg` file of a database as a table. It works for any
+database whose files are on the machine or container where VS Code works:
+
+- **Table**: line number, timestamp, PID, TID, severity, process, message number and message. Fatal and critical lines
+  (abnormal shutdown, lock table overflow, full disk…) are red, warnings orange.
+- **Follow**: the newest entries stay in view as OpenEdge writes them. When you scroll up, a badge counts the new
+  entries; click it to go back to the end. A truncated or recreated log is reloaded. Logs over 50 MB load their last
+  50 MB, with exact line numbers.
+- **Filters**: level (errors, warnings & errors), process type, PID, message number and free text (plain or regex).
+  Click a message number to filter on it.
+- **Details**: click a row for its details (filter by its message number or PID). Double-click it, or use
+  *Open in Editor*, to open the `.lg` at that line.
+- **Highlights**: rules with a text or regex, a background and text colour, applied to the matched text or the whole
+  line, in priority order.
+- **Columns** (show, hide, reorder, resize), **Compact** and **Font**. Rules and layout are remembered.
+- The toolbar switches between the logs of the workspace's databases. A database shared by several projects appears once.
+
+![Database log: follow mode, highlights and a level filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-log.gif)
+
+![Highlight rules](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-log-highlights.png)
+
+The viewer comes from the [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties),
+which also gives the `.lg` files syntax colouring and warns about new errors in the logs.
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 

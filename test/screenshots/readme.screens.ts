@@ -160,6 +160,58 @@ test('schema and fields', async () => {
   await s.page.keyboard.press('Escape');
 });
 
+test('database log', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const lg = path.join(s.workspace, 'db', 's2k.lg');
+  const stamp = (d: Date) => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}@${d.toTimeString().slice(0, 8)}.000+0100`;
+  const lines = [
+    'I ABL     5: (452)   Login by alice on batch.',
+    'I ABL     6: (452)   Login by bob on /dev/pts/3.',
+    'W ABL     5: (5408)  WARNING: -l exceeded. Automatically increasing from 10 to 20.',
+    'I ABL     5: (453)   Logout by alice on batch.',
+    'F BROKER  0: (915)   Lock table overflow, increase -L on server',
+    'I ABL     6: (708)   Userid is now bob.',
+  ];
+  // focus the workbench: a webview with the focus keeps F1 for itself
+  await s.page.locator('.part.sidebar .composite.title').click();
+  await command(s, 'DataDigger: Open Database Log');
+  const log = await webview(s, '#logRows .log-row');
+  // highlight rules: logins in green (matched text), lock table problems on the whole line
+  await log.locator('#highlights').click();
+  await log.locator('#addRule').click();
+  await log.locator('#logHighlights .rule-text').nth(0).fill('Login by');
+  await log.locator('#logHighlights .rule').nth(0).locator('.swatch[title="#89d185"]').click();
+  await log.locator('#addRule').click();
+  await log.locator('#logHighlights .rule-text').nth(1).fill('lock table');
+  await log.locator('#logHighlights .rule').nth(1).locator('select').selectOption('line');
+  await log.locator('#logHighlights .rule').nth(1).locator('.swatch[title="#f0883e"]').click();
+  await shot(s, 'database-log-highlights', s.page.locator('.part.editor'));
+  await log.locator('#saveRules').click();
+  await s.page.waitForTimeout(500);
+  const editor = await s.page.locator('.part.editor').boundingBox();
+  const box = { x: Math.round(editor!.x), y: Math.round(editor!.y), width: Math.round(editor!.width), height: Math.round(editor!.height) };
+  await gif(s, 'database-log', box, async (frame) => {
+    await frame();
+    for (const l of lines) {
+      fs.appendFileSync(lg, `[${stamp(new Date())}] P-${l.includes('BROKER') ? 4711 : 5200} T-1 ${l}\n`);
+      await s.page.waitForTimeout(1300);
+      await frame();
+    }
+    await log.locator('#filterLevel').selectOption('warning');
+    await s.page.waitForTimeout(800);
+    await frame();
+    await frame();
+    await log.locator('#logRows .log-row').last().click();
+    await s.page.waitForTimeout(500);
+    await frame();
+    await frame();
+  }, 500);
+  await shot(s, 'database-log', s.page.locator('.part.editor'));
+  await log.locator('#filterLevel').selectOption('');
+  await command(s, 'View: Close All Editors');
+});
+
 test('tools menu and data dictionary', async () => {
   await command(s, 'View: Close All Editors');
   await command(s, 'DataDigger: Show DataDigger');

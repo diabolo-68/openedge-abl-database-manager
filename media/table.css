@@ -114,3 +114,47 @@ button[aria-pressed=true] { background: var(--vscode-button-background); color: 
 #columnsPanel #columnsFilter { flex: 1; min-width: 80px; padding: 2px 6px; }
 #columnsPanel .no-match { color: var(--vscode-descriptionForeground); font-style: italic; padding: 6px 2px; }
 #columnsPanel li[hidden] { display: none; }
+/* database log viewer */
+#app[data-view=log] { --log-row-h: 24px; --log-font-size: 12px; position: relative; overflow: hidden; }
+#logFile::before { content: "· "; }
+#app[data-view=log] #toolbar { align-items: center; }
+#app[data-view=log] .grow { flex: 1; }
+#app[data-view=log] .muted { color: var(--vscode-descriptionForeground); font-size: 12px; }
+#app[data-view=log] select, #app[data-view=log] input:not([type=checkbox]):not([type=color]) { background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 2px 4px; font: inherit; }
+#app[data-view=log] .badge { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); border-radius: 10px; padding: 1px 8px; }
+#logFilters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; align-items: center; border-bottom: 1px solid var(--dd-border); }
+#logFilters #filterSearch { flex: 1 1 200px; }
+#app[data-view=log] .check { display: inline-flex; align-items: center; gap: 2px; }
+#app[data-view=log] input.invalid { border-color: var(--vscode-inputValidation-errorBorder); background: var(--vscode-inputValidation-errorBackground); }
+#logError { padding: 4px 10px; background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder); }
+.log-row { display: grid; height: var(--log-row-h); line-height: var(--log-row-h); font-family: var(--log-font, var(--vscode-editor-font-family)); font-size: var(--log-font-size); white-space: nowrap; }
+.log-row > div { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--dd-border); position: relative; }
+.log-header { font-weight: 600; background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); border-bottom: 1px solid var(--dd-border); overflow: hidden; }
+.log-header .resizer { position: absolute; right: 0; top: 0; width: 6px; height: 100%; cursor: col-resize; }
+#logScroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+#logSpacer { position: relative; }
+#logRows { position: absolute; top: 0; left: 0; right: 0; }
+.log-row.level-error { color: var(--vscode-errorForeground); }
+.log-row.level-warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+.log-row:hover { background: var(--vscode-list-hoverBackground); }
+.log-row.selected { background: var(--dd-sel); color: var(--dd-sel-fg); }
+.log-row .num, .log-row .msgnum { text-align: right; }
+.log-row .msgnum { cursor: pointer; text-decoration: underline dotted; }
+.log-row .hl { border-radius: 2px; }
+.log-empty { padding: 12px; font-style: italic; }
+#logDetail { border-top: 1px solid var(--dd-border); padding: 6px 10px; max-height: 40vh; overflow: auto; flex-shrink: 0; }
+#logDetail .detail-head { display: flex; gap: 6px; align-items: center; }
+#logDetail .detail-head strong { margin-right: auto; }
+#logDetail .detail-grid { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0; }
+#logDetail .detail-message { white-space: pre-wrap; font-family: var(--vscode-editor-font-family); margin: 0; }
+#app[data-view=log] .popup { position: absolute; right: 8px; top: 40px; z-index: 10; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-editorWidget-border, var(--dd-border)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); padding: 8px; display: grid; gap: 6px; }
+#app[data-view=log] .popup[hidden] { display: none; }
+#logColumns ul { list-style: none; margin: 0; padding: 0; }
+#logColumns li { display: grid; grid-template-columns: 20px 1fr 26px 26px; gap: 4px; align-items: center; }
+#logHighlights { left: 8px; max-height: 80vh; overflow: auto; }
+#logHighlights h3 { margin: 0; }
+#logHighlights .rule { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--dd-border); }
+#logHighlights .rule-text { flex: 1 1 180px; }
+#logHighlights .presets { display: inline-flex; gap: 2px; }
+#logHighlights .swatch { width: 14px; height: 14px; padding: 0; border-radius: 2px; }
+#logHighlights .sample { padding: 0 6px; border-radius: 2px; }

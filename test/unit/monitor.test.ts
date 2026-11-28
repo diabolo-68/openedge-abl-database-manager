@@ -212,7 +212,7 @@ describe('PROMON', () => {
   });
 
   it('refuses databases on another machine', () => {
-    expect(() => planPromon({ platform: 'linux', dlc: '/usr/dlc', connect: '-db s2k -H dbserver -S 5000', rootDir: '/p' })).toThrow(/runs on the database server/);
+    expect(() => planPromon({ platform: 'linux', dlc: '/usr/dlc', connect: '-db s2k -H dbserver -S 5000', rootDir: '/p' })).toThrow(/PROMON: dbserver is another machine/);
     expect(() => planPromon({ platform: 'linux', dlc: '/usr/dlc', connect: `-db s2k -H ${os.hostname()} -S 5000`, rootDir: '/p', physicalName: '/db/s2k' })).not.toThrow();
     expect(() => planPromon({ platform: 'linux', dlc: '/usr/dlc', connect: '-pf x.pf', rootDir: '/p' })).toThrow(/No database path/);
   });
