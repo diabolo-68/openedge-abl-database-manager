@@ -36,7 +36,16 @@ async function main(): Promise<void> {
     vscodeExecutablePath: process.env.VSCODE_EXECUTABLE,
     extensionDevelopmentPath: repoRoot,
     extensionTestsPath: path.join(__dirname, 'suite', 'index.js'),
-    launchArgs: [ws, '--user-data-dir', userDir, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome'],
+    launchArgs: [
+      ws,
+      '--user-data-dir',
+      userDir,
+      '--disable-extensions',
+      '--disable-workspace-trust',
+      '--skip-welcome',
+      // Electron refuses to run as root (CI containers) without --no-sandbox
+      ...(process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox', '--disable-gpu'] : []),
+    ],
     extensionTestsEnv: { DD_E2E_WORKSPACE: ws, DD_E2E_DLC: dlc },
   });
 }

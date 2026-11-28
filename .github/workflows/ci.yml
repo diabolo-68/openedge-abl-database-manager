@@ -1,7 +1,31 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The integration and e2e tests need an OpenEdge installation with a licence that can run
+# _progres and compile (any development licence). Two optional ways to provide it:
+#
+# 1. OpenEdge container image (GitHub-hosted runner)
+#    - repository variable  OE_IMAGE        image with OpenEdge in $DLC (e.g. your company's dev image)
+#    - repository variable  OE_DLC          DLC folder in the image (default /usr/dlc)
+#    - secrets OE_REGISTRY_USER / OE_REGISTRY_PASSWORD   registry credentials, if the image is private
+#    - secret  OE_PROGRESS_CFG_BASE64       base64 of a progress.cfg, if the image has no licence
+#
+# 2. Self-hosted runner with OpenEdge installed
+#    - repository variable  OE_SELF_HOSTED = true
+#    - runner labels: self-hosted, openedge; DLC set in the runner environment
+#
+# Without either, only the unit tests run (the OpenEdge suites skip themselves).
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  unit:
+    name: Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,5 +35,88 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:unit
-      # Integration and e2e tests need an OpenEdge runtime + licence: run them on a
-      # self-hosted runner or in the dev container image (DLC must be set).
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: dist-vsix/*.vsix
+
+  openedge-container:
+    name: OpenEdge tests (container)
+    needs: unit
+    if: ${{ vars.OE_IMAGE != '' }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ vars.OE_IMAGE }}
+      options: --user root
+      credentials:
+        username: ${{ secrets.OE_REGISTRY_USER }}
+        password: ${{ secrets.OE_REGISTRY_PASSWORD }}
+    env:
+      DLC: ${{ vars.OE_DLC || '/usr/dlc' }}
+      DD_REQUIRE_OPENEDGE: '1'
+      OE_PROGRESS_CFG_BASE64: ${{ secrets.OE_PROGRESS_CFG_BASE64 }}
+    steps:
+      - name: System packages (git, Electron libraries, Xvfb)
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              git curl ca-certificates xz-utils xvfb xauth libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libxkbfile1 libsecret-1-0
+          elif command -v dnf >/dev/null || command -v microdnf >/dev/null; then
+            PM=$(command -v dnf || command -v microdnf)
+            $PM install -y git curl ca-certificates xz xorg-x11-server-Xvfb xorg-x11-xauth gtk3 nss libXScrnSaver alsa-lib mesa-libgbm libxkbfile libsecret
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: OpenEdge licence
+        run: |
+          if [ -n "$OE_PROGRESS_CFG_BASE64" ]; then echo "$OE_PROGRESS_CFG_BASE64" | base64 -d > "$DLC/progress.cfg"; fi
+          test -f "$DLC/progress.cfg" || { echo "::error::no $DLC/progress.cfg (set the OE_PROGRESS_CFG_BASE64 secret)"; exit 1; }
+          test -f "$DLC/sports2020.db" || { echo "::error::$DLC/sports2020.db is missing (needed by the tests)"; exit 1; }
+          echo "OpenEdge: $(cat "$DLC/version" 2>/dev/null)"
+      - run: npm ci
+      - run: npm run build
+      - name: Integration tests (real ABL backend)
+        run: npm run test:integration
+      - name: e2e tests (VS Code)
+        run: xvfb-run -a npm run test:e2e
+      - name: Backend logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openedge-container-logs
+          path: |
+            test/.work/**/backend.log
+            test/.work/e2e/user-data/logs/**
+          if-no-files-found: ignore
+
+  openedge-self-hosted:
+    name: OpenEdge tests (self-hosted)
+    needs: unit
+    if: ${{ vars.OE_SELF_HOSTED == 'true' }}
+    runs-on: [self-hosted, openedge]
+    env:
+      DD_REQUIRE_OPENEDGE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npm run build
+      - name: Integration tests (real ABL backend)
+        run: npm run test:integration
+      - name: e2e tests (VS Code)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ] && [ -z "$DISPLAY" ]; then xvfb-run -a npm run test:e2e; else npm run test:e2e; fi
+      - name: Backend logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openedge-self-hosted-logs
+          path: |
+            test/.work/**/backend.log
+            test/.work/e2e/user-data/logs/**
+          if-no-files-found: ignore

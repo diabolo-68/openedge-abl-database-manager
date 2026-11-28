@@ -217,6 +217,19 @@ npm run package          # build a .vsix into dist-vsix/
 | integration (vitest) | real ABL backend on a fresh `sports2020` copy: protocol, schema, queries, CRUD, dump/load, hooks, generated code compiled with the ABL compiler, ABLUnit tests | 123 |
 | e2e (VS Code) | the extension in a VS Code instance with a fixture workspace and the real webviews | 66 |
 
+### Continuous integration
+
+`.github/workflows/ci.yml` always runs the typecheck, the unit tests and the packaging (the `.vsix` is uploaded as an
+artifact). The integration and e2e tests run as well when OpenEdge is available to CI, in one of two ways:
+
+| Option | Configure (repository *Settings → Secrets and variables → Actions*) |
+|---|---|
+| OpenEdge container image on GitHub-hosted runners | variable `OE_IMAGE` (image with OpenEdge), optional variable `OE_DLC` (default `/usr/dlc`), secrets `OE_REGISTRY_USER` / `OE_REGISTRY_PASSWORD` for a private registry, secret `OE_PROGRESS_CFG_BASE64` (base64 of `progress.cfg`) when the image has no licence |
+| Self-hosted runner with OpenEdge | variable `OE_SELF_HOSTED` = `true`, runner labels `self-hosted` + `openedge`, `DLC` set on the runner |
+
+These jobs set `DD_REQUIRE_OPENEDGE=1`, so a missing OpenEdge installation fails the job instead of skipping the
+tests. The image needs `$DLC/sports2020.db` and a licence that can compile. Backend and VS Code logs are uploaded when a job fails.
+
 The tests find OpenEdge through `$DLC`, falling back to `C:\Progress\OpenEdge128`, `/usr/dlc` or `/psc/dlc`.
 To develop inside a container, set `OE_IMAGE` to an OpenEdge development image and use **Reopen in Container**
 (see the `.devcontainer` folder).
@@ -229,7 +242,6 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
   session must allow compiling (any development licence).
 - `.d` files are written without the PSC trailer. The Data Administration tool loads them anyway.
 - DataServers and multi-tenant databases are handled, but they are only tested against the OpenEdge `sports2020` database.
-- CI runs the unit tests only. The integration and e2e tests need an OpenEdge installation.
 
 ## Licence
 

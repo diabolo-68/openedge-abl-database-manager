@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### CI
+- The integration and e2e tests run in CI when OpenEdge is available: in an OpenEdge container image (`OE_IMAGE` variable, optional licence secret) or on a self-hosted runner labelled `openedge` (`OE_SELF_HOSTED` variable). Otherwise only the unit tests run.
+- `DD_REQUIRE_OPENEDGE=1` makes a missing OpenEdge installation fail instead of skipping the OpenEdge suites.
+- The `.vsix` is built and uploaded as an artifact. Backend and VS Code logs are uploaded on failure.
+- e2e: VS Code is started with `--no-sandbox` when it runs as root (containers).
+
 ## [0.9.0]
 
 ### Phase 9 — Robustness, performance, multi-environment
