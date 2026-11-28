@@ -3,12 +3,14 @@ import type { DatabaseInfo, ProjectSession, SessionManager } from '../backend/se
 import { filterTables, needsFieldNames } from './tableFilter';
 import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
+import { DbGroup, DbMember, databaseKey, groupDatabases, projectList } from './dbGroups';
 
 export type SchemaNode =
   | { kind: 'favRoot' }
   | { kind: 'favGroup'; group: string }
   | { kind: 'project'; session: ProjectSession }
-  | { kind: 'db'; session: ProjectSession; db: DatabaseInfo }
+  /** a database; when grouped, session/db are the project used to browse it and group lists every project using it */
+  | { kind: 'db'; session: ProjectSession; db: DatabaseInfo; dbGroup?: DbGroup<ProjectSession> }
   | { kind: 'table'; session: ProjectSession; db: string; table: TableInfo; favGroup?: string }
   | { kind: 'fields'; session: ProjectSession; db: string; table: string }
   | { kind: 'indexes'; session: ProjectSession; db: string; table: string }
@@ -66,7 +68,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
     this.subs.push(sessions.onDidChange(() => this.refresh()));
     this.subs.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('datadigger.tables')) this.refresh();
+        if (e.affectsConfiguration('datadigger.tables') || e.affectsConfiguration('datadigger.tree')) this.refresh();
       }),
     );
   }
@@ -118,10 +120,10 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
       }
       case 'db': {
         const st = node.db.status;
-        const item = new vscode.TreeItem(node.db.name, C.Collapsed);
-        item.id = `${node.session.id}|${node.db.name}`;
+        const item = new vscode.TreeItem(node.dbGroup ? node.dbGroup.name : node.db.name, C.Collapsed);
+        item.id = node.dbGroup ? `db|${node.dbGroup.key}` : `${node.session.id}|${node.db.name}`;
         item.contextValue = st?.connected ? (node.session.tenantOf(node.db.name) !== undefined ? 'db.connected.mt' : 'db.connected') : 'db.disconnected';
-        item.description = st?.connected
+        const state = st?.connected
           ? [
               st.readOnly || node.db.readOnly ? 'read-only' : '',
               st.dbType && st.dbType !== 'PROGRESS' ? st.dbType : '',
@@ -134,9 +136,19 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
             : node.session.state === 'ready'
               ? 'not connected'
               : '';
+        // grouped view: the projects using the database follow its name
+        item.description = node.dbGroup ? [projectList(node.dbGroup.members), state].filter(Boolean).join(' · ') : state;
         item.iconPath = new vscode.ThemeIcon(st?.connected ? 'database' : 'debug-disconnect', st?.error ? new vscode.ThemeColor('errorForeground') : undefined);
+        const used = node.dbGroup
+          ? [
+              `Used by ${node.dbGroup.members.length} project${node.dbGroup.members.length > 1 ? 's' : ''}:`,
+              node.dbGroup.members
+                .map((m) => `- ${m.project}${m.profile !== 'default' ? ` (${m.profile})` : ''}${m.name !== node.dbGroup!.name ? ` as **${m.name}**` : ''}: \`${m.connect}\`${m === node.dbGroup!.primary ? ' — browsed through this project' : ''}`)
+                .join('\n'),
+            ].join('\n\n')
+          : `\`${node.db.connect}\``;
         item.tooltip = new vscode.MarkdownString(
-          [`**${node.db.name}**`, `\`${node.db.connect}\``, st?.physicalName && `Physical: ${st.physicalName}`, st?.codepage && `Codepage: ${st.codepage}`, st?.error && `⚠️ ${st.error}`]
+          [`**${node.dbGroup ? node.dbGroup.name : node.db.name}**`, used, st?.physicalName && `Physical: ${st.physicalName}`, st?.codepage && `Codepage: ${st.codepage}`, st?.error && `⚠️ ${st.error}`]
             .filter(Boolean)
             .join('\n\n'),
         );
@@ -250,12 +262,50 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
     return dbs.map((db) => ({ kind: 'db', session, db }));
   }
 
+  /** One node per physical database, with the projects using it (several projects in the workspace) */
+  private groupedDbNodes(sessions: ProjectSession[]): SchemaNode[] {
+    const members: DbMember<ProjectSession>[] = [];
+    const problems: SchemaNode[] = [];
+    for (const s of sessions) {
+      if (s.state === 'configError' || s.state === 'noRuntime' || !s.project) {
+        problems.push({ kind: 'message', text: `${s.label}: ${s.error ?? s.state}`, tooltip: s.error, icon: 'warning' });
+        continue;
+      }
+      for (const db of s.databases()) {
+        members.push({
+          session: s,
+          project: s.label,
+          profile: s.project.activeProfile,
+          rootDir: s.project.rootDir,
+          name: db.name,
+          connect: db.connect,
+          connected: s.state === 'ready' && !!db.status?.connected,
+          ready: s.state === 'ready',
+        });
+      }
+    }
+    const groups = groupDatabases(members);
+    if (!groups.length && !problems.length) return [{ kind: 'message', text: 'No dbConnections in openedge-project.json', icon: 'info' }];
+    return [
+      ...groups.map((group): SchemaNode => ({
+        kind: 'db',
+        session: group.primary.session,
+        db: group.primary.session.database(group.primary.name)!,
+        dbGroup: group,
+      })),
+      ...problems,
+    ];
+  }
+
   private async children(node?: SchemaNode): Promise<SchemaNode[]> {
     if (!node) {
       const list = this.sessions.list();
       const favs: SchemaNode[] = this.favourites?.groups().some((g) => this.favourites!.tables(g).length) ? [{ kind: 'favRoot' }] : [];
       if (list.length === 1) return [...favs, ...this.dbNodes(list[0])];
-      return [...favs, ...list.map((session): SchemaNode => ({ kind: 'project', session }))];
+      if (vscode.workspace.getConfiguration('datadigger.tree').get<string>('groupBy', 'database') === 'project') {
+        return [...favs, ...list.map((session): SchemaNode => ({ kind: 'project', session }))];
+      }
+      return [...favs, ...this.groupedDbNodes(list)];
     }
     switch (node.kind) {
       case 'favRoot':
@@ -316,9 +366,14 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
     const out: SchemaNode[] = [];
     for (const name of names) {
       let found = false;
+      const seen = new Set<string>();
       for (const s of this.sessions.list()) {
         if (s.state !== 'ready') continue;
         for (const db of s.databases().filter((d) => d.status?.connected)) {
+          // a database shared by several projects is listed once
+          const key = (s.project && databaseKey(db.connect, s.project.rootDir)) ?? `${s.id}|${db.name}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
           const t = await s.schema.table(db.name, name).catch(() => undefined);
           if (t) {
             out.push({ kind: 'table', session: s, db: db.name, table: t, favGroup: group });

@@ -41,6 +41,12 @@ fields and indexes. Use the filter button to filter tables:
 
 Hidden tables and system tables (metaschema, VST) can be shown from the view's `…` menu.
 
+With several OpenEdge projects in the workspace, the tree lists each **database once**, sorted by name, followed by the
+projects that use it (e.g. `FrameworkDB  devops, OSIV3G, osiv3g-unittests`). Two connections are the same database
+when they point to the same file (local, `-db` resolved from each project root) or to the same host and port
+(`-H`/`-S`). The database is browsed through one of its projects, preferably one whose backend is already connected.
+Set `datadigger.tree.groupBy` to `project` for one node per project instead.
+
 ### Data panel
 Click a table (or run **DataDigger: Open Table…**) to open its records. The query runs immediately.
 
@@ -199,6 +205,7 @@ complete example.
 | `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
 | `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
+| `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 
 ## Development
 

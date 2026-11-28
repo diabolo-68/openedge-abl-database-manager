@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
+- Favourites list a table of a shared database once.
+
+### Fixed
+- **Deleted projects stay in the tree**: deleting a whole project folder now removes the project from the DataDigger view.
+
 ### CI
 - The integration and e2e tests run in CI when OpenEdge is available: in an OpenEdge container image (`OE_IMAGE` variable, optional licence secret) or on a self-hosted runner labelled `openedge` (`OE_SELF_HOSTED` variable). Otherwise only the unit tests run.
 - `DD_REQUIRE_OPENEDGE=1` makes a missing OpenEdge installation fail instead of skipping the OpenEdge suites.

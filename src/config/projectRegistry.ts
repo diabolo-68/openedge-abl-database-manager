@@ -26,6 +26,9 @@ export class ProjectRegistry implements vscode.Disposable {
     const watcher = vscode.workspace.createFileSystemWatcher(`**/{${PROJECT_FILE},.vscode/profile.json}`);
     const onFile = (uri: vscode.Uri) => this.onFileEvent(uri);
     this.disposables.push(watcher, watcher.onDidChange(onFile), watcher.onDidCreate(onFile), watcher.onDidDelete(onFile));
+    // deleting a whole project folder only reports the folder, not the openedge-project.json inside it
+    const deletes = vscode.workspace.createFileSystemWatcher('**/*', true, true, false);
+    this.disposables.push(deletes, deletes.onDidDelete((uri) => this.onPathDeleted(uri.fsPath)));
     this.disposables.push(vscode.workspace.onDidChangeWorkspaceFolders(() => void this.refresh()));
   }
 
@@ -63,6 +66,21 @@ export class ProjectRegistry implements vscode.Disposable {
     this.entries.set(id, entry);
     if (fire) this.emitter.fire(entry);
     return entry;
+  }
+
+  /** Forgets the projects located in a deleted folder */
+  onPathDeleted(deleted: string): void {
+    const norm = (p: string) => (process.platform === 'win32' ? p.toLowerCase() : p);
+    const d = norm(path.resolve(deleted));
+    let changed = false;
+    for (const id of [...this.entries.keys()]) {
+      const i = norm(path.resolve(id));
+      if (i === d || i.startsWith(d + path.sep)) {
+        this.entries.delete(id);
+        changed = true;
+      }
+    }
+    if (changed) this.emitter.fire(undefined);
   }
 
   private onFileEvent(uri: vscode.Uri): void {

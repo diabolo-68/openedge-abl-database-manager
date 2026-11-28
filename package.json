@@ -437,6 +437,19 @@
           "type": "boolean",
           "default": true,
           "description": "Show a Sequences node (current values, editable) under each database."
+        },
+        "datadigger.tree.groupBy": {
+          "type": "string",
+          "enum": [
+            "database",
+            "project"
+          ],
+          "default": "database",
+          "enumDescriptions": [
+            "One node per database, followed by the projects that use it (a database shared by several projects appears once)",
+            "One node per project with its databases"
+          ],
+          "description": "How the DataDigger tree is organised when the workspace contains several OpenEdge projects."
         }
       }
     },
