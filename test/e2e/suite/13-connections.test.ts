@@ -97,6 +97,36 @@ describe('Databases outside the projects', () => {
     }
   });
 
+  it('stops and starts the server of a workspace database, and reconnects DataDigger', async () => {
+    const api = await getApi();
+    let n = await node('extra');
+    const session = n.session;
+    await session.ensureStarted();
+    assert.strictEqual(session.database('extra')?.status?.connected, true);
+    assert.match(String(api.tree.getTreeItem(n).contextValue), /\.server/, 'start / stop offered');
+    const arg = { sessionId: session.id, db: 'extra' };
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'running');
+
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.stopDatabase', { ...arg, confirm: false }), 'stopped');
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'stopped');
+    assert.strictEqual(session.database('extra')?.status?.connected, false, 'DataDigger disconnected first');
+    // stopping a stopped server only says so
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.stopDatabase', { ...arg, confirm: false }), 'stopped');
+
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.startDatabase', arg), 'running');
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'running');
+    assert.strictEqual(session.database('extra')?.status?.connected, true, 'reconnected');
+    n = await node('extra');
+    assert.ok((await api.tree.getChildren(n)).some((x) => x.kind === 'table'));
+  });
+
+  it('offers no start / stop for single-user databases', async () => {
+    const api = await getApi();
+    const s2k = await node('s2k');
+    assert.doesNotMatch(String(api.tree.getTreeItem(s2k).contextValue), /\.server/);
+    assert.strictEqual(await vscode.commands.executeCommand('datadigger.startDatabase', { sessionId: s2k.session.id, db: 's2k' }), undefined);
+  });
+
   it('adds and removes a quick connection', async () => {
     const q = await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'quick', connect: `-db ${path.join(dbDir, 'quick')} -1`, target: 'workspace' });
     assert.ok(q);

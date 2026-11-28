@@ -18,6 +18,7 @@ import { registerEnvironmentCommands } from './commands/environmentCommands';
 import { registerToolCommands } from './commands/toolCommands';
 import { MonitorRegistry, registerMonitorCommands } from './commands/monitorCommands';
 import { registerLogCommands } from './commands/logCommands';
+import { registerDbAdminCommands } from './commands/dbAdminCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
 import { CachedStore, HistoryStore, LayoutStore, ViewStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
@@ -111,6 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerMonitorCommands(sessions, tree, monitors, context.extensionUri, logger),
     ...registerConnectionCommands(sessions, tree, credentials, logger),
     ...registerLogCommands(sessions, context.extensionUri, globalStore),
+    ...registerDbAdminCommands(sessions, tree, logger),
   );
 
   context.subscriptions.push(

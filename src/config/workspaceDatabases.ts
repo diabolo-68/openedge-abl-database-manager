@@ -17,6 +17,8 @@ export interface WorkspaceDatabaseConfig {
   port?: string;
   /** runtime name of abl.configuration.runtimes */
   dlc?: string;
+  /** broker startup parameters (_mprosrv) */
+  parameters?: string;
 }
 
 export interface QuickConnection {
@@ -38,6 +40,7 @@ export function parseWorkspaceDatabases(text: string): WorkspaceDatabaseConfig[]
       server: typeof d.server === 'string' && d.server ? d.server : undefined,
       port: d.port !== undefined && d.port !== null && String(d.port) ? String(d.port) : undefined,
       dlc: typeof d.dlc === 'string' && d.dlc ? d.dlc : undefined,
+      parameters: typeof d.parameters === 'string' && d.parameters.trim() ? d.parameters.trim() : undefined,
     }));
 }
 

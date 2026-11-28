@@ -303,6 +303,12 @@ test('connections outside the projects', async () => {
     await command(s, 'DataDigger: Check Connections');
     await s.page.waitForTimeout(3000);
     await shot(s, 'connections-tree', await unionBox(s, [s.page.locator('.part.sidebar .composite.title'), treeItem(s, 'extra'), treeItem(s, 'legacy'), treeItem(s, 's2k')], 6));
+    // start / stop the server of a database on this machine
+    await treeItem(s, 'extra').click({ button: 'right' });
+    const menu = s.page.locator('.context-view .monaco-menu');
+    await menu.waitFor();
+    await shot(s, 'database-server-menu', await unionBox(s, [treeItem(s, 'extra'), menu]));
+    await s.page.keyboard.press('Escape');
     // user id / password prompt (stored in VS Code SecretStorage)
     await treeItem(s, 'legacy').click({ button: 'right' });
     const item = s.page.getByRole('menuitem', { name: 'Set User ID and Password…' });

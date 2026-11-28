@@ -381,6 +381,23 @@
         "icon": "$(output)"
       },
       {
+        "command": "datadigger.startDatabase",
+        "title": "Start Database Server",
+        "category": "DataDigger",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "datadigger.stopDatabase",
+        "title": "Stop Database Server",
+        "category": "DataDigger",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "datadigger.databaseServerStatus",
+        "title": "Database Server Status",
+        "category": "DataDigger"
+      },
+      {
         "command": "datadigger.exportMonitorCsv",
         "title": "Export Monitor Samples (CSV)…",
         "category": "DataDigger"
@@ -914,6 +931,21 @@
           "command": "datadigger.openDatabaseLog",
           "when": "view == datadigger.schema && viewItem =~ /^db/",
           "group": "6_monitor@3"
+        },
+        {
+          "command": "datadigger.startDatabase",
+          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "group": "7_server@1"
+        },
+        {
+          "command": "datadigger.stopDatabase",
+          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "group": "7_server@2"
+        },
+        {
+          "command": "datadigger.databaseServerStatus",
+          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "group": "7_server@3"
         },
         {
           "command": "datadigger.projectManagerActions",

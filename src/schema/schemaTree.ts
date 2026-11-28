@@ -5,6 +5,7 @@ import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
 import { DbGroup, DbMember, databaseKey, groupDatabases, projectList } from './dbGroups';
 import { maskPassword, needsCredentials } from '../config/workspaceDatabases';
+import { isServerConnection } from '../dbadmin/dbServer';
 import { RESTRICTED_MODE_HINT, UntrustedWorkspaceError } from '../util/trust';
 
 export type SchemaNode =
@@ -149,7 +150,9 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         item.contextValue =
           (st?.connected ? (node.session.tenantOf(node.db.name) !== undefined ? 'db.connected.mt' : 'db.connected') : 'db.disconnected') +
           (node.session.id.startsWith('quick-connections|') ? '.quick' : '') +
-          (node.session.hasCredentials(node.db.name) ? '.cred' : '');
+          (node.session.hasCredentials(node.db.name) ? '.cred' : '') +
+          // a client-server database on this machine: its server can be started / stopped
+          (isServerConnection(node.db.connect) ? '.server' : '');
         const state = st?.connected
           ? [
               st.readOnly || node.db.readOnly ? 'read-only' : '',

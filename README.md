@@ -270,6 +270,23 @@ database whose files are on the machine or container where VS Code works:
 The viewer comes from the [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties),
 which also gives the `.lg` files syntax colouring and warns about new errors in the logs.
 
+### Start and stop database servers
+
+*Start Database Server*, *Stop Database Server* and *Database Server Status* (database context menu) manage the server
+of a client-server database on the machine or container where VS Code works (`-H localhost -S <port>`).
+Single-user (`-1`) connections are not served, so they don't get these entries.
+
+![Server actions of a database](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-server-menu.png)
+
+- **Start**: `_mprosrv <db> -H <host> -S <port>` plus the broker parameters of the Project Manager's workspace database.
+  The broker keeps running after VS Code closes. When it is up (`proutil -C holder`), the projects that use the
+  database connect again.
+- **Stop**: asks first, disconnects DataDigger's own sessions, then runs `_mprshut <db> -by`. Every user of the
+  database is disconnected.
+- **Database file**: the connected database, the `-db` path when the `.db` is there, or the workspace database of the
+  OpenEdge ABL - Project Manager with the same port.
+- Utilities run without a shell. In Restricted Mode, nothing is started.
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 
