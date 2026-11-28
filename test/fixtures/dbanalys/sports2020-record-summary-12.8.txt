@@ -1,0 +1,341 @@
+    1 object list block(s) found in the area
+    1 cluster map block(s) found in the area
+    89 Block Map block(s) found in the area
+
+
+
+
+
+                            RECORD BLOCK SUMMARY
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Control Area": 1
+-------------------------------------------------------
+
+
+RECORD BLOCK SUMMARY FOR SHARED TABLES
+--------------------------------------------
+
+
+                                                           -Record Size (B)-           ---Fragments--- Scatter
+Table                                    Records    Size   Min   Max  Mean                Count Factor  Factor
+PUB._Area                                     11  530.0B    42    56    48                   11    1.0     1.0
+PUB._AreaExtent                               11  453.0B    39    42    41                   11    1.0     1.0
+
+                                 -----------------------------------------------------------------------------
+Subtotals:                                    22  983.0B    39    56    44                   22    1.0     1.0
+
+
+
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Control Area": 1
+Subtotals:                                    22  983.0B    39    56    44                   22    1.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Schema Area": 6
+-------------------------------------------------------
+
+
+RECORD BLOCK SUMMARY FOR SHARED TABLES
+--------------------------------------------
+
+
+                                                           -Record Size (B)-           ---Fragments--- Scatter
+Table                                    Records    Size   Min   Max  Mean                Count Factor  Factor
+PUB._Client-Session                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Codepage                                  0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Collation                                 0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Constraint                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Constraint-Keys                           0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Db                                        1  655.0B   655   655   655                    2    2.0     2.9
+PUB._Db-Detail                                 1   41.0B    41    41    41                    1    1.0     1.0
+PUB._Db-Option                                 7  538.0B    60    83    76                    7    1.0     1.0
+PUB._Field                                  2320  682.0K   260  1772   301                 2602    1.1     3.4
+PUB._Field-Trig                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._File                                    208   76.4K   284  3201   376                  267    1.3     3.9
+PUB._File-Trig                                25    1.1K    43    47    44                   25    1.0     3.1
+PUB._Index                                   244   43.4K   173   196   182                  249    1.0     3.1
+PUB._Index-Field                             472   71.0K   153   155   154                  472    1.0     2.3
+PUB._KeyEvent                                  0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Partition-Set                             0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Partition-Set-Detail                      0    0.0B     0     0     0                    0    0.0     0.0
+PUB._sec-auth-tag                              0    0.0B     0     0     0                    0    0.0     0.0
+PUB._sec-authentication-domain                 5  866.0B    58   209   173                    5    1.0     1.0
+PUB._sec-authentication-system                 3  198.0B    46    89    66                    3    1.0     1.0
+PUB._sec-granted-role                          0    0.0B     0     0     0                    0    0.0     0.0
+PUB._sec-granted-role-condition                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._sec-role                                  9  570.0B    52    85    63                    9    1.0     1.0
+PUB._Sequence                                 12    1.7K   142   152   144                   12    1.0     1.0
+PUB._SQL_Properties                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._StorageObject                           298   15.0K    48    54    51                  298    1.0     2.4
+PUB._Sysautostats                              0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysbigintstat                             0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syscalctable                              1    6.0B     6     6     6                    1    1.0     1.0
+PUB._Syscharstat                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syschkcolusage                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syschkconstr_Name_Map                     0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syschkconstrs                             0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syscolauth                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syscolstat                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysdatatypes                             17  561.0B    24    44    33                   17    1.0     1.0
+PUB._Sysdatestat                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysdbauth                                 2   46.0B    19    27    23                    2    1.0     3.3
+PUB._Sysfloatstat                              0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysidxstat                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysintstat                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syskeycolusage                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysncharstat                              0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysnumstat                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysnvarcharstat                           0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysprocauth                              16  960.0B    53    69    60                   16    1.0     1.0
+PUB._Sysprocbin                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysproccolumns                          202    8.6K    38    51    43                  202    1.0     1.0
+PUB._Sysprocedures                            12  766.0B    56    72    63                   12    1.0     1.0
+PUB._Sysproctext                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysrealstat                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysrefconstrs                             0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysroles                                  0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysschemas                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysseqauth                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syssmintstat                              0    0.0B     0     0     0                    0    0.0     0.0
+PUB._SysStatUse                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syssynonyms                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systabauth                              123    8.3K    54    86    69                  123    1.0     3.0
+PUB._Systblconstrs                             0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systblstat                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systimestat                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systinyintstat                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systrigcols                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systrigger                                0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Systsstat                                 0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Syststzstat                               0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysvarcharstat                            0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Sysviews                                 52    7.2K    71  1206   142                   52    1.0     1.0
+PUB._Sysviews_Name_Map                         0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Tenant                                    0    0.0B     0     0     0                    0    0.0     0.0
+PUB._User                                      0    0.0B     0     0     0                    0    0.0     0.0
+PUB._View                                      0    0.0B     0     0     0                    0    0.0     0.0
+PUB._View-Col                                  0    0.0B     0     0     0                    0    0.0     0.0
+PUB._View-Ref                                  0    0.0B     0     0     0                    0    0.0     0.0
+PUB._Word-rule                                 0    0.0B     0     0     0                    0    0.0     0.0
+
+                                 -----------------------------------------------------------------------------
+Subtotals:                                  4030  919.9K     6  3201   233                 4377    1.1     3.4
+
+
+
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Schema Area": 6
+Subtotals:                                  4030  919.9K     6  3201   233                 4377    1.1     3.4
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Data Area": 10
+-------------------------------------------------------
+
+
+RECORD BLOCK SUMMARY FOR SHARED TABLES
+--------------------------------------------
+
+
+                                                           -Record Size (B)-           ---Fragments--- Scatter
+Table                                    Records    Size   Min   Max  Mean                Count Factor  Factor
+PUB.Benefits                                  21  848.0B    39    41    40                   21    1.0     1.0
+PUB.BillTo                                     2  221.0B   110   111   110                    2    1.0     1.0
+PUB.Bin                                      770   26.2K    33    35    34                  770    1.0     1.0
+PUB.Customer                                1117  147.1K    98   226   134                 1117    1.0     1.0
+PUB.Department                                 8  240.0B    26    35    30                    8    1.0     1.0
+PUB.Employee                                  55    6.2K    99   135   115                   55    1.0     1.0
+PUB.Family                                    72    3.1K    38    51    44                   72    1.0     1.0
+PUB.Feedback                                   8    1.0K   104   149   129                    8    1.0     1.0
+PUB.InventoryTrans                            44    2.2K    48    51    50                   44    1.0     1.0
+PUB.Invoice                                  147    5.7K    34    47    40                  147    1.0     1.0
+PUB.Item                                      55    7.9K   109   239   147                   55    1.0     1.3
+PUB.LocalDefault                              10  728.0B    57    84    72                   10    1.0     1.0
+PUB.Order                                   3951  350.8K    73   148    90                 3951    1.0     1.0
+PUB.OrderLine                              13963  591.1K    40    45    43                13963    1.0     1.0
+PUB.POLine                                  5337  217.5K    40    44    41                 5337    1.0     1.0
+PUB.PurchaseOrder                           2129   68.6K    33    36    33                 2129    1.0     1.0
+PUB.RefCall                                   13    2.4K    82   329   191                   13    1.0     1.0
+PUB.SalesRep                                   9  746.0B    79    87    82                    9    1.0     1.0
+PUB.ShipTo                                     3  311.0B    89   124   103                    3    1.0     1.0
+PUB.State                                     51    1.7K    29    40    34                   51    1.0     1.0
+PUB.Supplier                                  10    1.1K    92   164   117                   10    1.0     1.0
+PUB.SupplierItemXref                          56    1.1K    18    20    19                   56    1.0     1.0
+PUB.TimeSheet                                 25    1.1K    42    45    43                   25    1.0     1.0
+PUB.Vacation                                  12  288.0B    24    24    24                   12    1.0     1.0
+PUB.Warehouse                                 14    1.3K    82   104    92                   14    1.0     1.0
+
+                                 -----------------------------------------------------------------------------
+Subtotals:                                 27882    1.4M    18   329    52                27882    1.0     1.0
+
+
+
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Data Area": 10
+Subtotals:                                 27882    1.4M    18   329    52                27882    1.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Index Area": 20
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Index Area": 20
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "LOB Area": 30
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "LOB Area": 30
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Audit Data Area": 40
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Audit Data Area": 40
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Audit Index Area": 50
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Audit Index Area": 50
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Change Data Area": 60
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Change Data Area": 60
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Change Index Area": 70
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Change Index Area": 70
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+
+RECORD BLOCK SUMMARY FOR AREA "Encryption Policy Area": 80
+-------------------------------------------------------
+
+                                 -----------------------------------------------------------------------------
+Summary for AREA "Encryption Policy Area": 80
+Subtotals:                                     0    0.0B     0     0     0                    0    0.0     1.0
+
+
+
+
+                                 -----------------------------------------------------------------------------
+Totals:                                    31934    2.3M     6  3201    75                32281    1.0     3.0
+
+
+
+                                  LOB SUMMARY
+
+
+
+LOB SUMMARY FOR AREA Schema Area: 6
+
+
+LOB SUMMARY FOR SHARED TABLES:
+----------------------------------------------
+
+
+                                                               ---    LOB Size   ---
+Table                                       LOBs     Size      Min      Max     Mean
+PUB._Collation:-69
+    _Coll-CIData:4                             0     0.0B     0.0B     0.0B     0.0B
+    _Coll-CSData:3                             0     0.0B     0.0B     0.0B     0.0B
+    _Coll-CXData:5                             0     0.0B     0.0B     0.0B     0.0B
+PUB._Field-Trig:-66
+    _Rcode:2                                   0     0.0B     0.0B     0.0B     0.0B
+PUB._File-Trig:-65
+    _Rcode:1                                   0     0.0B     0.0B     0.0B     0.0B
+PUB._Sysautostats:-127
+    _Misc:6                                    0     0.0B     0.0B     0.0B     0.0B
+                                 -----------------------------------------------------------------------------
+Subtotals:                                     0     0.0B     0.0B     0.0B     0.0B
+
+Summary for AREA "Schema Area": 6
+                                 -----------------------------------------------------------------------------
+Subtotals:                                     0     0.0B     0.0B     0.0B     0.0B
+
+
+
+
+LOB SUMMARY FOR AREA LOB Area: 30
+
+
+LOB SUMMARY FOR SHARED TABLES:
+----------------------------------------------
+
+
+                                                               ---    LOB Size   ---
+Table                                       LOBs     Size      Min      Max     Mean
+PUB.Item:11
+    ItemImage:7                                0     0.0B     0.0B     0.0B     0.0B
+                                 -----------------------------------------------------------------------------
+Subtotals:                                     0     0.0B     0.0B     0.0B     0.0B
+
+Summary for AREA "LOB Area": 30
+                                 -----------------------------------------------------------------------------
+Subtotals:                                     0     0.0B     0.0B     0.0B     0.0B
+
+
+                                 -----------------------------------------------------------------------------
+Totals:                                        0     0.0B     0.0B     0.0B     0.0B
+
+
+
+414 RM block(s) found in the database.
+73.89% of the RM block space is used.
+
+
+
+
+
+
+                              INDEX BLOCK SUMMARY
+
+
+INDEX BLOCK SUMMARY FOR AREA "Control Area": 1
+-------------------------------------------------------

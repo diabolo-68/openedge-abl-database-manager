@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { parseDbanalysRecordSummary } from '../../src/dbadmin/dbanalys';
 import { holderState, serverDatabase, startArgs, stopArgs } from '../../src/dbadmin/dbServer';
 import { runOpenEdgeTool, startDetached } from '../../src/dbadmin/openedgeProcess';
 import { createTestDb } from '../support/oe';
@@ -41,6 +42,15 @@ describe.skipIf(!dlc)('starting and stopping a database server', () => {
     expect(await holder(server.dbPath)).toBe('stopped');
     started = false;
   }, 240_000);
+
+  it('analyzes the database with proutil -C dbanalys and reads its record summary', async () => {
+    const db = path.join(work, 'srv');
+    const r = await runOpenEdgeTool(dlc!, '_proutil', [db, '-C', 'dbanalys'], { cwd: work, timeoutMs: 600_000 });
+    expect(r.code, r.stderr).toBe(0);
+    const rows = parseDbanalysRecordSummary(r.stdout + r.stderr);
+    expect(rows.find((x) => x.table === 'Customer')).toMatchObject({ area: 'Data Area', records: 1117 });
+    expect(rows.length).toBeGreaterThan(50);
+  }, 600_000);
 
   it('reports a utility that does not exist', async () => {
     await expect(runOpenEdgeTool(dlc!, 'no-such-tool', [])).rejects.toThrow(/not found/);

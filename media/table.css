@@ -158,3 +158,19 @@ button[aria-pressed=true] { background: var(--vscode-button-background); color: 
 #logHighlights .presets { display: inline-flex; gap: 2px; }
 #logHighlights .swatch { width: 14px; height: 14px; padding: 0; border-radius: 2px; }
 #logHighlights .sample { padding: 0 6px; border-radius: 2px; }
+/* database analysis (dbanalys) */
+#app[data-view=dbanalys] { overflow: hidden; }
+#app[data-view=dbanalys] #toolbar { align-items: center; }
+#app[data-view=dbanalys] h2 { margin: 0; font-size: 15px; }
+#app[data-view=dbanalys] .grow { flex: 1; }
+#app[data-view=dbanalys] .muted { color: var(--vscode-descriptionForeground); }
+.dba-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; overflow: auto; }
+#dbaFilter { max-width: 320px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; }
+.dba-table { overflow: auto; max-height: 70vh; }
+#dbaTable { border-collapse: collapse; width: 100%; font-size: 12px; }
+#dbaTable th, #dbaTable td { padding: 3px 6px; border-bottom: 1px solid var(--dd-border); white-space: nowrap; text-align: left; }
+#dbaTable th { position: sticky; top: 0; cursor: pointer; background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); }
+#dbaTable .num { text-align: right; font-variant-numeric: tabular-nums; }
+#dbaTable td.high { color: var(--vscode-editorWarning-foreground, #cca700); font-weight: 600; }
+#dbaTable tbody tr:hover { background: var(--vscode-list-hoverBackground); }
+#app[data-view=dbanalys] pre.raw { background: var(--vscode-textCodeBlock-background); font-family: var(--vscode-editor-font-family); padding: 8px; max-height: 60vh; overflow: auto; }

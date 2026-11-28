@@ -212,6 +212,21 @@ test('database log', async () => {
   await command(s, 'View: Close All Editors');
 });
 
+test('database analysis', async () => {
+  await s.page.locator('.part.sidebar .composite.title').click();
+  await command(s, 'DataDigger: Analyze Database (dbanalys)');
+  // single-user database: DataDigger releases it while proutil runs
+  const go = s.page.getByRole('dialog').getByRole('button', { name: 'Continue' });
+  await go.waitFor({ timeout: 15000 });
+  await go.click();
+  const report = await webview(s, '#dbaTable tbody tr', 120_000);
+  await report.locator('#dbaFilter').fill('PUB');
+  await report.locator('#dbaFilter').fill('');
+  await s.page.waitForTimeout(500);
+  await shot(s, 'database-analysis', s.page.locator('.part.editor'));
+  await command(s, 'View: Close All Editors');
+});
+
 test('tools menu and data dictionary', async () => {
   await command(s, 'View: Close All Editors');
   await command(s, 'DataDigger: Show DataDigger');

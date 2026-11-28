@@ -287,6 +287,18 @@ Single-user (`-1`) connections are not served, so they don't get these entries.
   OpenEdge ABL - Project Manager with the same port.
 - Utilities run without a shell. In Restricted Mode, nothing is started.
 
+### Database analysis
+
+*Analyze Database (dbanalys)* (database context menu) runs `proutil <db> -C dbanalys` on a database of this machine,
+online or offline. The record block summary of every area is shown as a sortable, filterable table: records, size,
+mean and maximum record size, fragments, and the fragment and scatter factors. Factors above 1.5, worth a dump and
+load or a reorganisation, are highlighted. The raw report is below the table, and *Analyze again* refreshes it.
+
+A single-user database opened by DataDigger is released while `proutil` runs (after a confirmation), then connected
+again.
+
+![Database analysis](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-analysis.png)
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 

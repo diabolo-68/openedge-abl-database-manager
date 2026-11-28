@@ -398,6 +398,12 @@
         "category": "DataDigger"
       },
       {
+        "command": "datadigger.analyzeDatabase",
+        "title": "Analyze Database (dbanalys)",
+        "category": "DataDigger",
+        "icon": "$(graph)"
+      },
+      {
         "command": "datadigger.exportMonitorCsv",
         "title": "Export Monitor Samples (CSV)…",
         "category": "DataDigger"
@@ -946,6 +952,11 @@
           "command": "datadigger.databaseServerStatus",
           "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
           "group": "7_server@3"
+        },
+        {
+          "command": "datadigger.analyzeDatabase",
+          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "group": "7_server@4"
         },
         {
           "command": "datadigger.projectManagerActions",

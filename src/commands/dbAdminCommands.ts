@@ -5,6 +5,11 @@ import { projectManagerFile, workspaceRoot } from '../config/extraConnections';
 import { WorkspaceDatabaseConfig, parseWorkspaceDatabases } from '../config/workspaceDatabases';
 import { ServerDatabase, ServerState, holderState, isServerConnection, serverDatabase, startArgs, stopArgs } from '../dbadmin/dbServer';
 import { runOpenEdgeTool, startDetached } from '../dbadmin/openedgeProcess';
+import * as path from 'node:path';
+import { localDatabasePath } from '../config/localDatabase';
+import { parseDbanalysRecordSummary } from '../dbadmin/dbanalys';
+import { DbanalysPanel } from '../dbadmin/dbanalysPanel';
+import { isSingleUser } from '../tools/toolLauncher';
 import type { SchemaNode, SchemaTreeProvider } from '../schema/schemaTree';
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
@@ -56,7 +61,7 @@ export function serverOf(session: ProjectSession, db: string): ServerDatabase {
 
 const sameFile = (a: string, b: string) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
 
-export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTreeProvider, logger: Logger): vscode.Disposable[] {
+export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTreeProvider, logger: Logger, extensionUri: vscode.Uri): vscode.Disposable[] {
   const target = async (arg?: SchemaNode | DbArg): Promise<Target | undefined> => {
     const node = arg as SchemaNode | undefined;
     if (node && 'kind' in node && node.kind === 'db') return { session: node.session, db: node.db.name };
@@ -196,7 +201,88 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
       }
     };
 
+  /** the database files of a database of a project (on this machine) */
+  const filesOf = (s: ProjectSession, db: string): string => {
+    const d = s.database(db);
+    if (!d || !s.project) throw new Error(`unknown database ${db}`);
+    return localDatabasePath({ platform: process.platform, connect: d.connect, rootDir: s.project.rootDir, physicalName: d.status?.physicalName }, 'dbanalys');
+  };
+
+  /** one report panel per database file */
+  const reports = new Map<string, DbanalysPanel>();
+
+  const analyze = async (arg?: SchemaNode | DbArg): Promise<DbanalysPanel | undefined> => {
+    const node = arg as SchemaNode | undefined;
+    let t: Target | undefined;
+    if (node && 'kind' in node && node.kind === 'db') t = { session: node.session, db: node.db.name };
+    else {
+      const a = arg as DbArg | undefined;
+      const session = await pickSession(sessions, a?.sessionId);
+      const dbs = session?.databases() ?? [];
+      const db = a?.db ?? (dbs.length === 1 ? dbs[0].name : await vscode.window.showQuickPick(dbs.map((d) => d.name), { placeHolder: 'Database' }));
+      t = session && db ? { session, db } : undefined;
+    }
+    if (!t) return undefined;
+    requireTrust(vscode.workspace.isTrusted, 'run OpenEdge utilities');
+    const dlc = dlcOf(t);
+    const dbPath = filesOf(t.session, t.db);
+    // a single-user database opened by DataDigger cannot be analysed meanwhile: release it, then connect again
+    const holders: Target[] = [];
+    for (const s of sessions.list()) {
+      for (const d of s.databases()) {
+        if (!isSingleUser(d.connect) || !d.status?.connected) continue;
+        try {
+          if (sameFile(filesOf(s, d.name), dbPath)) holders.push({ session: s, db: d.name });
+        } catch {
+          /* not on this machine */
+        }
+      }
+    }
+    if (holders.length && (arg as DbArg | undefined)?.confirm !== false) {
+      const ok = await vscode.window.showWarningMessage(
+        `${t.db} is opened in single-user mode (-1) by DataDigger.`,
+        { modal: true, detail: 'DataDigger disconnects it while proutil -C dbanalys runs, and connects again afterwards.' },
+        'Continue',
+      );
+      if (ok !== 'Continue') return undefined;
+    }
+    let report: string;
+    try {
+      for (const h of holders) {
+        await h.session.disconnectDb(h.db);
+        h.session.setReleased(h.db, 'database analysis');
+      }
+      report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Analyzing ${t.db} (proutil -C dbanalys)` }, async () => {
+        logger.info(`dbanalys ${t!.db}: _proutil ${dbPath} -C dbanalys`);
+        const r = await runOpenEdgeTool(dlc, '_proutil', [dbPath, '-C', 'dbanalys'], { cwd: path.dirname(dbPath), timeoutMs: 3600_000 });
+        const out = r.stdout + r.stderr;
+        if (r.code !== 0) throw new Error(`proutil -C dbanalys ended with code ${r.code}: ${out.trim().split(/\r?\n/).slice(-3).join(' ')}`);
+        return out;
+      });
+    } finally {
+      for (const h of holders) {
+        h.session.setReleased(h.db, undefined);
+        await h.session.connectDb(h.db).catch((e) => logger.warn(`reconnect ${h.db}: ${(e as Error).message}`));
+      }
+      tree.refresh();
+    }
+    const msg = { type: 'report' as const, db: t.db, dbPath, rows: parseDbanalysRecordSummary(report), raw: report, time: new Date().toLocaleString() };
+    const key = process.platform === 'win32' ? dbPath.toLowerCase() : dbPath;
+    const open = reports.get(key);
+    if (open) {
+      open.update(msg);
+      return open;
+    }
+    const target = t;
+    const panel = new DbanalysPanel(msg, extensionUri, () => void vscode.commands.executeCommand('datadigger.analyzeDatabase', { sessionId: target.session.id, db: target.db }));
+    reports.set(key, panel);
+    panel.onDidDispose(() => reports.delete(key));
+    return panel;
+  };
+
   return [
+    vscode.commands.registerCommand('datadigger.analyzeDatabase', wrap(analyze)),
+    { dispose: () => [...reports.values()].forEach((p) => p.dispose()) },
     vscode.commands.registerCommand('datadigger.startDatabase', wrap(start)),
     vscode.commands.registerCommand('datadigger.stopDatabase', wrap(stop)),
     vscode.commands.registerCommand('datadigger.databaseServerStatus', wrap(status)),

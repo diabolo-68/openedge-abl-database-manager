@@ -112,7 +112,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerMonitorCommands(sessions, tree, monitors, context.extensionUri, logger),
     ...registerConnectionCommands(sessions, tree, credentials, logger),
     ...registerLogCommands(sessions, context.extensionUri, globalStore),
-    ...registerDbAdminCommands(sessions, tree, logger),
+    ...registerDbAdminCommands(sessions, tree, logger, context.extensionUri),
   );
 
   context.subscriptions.push(
