@@ -107,6 +107,15 @@ describe.skipIf(!dlc)('query library (phase 3)', () => {
     expect(typeof rec.values.SalesRep).toBe('string');
   });
 
+  it('reads many full records in one request and reports the missing ones', async () => {
+    const r = await b.request<OpenQueryResult>('query.open', { db: 's2k', table: 'Salesrep', batchSize: 3 });
+    const rowids = r.rows.map((x) => x.r);
+    const res = await b.request<{ records: RecordValues[]; missing: string[] }>('query.getRecords', { db: 's2k', table: 'Salesrep', rowids: [...rowids, '0x00000000deadbeef'] });
+    expect(res.records.map((x) => x.rowid)).toEqual(rowids);
+    expect((res.records[0].values.MonthQuota as unknown[]).length).toBe(12);
+    expect(res.missing).toEqual(['0x00000000deadbeef']);
+  });
+
   it('limits the number of open cursors', async () => {
     for (let i = 0; i < 40; i++) await b.request('query.open', { db: 's2k', table: 'Customer', batchSize: 1 });
     const { count } = await b.request<{ count: number }>('query.openQueries');

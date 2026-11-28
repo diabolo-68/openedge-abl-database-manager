@@ -5,6 +5,7 @@ import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import type { Logger } from '../util/logger';
+import { writePrivateFile } from '../util/files';
 import { buildBackendArgs, progresExecutable } from './commandLine';
 import {
   BackendError,
@@ -201,7 +202,7 @@ export class AblBackend extends EventEmitter {
 
       server.listen(0, '127.0.0.1', () => {
         const port = (server.address() as net.AddressInfo).port;
-        fs.writeFileSync(
+        writePrivateFile(
           paramFile,
           JSON.stringify({
             port,
@@ -212,7 +213,6 @@ export class AblBackend extends EventEmitter {
             timeout: o.timeoutSeconds,
             hooks: o.hooksProcedure ?? '',
           }),
-          { encoding: 'utf8', mode: 0o600 },
         );
         const exe = progresExecutable(o.dlc);
         const args = buildBackendArgs({

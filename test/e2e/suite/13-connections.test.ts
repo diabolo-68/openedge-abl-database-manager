@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { DatabaseStatus } from '../../../src/backend/backendClient';
+import type { AblBackend, DatabaseStatus } from '../../../src/backend/backendClient';
+import type { MonitorPanel } from '../../../src/monitor/monitorPanel';
 import type { SchemaNode } from '../../../src/schema/schemaTree';
 import { createTestDb, progresExe } from '../../support/oe';
 import { getApi, waitFor } from './helpers';
@@ -74,6 +75,28 @@ describe('Databases outside the projects', () => {
     assert.ok(tables.some((t) => t.kind === 'table' && t.table.name === 'Customer'));
   });
 
+  it('stops the monitor session of a database when the monitor is closed while it starts', async () => {
+    const n = await node('extra');
+    const session = n.session;
+    await session.ensureStarted();
+    // capture the dedicated session the monitor starts for a multi-user database
+    const original = session.createSideBackend.bind(session);
+    let side: AblBackend | undefined;
+    session.createSideBackend = async (db: string, purpose: string) => (side = await original(db, purpose));
+    try {
+      const panel = (await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId: session.id, db: 'extra' })) as MonitorPanel;
+      assert.ok(panel);
+      // closed before its session is ready
+      const sampling = panel.sample();
+      panel.dispose();
+      await sampling;
+      const started = await waitFor(() => side, 'monitor session started');
+      await waitFor(() => started.state === 'stopped' || undefined, 'monitor session stopped');
+    } finally {
+      session.createSideBackend = original;
+    }
+  });
+
   it('adds and removes a quick connection', async () => {
     const q = await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'quick', connect: `-db ${path.join(dbDir, 'quick')} -1`, target: 'workspace' });
     assert.ok(q);
@@ -105,6 +128,28 @@ describe('Databases outside the projects', () => {
     await vscode.commands.executeCommand('datadigger.forgetCredentials', { sessionId, db: 'sec' });
     n = await node('sec');
     assert.doesNotMatch(String(api.tree.getTreeItem(n).contextValue), /\.cred/);
+  });
+
+  it('restarts a crashed backend with the current credentials, not the ones of its first start', async () => {
+    const n = await node('sec');
+    const session = n.session;
+    // the backend process dies; the next start must use the credentials stored now
+    const crashAndRestart = async (): Promise<string> => {
+      const pid = session.backendPid;
+      assert.ok(pid, 'backend running');
+      process.kill(pid);
+      await waitFor(() => session.state === 'failed' || undefined, 'backend failed');
+      await session.ensureStarted();
+      assert.notStrictEqual(session.backendPid, pid, 'a new backend process');
+      assert.strictEqual(session.database('sec')?.status?.connected, true);
+      return (await session.request<{ userid: string }>('session.info')).userid;
+    };
+    // the backend first started without credentials (blank user id); now dd / s3cret are stored
+    await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId: session.id, db: 'sec', user: 'dd', password: 's3cret' });
+    assert.strictEqual(await crashAndRestart(), 'dd', 'restarted with the stored credentials');
+    // forgotten credentials are not used again by the next start
+    await vscode.commands.executeCommand('datadigger.forgetCredentials', { sessionId: session.id, db: 'sec' });
+    assert.strictEqual(await crashAndRestart(), '', 'restarted without the forgotten password');
   });
 
   it('checks the connections again', async () => {

@@ -8,6 +8,7 @@ import type { Logger } from '../util/logger';
 import { writeBackup } from './backup';
 import { cloneValues, originalFor } from './editLogic';
 import type { EditorMode, EditorRecord, FromEditor, ToEditor } from './messages';
+import { escapeHtml } from '../util/html';
 
 export const EDITOR_VIEW_TYPE = 'datadigger.editor';
 
@@ -69,7 +70,7 @@ export class RecordEditor implements vscode.Disposable {
     const style = w.asWebviewUri(vscode.Uri.joinPath(this.services.extensionUri, 'media', 'table.css'));
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${style}"><title>${title}</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${style}"><title>${escapeHtml(title)}</title></head>
 <body><div id="app" data-view="editor"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
   }
 

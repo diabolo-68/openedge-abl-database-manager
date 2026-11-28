@@ -62,4 +62,20 @@ describe.skipIf(!dlc)('ddTool.p: starting the OpenEdge tools with the project co
     // DICTDB points at the database behind the alias created by the startup procedure
     expect(lines).toContain('dictdb=s2k');
   });
+
+  it('deletes the parameter file (it holds passwords) even when it cannot be read', () => {
+    const param = path.join(work, 'broken.json');
+    fs.writeFileSync(param, '{ "databases": [ { "name": "s2k", "connect": "-db db/s2k -U dd -P s3cret" ');
+    try {
+      execFileSync(progresExe(dlc!), ['-b', '-p', path.join(repoRoot, 'abl', 'ddTool.p'), '-param', param, '-cpinternal', 'utf-8'], {
+        cwd: work,
+        env: { ...process.env, DLC: dlc },
+        stdio: 'ignore',
+        timeout: 60_000,
+      });
+    } catch {
+      /* the launcher reports the parse error and stops */
+    }
+    expect(fs.existsSync(param)).toBe(false);
+  });
 });

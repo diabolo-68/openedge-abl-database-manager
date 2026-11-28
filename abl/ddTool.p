@@ -25,8 +25,13 @@ define variable hProc    as handle     no-undo.
 define variable i        as integer    no-undo.
 define variable j        as integer    no-undo.
 
-oConfig = cast(new ObjectModelParser():ParseFile(session:parameter), JsonObject).
-os-delete value(session:parameter).
+/* the config holds connect strings with passwords: delete it even when it cannot be parsed */
+do on error undo, throw:
+  oConfig = cast(new ObjectModelParser():ParseFile(session:parameter), JsonObject).
+  finally:
+    os-delete value(session:parameter).
+  end finally.
+end.
 
 cTool   = (if oConfig:Has("tool") then oConfig:GetCharacter("tool") else "_dict.p").
 cDictDb = (if oConfig:Has("dictdb") then oConfig:GetCharacter("dictdb") else "").

@@ -8,6 +8,11 @@ import type { RecordValues } from '../query/types';
 import type { Logger } from '../util/logger';
 import { primaryKeyLabel } from '../data/recordDiff';
 
+/** Records read per backend request */
+const READ_BATCH = 200;
+/** Most records the record editor opens at once */
+export const MAX_EDITOR_RECORDS = 500;
+
 export interface RowArg {
   panelKey: string;
   rowids: string[];
@@ -57,14 +62,23 @@ export function registerRowCommands(
     return p;
   };
 
+  /** Every record of the list (in batches); records deleted meanwhile are skipped */
   const readRecords = async (panel: TablePanel, rowids: string[]): Promise<EditorRecord[]> => {
     const { db, table } = panel.ref;
     const out: EditorRecord[] = [];
-    for (const rowid of rowids.slice(0, 500)) {
-      const r = await panel.session.request<RecordValues>('query.getRecord', { db, table, rowid });
-      out.push({ rowid: r.rowid, values: r.values });
+    for (let i = 0; i < rowids.length; i += READ_BATCH) {
+      const r = await panel.session.request<{ records: RecordValues[]; missing: string[] }>('query.getRecords', { db, table, rowids: rowids.slice(i, i + READ_BATCH) });
+      for (const rec of r.records) out.push({ rowid: rec.rowid, values: rec.values });
     }
     return out;
+  };
+
+  /** The record editor shows one form for all records: refuse more than it can handle instead of truncating */
+  const readForEditor = (panel: TablePanel, rowids: string[]): Promise<EditorRecord[]> => {
+    if (rowids.length > MAX_EDITOR_RECORDS) {
+      throw new Error(`Select at most ${MAX_EDITOR_RECORDS} records to view or edit at once (${rowids.length} selected)`);
+    }
+    return readRecords(panel, rowids);
   };
 
   const openEditor = async (panel: TablePanel, mode: EditorMode, records: EditorRecord[]): Promise<RecordEditor> => {
@@ -103,14 +117,14 @@ export function registerRowCommands(
       'datadigger.row.edit',
       wrap(async (arg) => {
         const panel = panelOf(arg);
-        return openEditor(panel, panel.isReadOnly ? 'view' : 'edit', await readRecords(panel, requireRows(arg)));
+        return openEditor(panel, panel.isReadOnly ? 'view' : 'edit', await readForEditor(panel, requireRows(arg)));
       }),
     ),
     vscode.commands.registerCommand(
       'datadigger.row.view',
       wrap(async (arg) => {
         const panel = panelOf(arg);
-        return openEditor(panel, 'view', await readRecords(panel, requireRows(arg)));
+        return openEditor(panel, 'view', await readForEditor(panel, requireRows(arg)));
       }),
     ),
     vscode.commands.registerCommand(
@@ -129,7 +143,7 @@ export function registerRowCommands(
         if (panel.isReadOnly) throw new Error(`${panel.ref.table} is read-only`);
         const rows = requireRows(arg);
         if (rows.length !== 1) throw new Error('Select exactly one record to clone');
-        return openEditor(panel, 'clone', await readRecords(panel, rows));
+        return openEditor(panel, 'clone', await readForEditor(panel, rows));
       }),
     ),
     vscode.commands.registerCommand(

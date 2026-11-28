@@ -28,6 +28,12 @@ function openVst returns handle (pcDb as character, pcVst as character, pcWhere 
   hQuery:query-prepare(substitute("for each &1 no-lock &2", pcVst, pcWhere)).
   hQuery:query-open().
   return hQuery.
+  catch e as Progress.Lang.Error:
+    /* the caller never gets the handles: release them before passing the error on */
+    if valid-handle(hQuery) then delete object hQuery.
+    if valid-handle(hBuf) then delete object hBuf.
+    undo, throw e.
+  end catch.
 end function.
 
 procedure closeVst:
@@ -99,8 +105,11 @@ function rows returns JsonArray (pcDb as character, pcVst as character, pcWhere 
     n = n + 1.
     hQuery:get-next().
   end.
-  run closeVst(hQuery).
   return oList.
+  finally:
+    /* also when a STOP-AFTER timeout or an error interrupts the scan */
+    run closeVst(hQuery).
+  end finally.
 end function.
 
 function hasVariableExtent returns logical (pcDb as character, piArea as integer):

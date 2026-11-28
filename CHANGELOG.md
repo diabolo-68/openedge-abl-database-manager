@@ -32,6 +32,11 @@ All notable changes to this project are documented here. The format follows
 - **Restricted Mode (workspace trust)**: in an untrusted workspace, DataDigger starts no OpenEdge session, tool or PROMON, because they would run code chosen by the workspace (startup procedures, propath, hooks). The tree shows the databases with a *Restricted Mode: trust the workspace* entry, and everything starts once the workspace is trusted. The workspace values of the settings that name programs, folders or connections are ignored until then. Virtual workspaces are declared unsupported.
 
 ### Fixed
+- **Backups of large deletes**: deleting more than 500 records backed up only the first 500; every deleted record is now in the backup. Viewing or editing more than 500 records at once is refused with a message instead of silently opening only the first 500.
+- **Credentials after a backend crash**: a backend that stopped unexpectedly restarted with the connections of its first start. It now uses the user ID and password stored at that moment, and never a forgotten password.
+- **Passwords in the tools' parameter file**: the file given to the Data Dictionary, Data Administration and Procedure Editor (connect strings with stored passwords) is readable by the owner only. It is deleted when the tool ends or cannot start, and also when it cannot be read.
+- **Database monitor**: closing the monitor while it was starting left its OpenEdge session running. The session's VST queries are also released when a sample is interrupted (timeout).
+- **Record editor title**: primary key values shown in the editor's page title are escaped.
 - **Linux: backend startup**: the backend no longer fails to compile on Linux / Unix (a backslash in a string escaped the closing quote).
 - **Linux: character tools**: the Data Dictionary, Data Administration, Procedure Editor and PROMON start with `TERM=xterm` (setting `datadigger.tools.terminalType`). The terminal's own `xterm-256color` may be missing from `protermcap`.
 - **Linux: Windows paths**: paths written on Windows (`src\abl`) in `openedge-project.json` and in the Project Manager's workspace databases are understood on Linux.

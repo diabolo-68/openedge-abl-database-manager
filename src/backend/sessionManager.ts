@@ -93,6 +93,10 @@ export class ProjectSession implements vscode.Disposable {
   get logFile(): string | undefined {
     return this.backend?.logFile;
   }
+  /** Process id of the running backend (diagnostics, tests) */
+  get backendPid(): number | undefined {
+    return this.backend?.pid;
+  }
 
   private hooksInfo?: { backend: AblBackend; info: Promise<HooksInfo> };
 
@@ -230,6 +234,13 @@ export class ProjectSession implements vscode.Disposable {
       const msg = `No OpenEdge runtime for oeversion '${profile.oeversion ?? '?'}': configure abl.configuration.runtimes (OpenEdge ABL extension settings)`;
       this.setState('noRuntime', msg);
       throw new Error(msg);
+    }
+    // A backend that is not running (crashed, killed by the watchdog) is replaced, not restarted: its options hold
+    // the connect strings of its first start, with credentials that may have been changed or forgotten since.
+    if (this.backend && this.backend.state !== 'ready') {
+      const old = this.backend;
+      this.backend = undefined;
+      await old.stop().catch(() => undefined);
     }
     if (!this.backend) {
       const cfg = vscode.workspace.getConfiguration('datadigger');

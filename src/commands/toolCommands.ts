@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -12,6 +12,7 @@ import { TOOLS, ToolId, ToolMode, ToolPlan, isSingleUser, planTool, toolConnecti
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
 import { requireTrust } from '../util/trust';
+import { removeFile, writePrivateFile } from '../util/files';
 
 export interface ToolArg {
   sessionId?: string;
@@ -106,7 +107,9 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
       }
     };
 
-    fs.writeFileSync(
+    // the parameter file holds the connect strings, with stored passwords: owner-only, and deleted on every path
+    // (ddTool.p deletes it once read; the extension deletes it when the tool ends or cannot start)
+    writePrivateFile(
       paramFile,
       JSON.stringify({
         tool: TOOLS[tool].procedure,
@@ -123,25 +126,56 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     );
     const env = { ...process.env, DLC: dlc, TERM: process.env.TERM || 'xterm' } as Record<string, string>;
 
+    const finished = () => {
+      removeFile(paramFile);
+      return reconnect();
+    };
+
     if (plan.ui === 'gui') {
-      const child = spawn(plan.executable, plan.args, { cwd: project.rootDir, env, detached: true, stdio: 'ignore', windowsHide: false });
-      const done = new Promise<void>((resolve) => child.on('exit', () => void reconnect().finally(resolve)));
+      let child: ChildProcess;
+      try {
+        child = spawn(plan.executable, plan.args, { cwd: project.rootDir, env, detached: true, stdio: 'ignore', windowsHide: false });
+      } catch (e) {
+        await finished();
+        throw e;
+      }
+      const done = new Promise<void>((resolve) => {
+        let ended = false;
+        const end = () => {
+          if (ended) return;
+          ended = true;
+          void finished().finally(resolve);
+        };
+        child.on('exit', end);
+        // e.g. EACCES: without a listener the error event is unhandled and the databases stay released
+        child.on('error', (e) => {
+          logger.error(`${TOOLS[tool].title}: ${e.message}`);
+          void vscode.window.showErrorMessage(`DataDigger: cannot start the ${TOOLS[tool].title}: ${e.message}`);
+          end();
+        });
+      });
       child.unref();
       return { plan, released, pid: child.pid, done };
     }
-    const terminal = vscode.window.createTerminal({
-      name: `${TOOLS[tool].title} · ${db}`,
-      shellPath: plan.executable,
-      shellArgs: plan.args,
-      cwd: project.rootDir,
-      env,
-      iconPath: new vscode.ThemeIcon(tool === 'editor' ? 'edit' : 'book'),
-    });
+    let terminal: vscode.Terminal;
+    try {
+      terminal = vscode.window.createTerminal({
+        name: `${TOOLS[tool].title} · ${db}`,
+        shellPath: plan.executable,
+        shellArgs: plan.args,
+        cwd: project.rootDir,
+        env,
+        iconPath: new vscode.ThemeIcon(tool === 'editor' ? 'edit' : 'book'),
+      });
+    } catch (e) {
+      await finished();
+      throw e;
+    }
     const done = new Promise<void>((resolve) => {
       const sub = vscode.window.onDidCloseTerminal((closed) => {
         if (closed !== terminal) return;
         sub.dispose();
-        void reconnect().finally(resolve);
+        void finished().finally(resolve);
       });
     });
     terminal.show();

@@ -7,6 +7,7 @@
   close  { queryId }
   count  { db, table, where, useIndex } -> { count, ms }
   getRecord { db, table, rowid } -> { rowid, recid, values:{ field: value | [extent values] } }
+  getRecords { db, table, rowids:[] } -> { records:[{ rowid, recid, values }], missing:[rowid] }
 
   Rows are { r: rowid, i: recid, v: [raw values], d: [display values] } with one
   column per field (extent fields: one column per element).
@@ -379,6 +380,46 @@ procedure getRecord:
   oRes:Add("rowid", string(hBuffer:rowid)).
   oRes:Add("recid", integer(hBuffer:recid)).
   oRes:Add("values", recordValues(hBuffer)).
+  poResult = oRes.
+  finally:
+    if valid-handle(hBuffer) then delete object hBuffer.
+  end finally.
+end procedure.
+
+/* Full records for a list of rowids (editor, backups): { records:[{ rowid, recid, values }], missing:[rowid] } */
+procedure getRecords:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb      as character  no-undo.
+  define variable hBuffer  as handle     no-undo.
+  define variable oRowids  as JsonArray  no-undo.
+  define variable oList    as JsonArray  no-undo.
+  define variable oMissing as JsonArray  no-undo.
+  define variable oRec     as JsonObject no-undo.
+  define variable oRes     as JsonObject no-undo.
+  define variable i        as integer    no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  create buffer hBuffer for table cDb + "." + pChar(poParams, "table", "").
+  oRowids = (if poParams:Has("rowids") then poParams:GetJsonArray("rowids") else new JsonArray()).
+  oList = new JsonArray().
+  oMissing = new JsonArray().
+  do i = 1 to oRowids:Length:
+    hBuffer:find-by-rowid(to-rowid(oRowids:GetCharacter(i)), no-lock) no-error.
+    if not hBuffer:available then do:
+      oMissing:Add(oRowids:GetCharacter(i)).
+      next.
+    end.
+    oRec = new JsonObject().
+    oRec:Add("rowid", string(hBuffer:rowid)).
+    oRec:Add("recid", integer(hBuffer:recid)).
+    oRec:Add("values", recordValues(hBuffer)).
+    oList:Add(oRec).
+  end.
+  oRes = new JsonObject().
+  oRes:Add("records", oList).
+  oRes:Add("missing", oMissing).
   poResult = oRes.
   finally:
     if valid-handle(hBuffer) then delete object hBuffer.

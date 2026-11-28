@@ -11,6 +11,7 @@ import type { FieldInfo } from '../schema/types';
 import { HistoryStore, LayoutStore } from '../state/stores';
 import type { Logger } from '../util/logger';
 import type { FromWebview, TableLayout, ToWebview } from './messages';
+import { escapeHtml } from '../util/html';
 
 export const TABLE_VIEW_TYPE = 'datadigger.table';
 
@@ -135,7 +136,7 @@ export class TablePanel implements vscode.Disposable {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; font-src ${w.cspSource};">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${style}">
-<title>${this.ref.table}</title>
+<title>${escapeHtml(this.ref.table)}</title>
 </head>
 <body>
 <div id="app" data-view="table"></div>

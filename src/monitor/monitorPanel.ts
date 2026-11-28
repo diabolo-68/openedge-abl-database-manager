@@ -8,6 +8,7 @@ import type { Logger } from '../util/logger';
 import type { FromMonitor, MonitorTab, ToMonitor } from './messages';
 import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv, toPoint, warnings } from './metrics';
 import type { MonitorSample } from './types';
+import { escapeHtml } from '../util/html';
 
 export const MONITOR_VIEW_TYPE = 'datadigger.monitor';
 
@@ -82,7 +83,7 @@ export class MonitorPanel implements vscode.Disposable {
     const style = w.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'media', 'table.css'));
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${style}"><title>Monitor ${this.db}</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${style}"><title>Monitor ${escapeHtml(this.db)}</title></head>
 <body><div id="app" data-view="monitor"></div><script nonce="${nonce}" src="${script}"></script></body></html>`;
   }
 
@@ -102,9 +103,15 @@ export class MonitorPanel implements vscode.Disposable {
       this.mode = 'shared session (single-user database)';
       return this.session;
     }
-    this.side = await this.session.createSideBackend(this.db, 'monitor');
+    const side = await this.session.createSideBackend(this.db, 'monitor');
+    if (this.disposed) {
+      // closed while the session started: dispose() had nothing to stop yet
+      await side.stop();
+      throw new Error('monitor closed');
+    }
+    this.side = side;
     this.mode = 'dedicated session';
-    return this.side;
+    return side;
   }
 
   async handle(msg: FromMonitor): Promise<void> {
