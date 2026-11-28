@@ -1,12 +1,18 @@
 import type { ToEditor, ToWebview } from '../src/data/messages';
 import { EditorHost, EditorView } from './editorView';
+import { MonitorHost, MonitorView } from './monitorView';
+import type { ToMonitor } from '../src/monitor/messages';
 import { HostApi, TableView } from './tableView';
 
-declare function acquireVsCodeApi(): HostApi & EditorHost;
+declare function acquireVsCodeApi(): HostApi & EditorHost & MonitorHost;
 
 const host = acquireVsCodeApi();
 const root = document.getElementById('app')!;
-if (root.dataset.view === 'editor') {
+if (root.dataset.view === 'monitor') {
+  const view = new MonitorView(root, host);
+  (window as unknown as { ddView: MonitorView }).ddView = view;
+  window.addEventListener('message', (e: MessageEvent<ToMonitor>) => view.receive(e.data));
+} else if (root.dataset.view === 'editor') {
   const view = new EditorView(root, host);
   (window as unknown as { ddView: EditorView }).ddView = view;
   window.addEventListener('message', (e: MessageEvent<ToEditor>) => view.receive(e.data));

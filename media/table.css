@@ -65,3 +65,40 @@ input.inline { width: 100%; font: inherit; border: 1px solid var(--vscode-focusB
 .field-row .lob input { flex: 1; }
 #app:not(.expanded) #query { white-space: pre; overflow: hidden; resize: none; height: 26px; }
 .field-row .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* database monitor */
+#app[data-view=monitor] { overflow: auto; }
+#app[data-view=monitor] #toolbar { align-items: center; position: sticky; top: 0; background: var(--vscode-editor-background); z-index: 2; }
+#app[data-view=monitor] .status { color: var(--vscode-descriptionForeground); font-size: 12px; }
+#app[data-view=monitor] .status.warning { color: var(--vscode-editorWarning-foreground); }
+#app[data-view=monitor] .spacer { flex: 1; }
+#app[data-view=monitor] select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, transparent); padding: 3px; }
+.tabs { display: flex; gap: 2px; padding: 0 6px; border-bottom: 1px solid var(--dd-border); }
+.tabs button { background: transparent; color: var(--vscode-foreground); border-bottom: 2px solid transparent; border-radius: 0; }
+.tabs button.active { border-bottom-color: var(--vscode-focusBorder); font-weight: 600; }
+#content { padding: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.tile { border: 1px solid var(--dd-border); border-radius: 4px; padding: 6px 10px; background: var(--vscode-editorWidget-background); }
+.tile .value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .label { font-size: 11px; color: var(--vscode-descriptionForeground); }
+.tile.warn { border-color: var(--vscode-editorWarning-foreground); }
+.tile.warn .value { color: var(--vscode-editorWarning-foreground); }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+.card { border: 1px solid var(--dd-border); border-radius: 4px; padding: 6px 8px; background: var(--vscode-editorWidget-background); }
+.card h3 { margin: 0 0 2px; font-size: 12px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--vscode-descriptionForeground); }
+.legend .swatch { display: inline-block; width: 10px; height: 3px; margin-right: 4px; vertical-align: middle; }
+.legend b { color: var(--vscode-foreground); font-variant-numeric: tabular-nums; }
+svg.chart { width: 100%; height: 160px; display: block; }
+svg.chart .grid { stroke: var(--dd-border); stroke-width: 1; }
+svg.chart .axis { fill: var(--vscode-descriptionForeground); font-size: 9px; font-family: var(--vscode-font-family); }
+svg.chart .series { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+svg.chart .threshold { stroke: var(--vscode-editorWarning-foreground); stroke-dasharray: 4 3; stroke-width: 1; }
+svg.chart .threshold-label { fill: var(--vscode-editorWarning-foreground); font-size: 9px; }
+svg.chart .hover-line { stroke: var(--vscode-foreground); stroke-opacity: .4; }
+svg.chart .hover-text { fill: var(--vscode-foreground); font-size: 9px; }
+table.vst { font-size: var(--vscode-font-size); }
+table.vst th { position: static; padding: 3px 8px; }
+table.vst td.empty { color: var(--vscode-descriptionForeground); font-style: italic; }
+#app.paused #pause { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.card .note { font-size: 11px; color: var(--vscode-descriptionForeground); padding: 2px 0 4px; }

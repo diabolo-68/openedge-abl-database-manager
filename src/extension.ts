@@ -13,6 +13,7 @@ import { registerProductivityCommands } from './commands/productivityCommands';
 import { registerCodegenCommands } from './commands/codegenCommands';
 import { registerEnvironmentCommands } from './commands/environmentCommands';
 import { registerToolCommands } from './commands/toolCommands';
+import { MonitorRegistry, registerMonitorCommands } from './commands/monitorCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
@@ -29,6 +30,7 @@ export interface DataDiggerApi {
   readonly editors: EditorRegistry;
   readonly favourites: FavouritesStore;
   readonly savedQueries: SavedQueryStore;
+  readonly monitors: MonitorRegistry;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -85,6 +87,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     },
   });
   const editors = new EditorRegistry();
+  const monitors = new MonitorRegistry();
   context.subscriptions.push(
     panels,
     editors,
@@ -95,6 +98,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerCodegenCommands(sessions, panels, logger),
     ...registerEnvironmentCommands(sessions, tree, context.globalStorageUri.fsPath),
     ...registerToolCommands(sessions, path.join(context.extensionPath, 'abl'), context.globalStorageUri.fsPath, logger),
+    monitors,
+    ...registerMonitorCommands(sessions, tree, monitors, context.extensionUri, logger),
   );
 
   context.subscriptions.push(
@@ -104,7 +109,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   );
 
   await projects.refresh();
-  return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries };
+  return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries, monitors };
 }
 
 export async function deactivate(): Promise<void> {

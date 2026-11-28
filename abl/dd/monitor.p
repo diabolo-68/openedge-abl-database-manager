@@ -1,0 +1,217 @@
+/*------------------------------------------------------------------------
+  dd/monitor.p — PROMON-like statistics from the virtual system tables.
+
+  sample { db, sections: "summary,users,locks,transactions,areas,params", maxRows }
+    -> { time, counters:{...}, status:{...}, users:[...], locks:[...], transactions:[...], areas:[...], params:[...] }
+
+  Counters are cumulative (the extension computes rates per second). A
+  section whose VST does not exist (DataServers, old versions) is omitted.
+------------------------------------------------------------------------*/
+block-level on error undo, throw.
+
+{dd/json.i}
+
+function checkDb returns character (pcDb as character):
+  if pcDb = "" or pcDb = ? or not connected(pcDb) then
+    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
+  return ldbname(pcDb).
+end function.
+
+/* Opens a dynamic FOR EACH on a VST, ? when the VST does not exist */
+function openVst returns handle (pcDb as character, pcVst as character, pcWhere as character):
+  define variable hBuf   as handle no-undo.
+  define variable hQuery as handle no-undo.
+  create buffer hBuf for table pcDb + "." + pcVst no-error.
+  if not valid-handle(hBuf) then return ?.
+  create query hQuery.
+  hQuery:set-buffers(hBuf).
+  hQuery:query-prepare(substitute("for each &1 no-lock &2", pcVst, pcWhere)).
+  hQuery:query-open().
+  return hQuery.
+end function.
+
+procedure closeVst:
+  define input parameter phQuery as handle no-undo.
+  define variable hBuf as handle no-undo.
+  if not valid-handle(phQuery) then return.
+  hBuf = phQuery:get-buffer-handle(1).
+  delete object phQuery.
+  if valid-handle(hBuf) then delete object hBuf.
+end procedure.
+
+/* Value of a field as JSON (number / string / null), the field may not exist */
+procedure addField:
+  define input parameter poObj   as JsonObject no-undo.
+  define input parameter pcKey   as character  no-undo.
+  define input parameter phBuf   as handle     no-undo.
+  define input parameter pcField as character  no-undo.
+
+  define variable hFld as handle no-undo.
+  hFld = phBuf:buffer-field(pcField) no-error.
+  if not valid-handle(hFld) or hFld:buffer-value = ? then do:
+    poObj:AddNull(pcKey).
+    return.
+  end.
+  case hFld:data-type:
+    when "integer" or when "int64" or when "decimal" then poObj:Add(pcKey, decimal(hFld:buffer-value)).
+    when "logical" then poObj:Add(pcKey, logical(hFld:buffer-value)).
+    otherwise poObj:Add(pcKey, trim(string(hFld:buffer-value))).
+  end case.
+end procedure.
+
+/* First record of a VST: key=field pairs into poObj */
+procedure firstRecord:
+  define input parameter pcDb   as character  no-undo.
+  define input parameter pcVst  as character  no-undo.
+  define input parameter pcMap  as character  no-undo. /* key=field,key=field */
+  define input parameter poObj  as JsonObject no-undo.
+
+  define variable hQuery as handle  no-undo.
+  define variable i      as integer no-undo.
+  hQuery = openVst(pcDb, pcVst, "").
+  if not valid-handle(hQuery) then return.
+  hQuery:get-first().
+  if not hQuery:query-off-end then do i = 1 to num-entries(pcMap):
+    run addField(poObj, entry(1, entry(i, pcMap), "="), hQuery:get-buffer-handle(1), entry(2, entry(i, pcMap), "=")).
+  end.
+  finally:
+    run closeVst(hQuery).
+  end finally.
+end procedure.
+
+/* Rows of a VST: one JsonObject per record with the mapped fields */
+function rows returns JsonArray (pcDb as character, pcVst as character, pcWhere as character, pcMap as character, piMax as integer):
+  define variable hQuery as handle     no-undo.
+  define variable oList  as JsonArray  no-undo.
+  define variable oRow   as JsonObject no-undo.
+  define variable i      as integer    no-undo.
+  define variable n      as integer    no-undo.
+  hQuery = openVst(pcDb, pcVst, pcWhere).
+  if not valid-handle(hQuery) then return ?.
+  oList = new JsonArray().
+  hQuery:get-first().
+  do while not hQuery:query-off-end and n < piMax:
+    oRow = new JsonObject().
+    do i = 1 to num-entries(pcMap):
+      run addField(oRow, entry(1, entry(i, pcMap), "="), hQuery:get-buffer-handle(1), entry(2, entry(i, pcMap), "=")).
+    end.
+    oList:Add(oRow).
+    n = n + 1.
+    hQuery:get-next().
+  end.
+  run closeVst(hQuery).
+  return oList.
+end function.
+
+function hasVariableExtent returns logical (pcDb as character, piArea as integer):
+  define variable hBuf as handle  no-undo.
+  define variable lVar as logical no-undo.
+  create buffer hBuf for table pcDb + "._AreaExtent" no-error.
+  if not valid-handle(hBuf) then return false.
+  hBuf:find-first(substitute("where _AreaExtent._Area-number = &1 and _AreaExtent._Extent-size = 0", piArea), no-lock) no-error.
+  lVar = hBuf:available.
+  delete object hBuf.
+  return lVar.
+end function.
+
+function tableName returns character (pcDb as character, piNum as integer):
+  define variable hFile as handle    no-undo.
+  define variable cName as character no-undo.
+  create buffer hFile for table pcDb + "._File".
+  hFile:find-first(substitute("where _File._File-Number = &1", piNum), no-lock) no-error.
+  cName = (if hFile:available then hFile::_File-Name else string(piNum)).
+  delete object hFile.
+  return cName.
+end function.
+
+procedure sample:
+  define input  parameter poParams as JsonObject no-undo.
+  define output parameter poResult as JsonConstruct no-undo.
+
+  define variable cDb       as character  no-undo.
+  define variable cSections as character  no-undo.
+  define variable iMax      as integer    no-undo.
+  define variable oRes      as JsonObject no-undo.
+  define variable oCount    as JsonObject no-undo.
+  define variable oStatus   as JsonObject no-undo.
+  define variable oList     as JsonArray  no-undo.
+  define variable oRow      as JsonObject no-undo.
+  define variable i         as integer    no-undo.
+
+  cDb = checkDb(pChar(poParams, "db", "")).
+  cSections = pChar(poParams, "sections", "summary,users,transactions,areas").
+  iMax = pInt(poParams, "maxRows", 500).
+  oRes = new JsonObject().
+  oRes:Add("time", iso-date(now)).
+  oRes:Add("db", cDb).
+
+  /* cumulative counters (rates are computed by the extension) */
+  oCount = new JsonObject().
+  run firstRecord(cDb, "_ActSummary",
+    "commits=_Summary-Commits,undos=_Summary-Undos,recReads=_Summary-RecReads,recUpdates=_Summary-RecUpd,recCreates=_Summary-RecCreat," +
+    "recDeletes=_Summary-RecDel,recLocks=_Summary-RecLock,recWaits=_Summary-RecWait,dbReads=_Summary-DbReads,dbWrites=_Summary-DbWrites," +
+    "biReads=_Summary-BiReads,biWrites=_Summary-BiWrites,aiWrites=_Summary-AiWrites,checkpoints=_Summary-Chkpts,upTime=_Summary-UpTime", oCount).
+  run firstRecord(cDb, "_ActBuffer", "logicalReads=_Buffer-LogicRds,logicalWrites=_Buffer-LogicWrts,osReads=_Buffer-OSRds,osWrites=_Buffer-OSWrts", oCount).
+  run firstRecord(cDb, "_ActLock", "lockShareWaits=_Lock-ShrWait,lockExclWaits=_Lock-ExclWait,lockUpgWaits=_Lock-UpgWait,lockRecGetWaits=_Lock-RecGetWait", oCount).
+  run firstRecord(cDb, "_ActBILog", "biBytesWritten=_BiLog-BytesWrtn,biBufferWaits=_BiLog-BBuffWaits", oCount).
+  run firstRecord(cDb, "_ActAILog", "aiBytesWritten=_AiLog-BytesWritn", oCount).
+  oRes:Add("counters", oCount).
+
+  /* current state */
+  oStatus = new JsonObject().
+  run firstRecord(cDb, "_DbStatus",
+    "startTime=_DbStatus-starttime,blockSize=_DbStatus-DbBlkSize,totalBlocks=_DbStatus-TotalBlks,emptyBlocks=_DbStatus-EmptyBlks," +
+    "freeBlocks=_DbStatus-FreeBlks,hiWater=_DbStatus-HiWater,biSize=_DbStatus-BiSize,biClusterSize=_DbStatus-BiClSize," +
+    "numLocks=_DbStatus-NumLocks,mostLocks=_DbStatus-MostLocks,codepage=_DbStatus-Codepage,lastTransaction=_DbStatus-LastTran", oStatus).
+  run firstRecord(cDb, "_BuffStatus", "totalBuffers=_BfStatus-TotBufs,usedBuffers=_BfStatus-UsedBuffs,modifiedBuffers=_BfStatus-ModBuffs", oStatus).
+  /* lock table size (-L) */
+  oList = rows(cDb, "_DbParams", "where _DbParams._DbParams-Name = '-L'", "value=_DbParams-Value", 1).
+  if valid-object(oList) and oList:Length > 0 and not oList:GetJsonObject(1):IsNull("value") then
+    oStatus:Add("lockTableSize", decimal(replace(oList:GetJsonObject(1):GetCharacter("value"), ",", ""))) no-error.
+  oList = rows(cDb, "_Connect", "where _Connect._Connect-Usr <> ?", "usr=_Connect-Usr", 100000).
+  if valid-object(oList) then oStatus:Add("users", oList:Length).
+  oList = rows(cDb, "_Trans", "where _Trans._Trans-Usrnum <> ?", "usr=_Trans-Usrnum", 100000).
+  if valid-object(oList) then oStatus:Add("openTransactions", oList:Length).
+  oRes:Add("status", oStatus).
+
+  if lookup("users", cSections) > 0 then do:
+    oList = rows(cDb, "_Connect", "where _Connect._Connect-Usr <> ?",
+      "usr=_Connect-Usr,name=_Connect-Name,type=_Connect-Type,device=_Connect-Device,loginTime=_Connect-Time,pid=_Connect-Pid," +
+      "clientType=_Connect-ClientType,ip=_Connect-IPAddress,wait=_Connect-Wait,transactions=_Connect-NumTrans", iMax).
+    if valid-object(oList) then oRes:Add("users", oList).
+  end.
+  if lookup("transactions", cSections) > 0 then do:
+    oList = rows(cDb, "_Trans", "where _Trans._Trans-Usrnum <> ?",
+      "id=_Trans-Num,usr=_Trans-Usrnum,state=_Trans-State,startTime=_Trans-txtime,duration=_Trans-Duration", iMax).
+    if valid-object(oList) then oRes:Add("transactions", oList).
+  end.
+  if lookup("locks", cSections) > 0 then do:
+    oList = rows(cDb, "_Lock", "where _Lock._Lock-Usr <> ?",
+      "usr=_Lock-Usr,name=_Lock-Name,table=_Lock-Table,recid=_Lock-RecId,type=_Lock-Type,flags=_Lock-Flags", iMax).
+    if valid-object(oList) then do:
+      do i = 1 to oList:Length:
+        oRow = oList:GetJsonObject(i).
+        if not oRow:IsNull("table") then oRow:Add("tableName", tableName(cDb, integer(oRow:GetDecimal("table")))).
+      end.
+      oRes:Add("locks", oList).
+    end.
+  end.
+  if lookup("areas", cSections) > 0 then do:
+    oList = rows(cDb, "_AreaStatus", "",
+      "num=_AreaStatus-Areanum,name=_AreaStatus-Areaname,totalBlocks=_AreaStatus-Totblocks,hiWater=_AreaStatus-Hiwater," +
+      "extents=_AreaStatus-Extents,freeBlocks=_AreaStatus-Freenum,type=_AreaStatus-Type", iMax).
+    if valid-object(oList) then do:
+      /* an area with a variable extent (_Extent-size = 0) grows: it is never "full" */
+      do i = 1 to oList:Length:
+        oRow = oList:GetJsonObject(i).
+        oRow:Add("variable", hasVariableExtent(cDb, integer(oRow:GetDecimal("num")))).
+      end.
+      oRes:Add("areas", oList).
+    end.
+  end.
+  if lookup("params", cSections) > 0 then do:
+    oList = rows(cDb, "_DbParams", "", "name=_DbParams-Name,value=_DbParams-Value,description=_DbParams-Desc,isDefault=_DbParams-Is-Default", iMax).
+    if valid-object(oList) then oRes:Add("params", oList).
+  end.
+  poResult = oRes.
+end procedure.

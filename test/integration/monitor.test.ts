@@ -1,0 +1,59 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { AblBackend } from '../../src/backend/backendClient';
+import type { MonitorSample } from '../../src/monitor/types';
+import { dlc, startBackend } from './fixture';
+
+describe.skipIf(!dlc)('database monitor library (VSTs)', () => {
+  let b: AblBackend;
+  const db = 's2k';
+  beforeAll(async () => {
+    b = await startBackend('integration-monitor');
+  });
+  afterAll(async () => b?.stop());
+
+  const sample = (sections?: string) => b.request<MonitorSample>('monitor.sample', { db, sections });
+
+  it('returns cumulative activity counters', async () => {
+    const s = await sample();
+    expect(s.db).toBe('s2k');
+    expect(Date.parse(s.time)).toBeGreaterThan(0);
+    for (const k of ['commits', 'recReads', 'recUpdates', 'dbReads', 'dbWrites', 'logicalReads', 'osReads', 'upTime']) {
+      expect(typeof s.counters[k], k).toBe('number');
+    }
+  });
+
+  it('counts the activity between two samples', async () => {
+    const a = await sample();
+    await b.request('query.count', { db, table: 'OrderLine' });
+    const c = await sample();
+    expect(c.counters.recReads).toBeGreaterThan(a.counters.recReads);
+    expect(c.counters.logicalReads).toBeGreaterThan(a.counters.logicalReads);
+  });
+
+  it('reports the database status, users and storage areas', async () => {
+    const s = await sample('users,areas,transactions');
+    expect(s.status.blockSize).toBeGreaterThan(0);
+    expect(s.status.totalBuffers).toBeGreaterThan(0);
+    expect(s.status.users).toBeGreaterThanOrEqual(1);
+    expect(s.users!.length).toBeGreaterThanOrEqual(1);
+    expect(s.users![0]).toHaveProperty('usr');
+    expect(Array.isArray(s.transactions)).toBe(true);
+    const schemaArea = s.areas!.find((a) => a.name === 'Schema Area');
+    expect(schemaArea?.totalBlocks).toBeGreaterThan(0);
+    // sports2020 areas end with a variable extent: they grow
+    expect(schemaArea?.variable).toBe(true);
+  });
+
+  it('lists the startup parameters and the lock table size', async () => {
+    const s = await sample('params');
+    expect(s.params!.some((p) => p.name === '-B')).toBe(true);
+    expect(s.status.lockTableSize).toBeGreaterThan(0);
+  });
+
+  it('only returns the sections asked for', async () => {
+    const s = await sample('locks');
+    expect(Array.isArray(s.locks)).toBe(true);
+    expect(s.users).toBeUndefined();
+    expect(s.areas).toBeUndefined();
+  });
+});

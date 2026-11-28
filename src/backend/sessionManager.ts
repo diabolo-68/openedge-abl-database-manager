@@ -126,6 +126,19 @@ export class ProjectSession implements vscode.Disposable {
 
   private readonly tenants = new Map<string, string>();
   private readonly releasedTo = new Map<string, string>();
+  private readonly monitorWarnings = new Map<string, string[]>();
+
+  /** Threshold warnings of an open database monitor (shown in the tree) */
+  warningsOf(db: string): string[] {
+    return this.monitorWarnings.get(db.toLowerCase()) ?? [];
+  }
+
+  setMonitorWarnings(db: string, warnings: string[]): void {
+    const before = JSON.stringify(this.warningsOf(db));
+    if (warnings.length) this.monitorWarnings.set(db.toLowerCase(), warnings);
+    else this.monitorWarnings.delete(db.toLowerCase());
+    if (before !== JSON.stringify(warnings)) this.emitter.fire(this);
+  }
 
   /** Tool (e.g. "Data Dictionary") that uses a single-user database released by the backend */
   releasedFor(db: string): string | undefined {
@@ -228,6 +241,40 @@ export class ProjectSession implements vscode.Disposable {
       this.setState('failed', (e as Error).message);
       throw e;
     }
+  }
+
+  /**
+   * A separate backend session connected to one database only (e.g. the database monitor, so its regular polling
+   * never waits behind a query of the data panels). The caller stops it. Not possible for single-user databases.
+   */
+  async createSideBackend(db: string, purpose: string): Promise<AblBackend> {
+    const project = this.project;
+    const profile = this.profile;
+    const dlc = this.dlc;
+    if (!project || !profile || !dlc) throw new Error(this.entry.error ?? 'the project has no OpenEdge runtime');
+    const conn = profile.dbConnections.find((d) => d.name.toLowerCase() === db.toLowerCase());
+    if (!conn) throw new Error(`unknown database ${db}`);
+    const cfg = vscode.workspace.getConfiguration('datadigger');
+    const backend = new AblBackend({
+      dlc,
+      cwd: project.rootDir,
+      ablDir: this.ablDir,
+      workDir: path.join(this.workRoot, createHash('sha1').update(`${this.id}|${purpose}|${db}`).digest('hex').slice(0, 12)),
+      propath: [],
+      databases: [{ name: conn.name, connect: conn.connect, aliases: [] }],
+      charset: project.charset,
+      projectExtraParameters: profile.extraParameters,
+      userExtraParameters: cfg.get<string>('backend.extraParameters'),
+      timeoutSeconds: cfg.get<number>('backend.requestTimeout') ?? 60,
+      logger: this.logger,
+    });
+    const hello = await backend.start();
+    const st = hello.databases.find((d) => d.name === conn.name);
+    if (!st?.connected) {
+      await backend.stop();
+      throw new Error(`${purpose}: cannot connect ${db}: ${st?.error ?? 'unknown error'}`);
+    }
+    return backend;
   }
 
   async request<T = unknown>(method: string, params: Record<string, unknown> = {}, opts?: RequestOptions): Promise<T> {

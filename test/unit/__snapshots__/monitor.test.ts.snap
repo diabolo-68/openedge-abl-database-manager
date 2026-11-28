@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`monitor metrics > exports CSV with one column per metric and storage area 1`] = `
+"time,Commits (/s),Undos (/s),Reads (/s),Updates (/s),Creates (/s),Deletes (/s),DB reads (/s),DB writes (/s),Buffer hits (%),Buffers used (%),BI writes (/s),AI writes (/s),Users (count),Open transactions (count),Oldest transaction (s),Lock table used (%),Lock waits (/s),Area Schema Area (%)
+2026-11-28T10:00:00.000Z,,,,,,,,,,25,,,3,1,42,20,,95
+2026-11-28T10:00:10.000Z,2,0,0,0,0,0,0,0,100,25,0,0,3,1,42,20,0,95
+"
+`;

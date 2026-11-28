@@ -142,6 +142,28 @@ The tools are started with the project's runtime, connections, aliases, propath 
 
 ![Character Data Dictionary in a VS Code terminal](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/data-dictionary-terminal.png)
 
+### Database monitor (PROMON)
+Right-click a database → *Monitor Database*. The monitor samples the virtual system tables every
+`datadigger.monitor.intervalSeconds` (5 s) and shows:
+
+- **tiles**: commits / s, record reads / s, buffer hits, users, open transactions, lock table use;
+- **charts** of the last 5 min / 15 min / 1 h / all samples: transactions, record activity, database I/O, buffer pool,
+  BI / AI writes, users and transactions, locks, storage areas made of fixed extents — with the thresholds drawn as lines
+  and the values under the mouse;
+- **tables** like PROMON: users, locks, transactions, storage areas (*Grows* tells whether an area has a variable
+  extent), startup parameters.
+
+*Pause* stops the sampling, *Export CSV* writes the samples. Thresholds (`datadigger.monitor.thresholds`: buffer hits,
+lock table, area use, transaction age) show a warning on the database in the tree. A multi-user database is sampled
+from its own backend session, so the monitor never waits behind a query of a data panel (one extra connection); a
+single-user database is sampled through the project session. Open several monitors side by side to compare databases.
+*Open PROMON* starts the real PROMON in a terminal for a database on the machine (or container) where VS Code works.
+With the OpenEdge ABL - Project Manager installed, its database actions are offered on the database too.
+
+![Database monitor charts](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/monitor-charts.gif)
+
+![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/monitor-areas.png)
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 
@@ -247,6 +269,9 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
 | `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
+| `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples |
+| `datadigger.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
+| `datadigger.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
 | `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 
 ## Development

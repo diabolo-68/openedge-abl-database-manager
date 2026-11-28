@@ -301,6 +301,28 @@
         "title": "Open Procedure Editor",
         "category": "DataDigger",
         "icon": "$(edit)"
+      },
+      {
+        "command": "datadigger.monitorDatabase",
+        "title": "Monitor Database",
+        "category": "DataDigger",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "datadigger.openPromon",
+        "title": "Open PROMON",
+        "category": "DataDigger",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "datadigger.exportMonitorCsv",
+        "title": "Export Monitor Samples (CSV)…",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.projectManagerActions",
+        "title": "Database Actions (OpenEdge ABL - Project Manager)…",
+        "category": "DataDigger"
       }
     ],
     "configuration": {
@@ -477,6 +499,46 @@
             "Always the character version in a VS Code terminal"
           ],
           "description": "How the Data Dictionary, Data Administration and Procedure Editor are started."
+        },
+        "datadigger.monitor.intervalSeconds": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "Database monitor: seconds between two samples of the virtual system tables."
+        },
+        "datadigger.monitor.historyMinutes": {
+          "type": "number",
+          "default": 60,
+          "minimum": 1,
+          "description": "Database monitor: minutes of samples kept for the charts (while the monitor is open)."
+        },
+        "datadigger.monitor.thresholds": {
+          "type": "object",
+          "default": {
+            "bufferHitMin": 90,
+            "lockTableMax": 80,
+            "areaMax": 90,
+            "transactionMaxSeconds": 600
+          },
+          "properties": {
+            "bufferHitMin": {
+              "type": "number",
+              "description": "Warn when the buffer hit ratio falls below this % (empty: no check)."
+            },
+            "lockTableMax": {
+              "type": "number",
+              "description": "Warn when the lock table use exceeds this %."
+            },
+            "areaMax": {
+              "type": "number",
+              "description": "Warn when a storage area use exceeds this %."
+            },
+            "transactionMaxSeconds": {
+              "type": "number",
+              "description": "Warn when a transaction is open longer than this (s)."
+            }
+          },
+          "markdownDescription": "Database monitor thresholds: drawn as lines on the charts and shown as a warning on the database in the tree."
         }
       }
     },
@@ -658,6 +720,21 @@
           "command": "datadigger.openProcedureEditor",
           "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
           "group": "5_tools@3"
+        },
+        {
+          "command": "datadigger.monitorDatabase",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "group": "6_monitor@1"
+        },
+        {
+          "command": "datadigger.openPromon",
+          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "group": "6_monitor@2"
+        },
+        {
+          "command": "datadigger.projectManagerActions",
+          "when": "view == datadigger.schema && viewItem =~ /^db/ && datadigger.projectManager",
+          "group": "6_monitor@3"
         }
       ],
       "commandPalette": [
@@ -732,6 +809,10 @@
         {
           "command": "datadigger.openLob",
           "when": "false"
+        },
+        {
+          "command": "datadigger.projectManagerActions",
+          "when": "datadigger.projectManager"
         }
       ],
       "editor/context": [

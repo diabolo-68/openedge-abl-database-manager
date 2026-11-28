@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { Session, command, dismissNotifications, expand, launch, shot, treeItem, unionBox, webview } from './harness';
+import { Session, command, dismissNotifications, expand, gif, launch, shot, treeItem, unionBox, webview } from './harness';
 
 let s: Session;
 
@@ -7,7 +7,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   // the character tools are what a dev container / Linux user sees
-  s = await launch({ 'datadigger.tools.mode': 'terminal' });
+  s = await launch({ 'datadigger.tools.mode': 'terminal', 'datadigger.monitor.intervalSeconds': 1 });
 });
 
 test.afterAll(async () => {
@@ -78,4 +78,41 @@ test('tools menu and data dictionary', async () => {
   await shot(s, 'data-dictionary-terminal');
   await command(s, 'View: Toggle Maximized Panel');
   await command(s, 'Terminal: Kill All Terminals');
+});
+
+test('database monitor', async () => {
+  await command(s, 'View: Close All Editors');
+  await command(s, 'DataDigger: Show DataDigger');
+  await expand(s, 's2k');
+  // data panel on OrderLine (left) to generate activity, monitor (right)
+  await treeItem(s, 'OrderLine').click();
+  await webview(s, 'tbody tr td');
+  const db = treeItem(s, 's2k');
+  await db.click({ button: 'right' });
+  await s.page.locator('.context-view .monaco-menu .action-label', { hasText: 'Monitor Database' }).click();
+  await webview(s, '.charts .card');
+  await command(s, 'View: Move Editor into Right Group');
+  await command(s, 'View: Close Primary Side Bar');
+  await s.page.waitForTimeout(1500);
+  const grid = await webview(s, '#count');
+  const right = s.page.locator('.part.editor .split-view-view').nth(1);
+  const box = (await right.boundingBox())!;
+  const busy = async (n: number) => {
+    for (let i = 0; i < n; i++) await grid.locator('#count').click();
+  };
+  await busy(3);
+  await s.page.waitForTimeout(3000);
+  await gif(s, 'monitor-charts', box, async (frame) => {
+    for (let i = 0; i < 24; i++) {
+      if (i % 3 === 0) await busy(2);
+      await s.page.waitForTimeout(700);
+      await frame();
+    }
+  }, 350);
+  await shot(s, 'monitor');
+  const monitor = await webview(s, '.tabs');
+  await monitor.locator('.tabs button[data-tab="areas"]').click();
+  await s.page.waitForTimeout(1500);
+  await shot(s, 'monitor-areas', box);
+  await command(s, 'View: Open Primary Side Bar');
 });

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Database monitor (PROMON)**: *Monitor Database* samples the virtual system tables and shows tiles, charts (transactions, record activity, I/O, buffer pool, BI / AI, users and transactions, locks, storage areas) with time window, hover values, pause and CSV export, and PROMON-like tables (users, locks, transactions, storage areas, parameters). Thresholds raise a warning on the database in the tree. Multi-user databases are sampled from their own session, so the monitor never waits behind a query.
+- **Open PROMON** in a terminal for a database on the machine or container where VS Code works, and the database actions of the OpenEdge ABL - Project Manager when it is installed.
 - **Data Dictionary, Data Administration and Procedure Editor** from the database and table context menus and the palette. They start with the project's runtime, connections, aliases, propath and startup procedures, with `DICTDB` on the chosen database, and always on the side where the extension runs: the GUI version locally on Windows, the character version in a VS Code terminal on Linux and in dev containers, WSL, Remote-SSH and Codespaces (with the OpenEdge of the container / remote host). `datadigger.tools.mode` forces one version.
 - **Single-user databases and the tools**: DataDigger releases a `-1` database while a tool uses it, shows *in use by the …* in the tree and reconnects it when the tool is closed.
 - README screenshots of the tree, the data panel, the record editor and the tools.

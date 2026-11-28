@@ -26,7 +26,7 @@ define variable goConfig   as JsonObject no-undo.
 define variable goParser   as ObjectModelParser no-undo.
 define variable giTimeout  as integer    no-undo initial 60.
 define variable glRunning  as logical    no-undo initial true.
-define variable gcLibs     as character  no-undo initial "session,schema,query,crud,dump,hooks".
+define variable gcLibs     as character  no-undo initial "session,schema,query,crud,dump,hooks,monitor".
 
 define temp-table ttLib no-undo
   field cName as character

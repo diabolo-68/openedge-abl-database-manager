@@ -1,0 +1,89 @@
+import * as assert from 'node:assert';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import type { MonitorPanel } from '../../../src/monitor/monitorPanel';
+import type { PromonPlan } from '../../../src/monitor/promon';
+import { getApi, waitFor } from './helpers';
+
+const ws = process.env.DD_E2E_WORKSPACE!;
+
+describe('Database monitor (PROMON) with charts', () => {
+  let panel: MonitorPanel;
+  let sessionId: string;
+  const cfg = () => vscode.workspace.getConfiguration('datadigger.monitor');
+
+  before(async () => {
+    await cfg().update('intervalSeconds', 1, vscode.ConfigurationTarget.Workspace);
+    const s = (await getApi()).sessions.list()[0];
+    await s.ensureStarted();
+    sessionId = s.id;
+  });
+
+  after(async () => {
+    panel?.dispose();
+    await cfg().update('intervalSeconds', undefined, vscode.ConfigurationTarget.Workspace);
+    await cfg().update('thresholds', undefined, vscode.ConfigurationTarget.Workspace);
+  });
+
+  it('opens the monitor and samples the VSTs regularly (from the real webview)', async () => {
+    panel = (await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId, db: 's2k' })) as MonitorPanel;
+    assert.ok(panel);
+    await waitFor(() => panel.posted.find((m) => m.type === 'init'), 'init (webview ready)');
+    const s = (await getApi()).sessions.get(sessionId)!;
+    for (let i = 0; i < 3; i++) await s.request('query.count', { db: 's2k', table: 'OrderLine' });
+    await waitFor(() => panel.history.points.length >= 3, '3 samples', 15000);
+    assert.strictEqual(panel.mode, 'shared session (single-user database)');
+    const last = panel.history.last!;
+    assert.strictEqual(typeof last.values.commits, 'number');
+    assert.strictEqual(typeof last.values.bufferHit, 'number');
+    // sports2020 areas all have a variable extent: none is charted as "fillable"
+    assert.deepStrictEqual(last.areas, {});
+  });
+
+  it('reuses the panel for the same database', async () => {
+    const again = await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId, db: 's2k' });
+    assert.strictEqual(again, panel);
+  });
+
+  it('shows threshold warnings on the database in the tree', async () => {
+    const api = await getApi();
+    // a buffer hit ratio of at most 100 % is below a minimum of 101 %
+    await cfg().update('thresholds', { bufferHitMin: 101 }, vscode.ConfigurationTarget.Workspace);
+    await panel.sample();
+    const s = api.sessions.get(sessionId)!;
+    await waitFor(() => s.warningsOf('s2k').length > 0, 'warnings');
+    const db = (await api.tree.getChildren()).find((n) => n.kind === 'db')!;
+    assert.match(String(api.tree.getTreeItem(db).description), /^⚠ buffer hits /);
+  });
+
+  it('exports the samples as CSV', async () => {
+    const file = path.join(ws, 'dump', 'monitor.csv');
+    const out = await vscode.commands.executeCommand('datadigger.exportMonitorCsv', { sessionId, db: 's2k', file });
+    assert.strictEqual(out, file);
+    const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
+    assert.ok(lines.length >= 4);
+    assert.match(lines[0], /^time,Commits/);
+  });
+
+  it('pauses the sampling', async () => {
+    await panel.handle({ type: 'pause', paused: true });
+    const n = panel.history.points.length;
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.strictEqual(panel.history.points.length, n);
+    await panel.handle({ type: 'pause', paused: false });
+    await waitFor(() => panel.history.points.length > n, 'sampling resumed');
+  });
+
+  it('plans PROMON on the local database', async () => {
+    const r = (await vscode.commands.executeCommand('datadigger.openPromon', { sessionId, db: 's2k', launch: false })) as { plan: PromonPlan };
+    assert.match(r.plan.dbPath.replace(/\\/g, '/'), /db\/s2k$/);
+    assert.ok(r.plan.args.some((a) => /promon(\.bat)?$/.test(a)) || /promon$/.test(r.plan.executable));
+  });
+
+  it('clears the warnings when the monitor is closed', async () => {
+    const s = (await getApi()).sessions.get(sessionId)!;
+    panel.dispose();
+    assert.deepStrictEqual(s.warningsOf('s2k'), []);
+  });
+});
