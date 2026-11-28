@@ -1,3 +1,8 @@
 {
-	"recommendations": ["RiversideSoftware.openedge-abl-lsp", "vitest.explorer"]
+	"recommendations": [
+		"RiversideSoftware.openedge-abl-lsp",
+		"diabolo-68.openedge-abl-properties",
+		"diabolo-68.oemanagergui",
+		"vitest.explorer"
+	]
 }

@@ -20,6 +20,14 @@ It runs on the *workspace* side, so it works the same locally, in **Dev Containe
 DataDigger Reloaded has **no connection manager of its own**. It uses the database connections, profiles, propath
 and runtimes already defined for the ABL extension.
 
+### Recommended extensions
+
+| Extension | Why |
+|---|---|
+| [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) (Riverside Software) | ABL language support; its runtimes (`abl.configuration.runtimes`) and `openedge-project.json` are the configuration DataDigger Reloaded uses |
+| [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties) | edits the workspace databases, the `dbConnections` and the propath of the projects, starts / stops / backs up databases, PROMON |
+| [OpenEdge ABL - PASOE Manager GUI](https://marketplace.visualstudio.com/items?itemName=diabolo-68.oemanagergui) | manages the agents and sessions of PAS for OpenEdge instances |
+
 ## How it works
 
 - On activation the extension finds every `openedge-project.json` and resolves the active profile, the same way the ABL extension does.
@@ -312,9 +320,11 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
   extension brings to VS Code.
 - [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) by Riverside
   Software: the ABL language support whose runtimes, `openedge-project.json` and profiles DataDigger Reloaded uses.
-- [OpenEdge ABL - Project Manager](https://github.com/diabolo-68/OpenEdge-ABL-properties): manages the workspace
+- [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties): manages the workspace
   databases and the `dbConnections` of the projects, starts and stops databases and opens PROMON. Together with
   DataDigger Reloaded it covers the whole database workflow in VS Code.
+- [OpenEdge ABL - PASOE Manager GUI](https://marketplace.visualstudio.com/items?itemName=diabolo-68.oemanagergui): manages the agents and sessions of PAS for
+  OpenEdge, the application-server side of the same projects.
 
 ## Known limitations
 

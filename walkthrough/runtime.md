@@ -11,3 +11,6 @@ DataDigger Reloaded starts a headless `_progres` session using the runtimes of t
 ```
 
 In a dev container, use the path of the OpenEdge installation **inside** the container (often `/usr/dlc`).
+
+Recommended with DataDigger Reloaded: the **OpenEdge ABL - Project Manager** (databases, propath, PROMON) and the
+**OpenEdge ABL - PASOE Manager GUI** (PAS for OpenEdge agents and sessions).
