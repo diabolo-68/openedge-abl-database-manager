@@ -217,6 +217,37 @@ npm run package          # build a .vsix into dist-vsix/
 | integration (vitest) | real ABL backend on a fresh `sports2020` copy: protocol, schema, queries, CRUD, dump/load, hooks, generated code compiled with the ABL compiler, ABLUnit tests | 123 |
 | e2e (VS Code) | the extension in a VS Code instance with a fixture workspace and the real webviews | 66 |
 
+### Debugging (F5)
+
+Node is pinned in `.node-version` (26) and the VS Code tasks run it through `fnm`.
+
+| Launch configuration | What it does |
+|---|---|
+| **Run Extension (dev workspace)** | starts the esbuild watcher, prepares `test/.work/dev/workspace` (fixture project + a `sports2020` copy, kept between sessions, with the `abl.configuration.runtimes` workspace setting) and opens it in an Extension Development Host |
+| **Run Extension (isolated, …)** | the same with every other extension disabled |
+| **Extension Tests (e2e)** | builds, recreates `test/.work/e2e` and runs the e2e suite under the debugger |
+| **Debug unit / integration tests (current file)** | runs the open test file with vitest under the debugger |
+
+Breakpoints work in `src/` and `webview/` (source maps in `dist/`). To debug the webviews, use
+*Developer: Open Webview Developer Tools* in the development host. The ABL backend log is opened with
+*DataDigger: Show Backend Log*.
+
+### Publishing
+
+`publish.js` (wrappers `publish.ps1` / `publish.sh`) packages the extension into `dist-vsix/` and publishes it to the VS
+Code Marketplace and OpenVSX. The tokens come from the `VSCE_PAT` and `OVSX_PAT` environment variables (on Linux also from
+`~/.profile`):
+
+```bash
+npm run publish:dry          # package only
+npm run publish:all          # Marketplace + OpenVSX
+node publish.js --check-tokens
+```
+
+In Claude Code, `/publish` runs the release procedure (`.claude/skills/publish/SKILL.md`): it proposes the version, writes
+the changelog, makes sure all test suites passed for the current sources, commits and tags, and then publishes after a
+confirmation.
+
 ### Continuous integration
 
 `.github/workflows/ci.yml` always runs the typecheck, the unit tests and the packaging (the `.vsix` is uploaded as an

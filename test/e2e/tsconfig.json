@@ -8,7 +8,8 @@
     "skipLibCheck": true,
     "types": ["node", "mocha", "vscode"],
     "outDir": "../../out",
-    "rootDir": "../.."
+    "rootDir": "../..",
+    "sourceMap": true
   },
   "include": [".", "../support"]
 }

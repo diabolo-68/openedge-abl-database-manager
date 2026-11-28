@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import type { TablePanel } from '../../../src/data/tablePanel';
 import type { SchemaNode } from '../../../src/schema/schemaTree';
 import { lastOf, openPanel } from './03-data.test';
-import { getApi, waitFor } from './helpers';
+import { EXTENSION_ID, getApi, waitFor } from './helpers';
 
 const ws = process.env.DD_E2E_WORKSPACE!;
 
@@ -92,7 +92,7 @@ describe('Phase 6 — productivity', () => {
   });
 
   it('declares its keyboard shortcuts', async () => {
-    const ext = vscode.extensions.getExtension('datadigger-reloaded.datadigger-reloaded')!;
+    const ext = vscode.extensions.getExtension(EXTENSION_ID)!;
     const keys = (ext.packageJSON.contributes.keybindings as { command: string }[]).map((k) => k.command);
     assert.ok(keys.includes('datadigger.openTableAtCursor'));
     assert.ok(keys.includes('datadigger.filterTables'));

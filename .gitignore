@@ -11,3 +11,4 @@ test/.work/
 *.lk
 coverage/
 node_modules
+.claude/skills/publish/.test-stamp

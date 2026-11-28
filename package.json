@@ -3,7 +3,7 @@
   "displayName": "DataDigger Reloaded",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
   "version": "0.9.0",
-  "publisher": "datadigger-reloaded",
+  "publisher": "diabolo-68",
   "license": "MIT",
   "engines": {
     "vscode": "^1.95.0"
@@ -753,6 +753,7 @@
     ]
   },
   "scripts": {
+    "vscode:prepublish": "node esbuild.mjs --production",
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc -p . --noEmit && tsc -p test/e2e --noEmit",
@@ -760,7 +761,13 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "node esbuild.mjs && tsc -p test/e2e && node out/test/e2e/runTest.js",
     "test": "npm run typecheck && npm run test:unit && npm run test:integration && npm run test:e2e",
-    "package": "node esbuild.mjs --production && node -e \"require('fs').mkdirSync('dist-vsix',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository -o dist-vsix/"
+    "package": "node -e \"require('fs').mkdirSync('dist-vsix',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository -o dist-vsix/",
+    "dev:prepare": "tsc -p test/e2e && node out/test/e2e/prepare.js dev",
+    "e2e:prepare": "tsc -p test/e2e && node out/test/e2e/prepare.js e2e",
+    "publish:all": "node publish.js",
+    "publish:dry": "node publish.js --dry-run",
+    "publish:marketplace": "node publish.js --skip-openvsx",
+    "publish:openvsx": "node publish.js --skip-marketplace"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -771,10 +778,14 @@
     "esbuild": "^0.25.0",
     "jsdom": "^26.0.0",
     "mocha": "^11.1.0",
+    "ovsx": "^1.4.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1"
+  },
+  "author": {
+    "name": "diabolo-68"
   }
 }

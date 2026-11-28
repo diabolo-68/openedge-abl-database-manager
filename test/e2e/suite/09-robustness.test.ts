@@ -5,7 +5,7 @@ import type { TablePanel } from '../../../src/data/tablePanel';
 import type { OpenQueryResult } from '../../../src/query/types';
 import type { SchemaNode } from '../../../src/schema/schemaTree';
 import { lastOf, openPanel } from './03-data.test';
-import { getApi, waitFor } from './helpers';
+import { EXTENSION_ID, getApi, waitFor } from './helpers';
 
 describe('Phase 9 — robustness & multi-environment', () => {
   it('shows the sequences of a database and edits one', async () => {
@@ -69,7 +69,7 @@ describe('Phase 9 — robustness & multi-environment', () => {
   });
 
   it('contributes a getting-started walkthrough', () => {
-    const ext = vscode.extensions.getExtension('datadigger-reloaded.datadigger-reloaded')!;
+    const ext = vscode.extensions.getExtension(EXTENSION_ID)!;
     const w = ext.packageJSON.contributes.walkthroughs[0];
     assert.strictEqual(w.steps.length, 4);
     for (const step of w.steps) assert.ok(fs.existsSync(vscode.Uri.joinPath(ext.extensionUri, step.media.markdown).fsPath), step.media.markdown);

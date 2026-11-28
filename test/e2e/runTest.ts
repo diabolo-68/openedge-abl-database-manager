@@ -1,35 +1,11 @@
-import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runTests } from '@vscode/test-electron';
-import { createTestDb, findDlc, repoRoot } from '../support/oe';
+import { repoRoot } from '../support/oe';
+import { prepare } from './prepare';
 
 async function main(): Promise<void> {
-  const work = path.join(repoRoot, 'test', '.work', 'e2e');
-  const dlc = findDlc();
-  if (!dlc) throw new Error('No OpenEdge installation found (set DLC) — e2e tests need one');
-
   // Fresh fixture workspace + database for every run
-  fs.rmSync(work, { recursive: true, force: true });
-  const ws = path.join(work, 'workspace');
-  fs.cpSync(path.join(repoRoot, 'test', 'fixtures', 'workspace'), ws, { recursive: true });
-  createTestDb(dlc, path.join(ws, 'db'), 's2k');
-
-  const userDir = path.join(work, 'user-data');
-  fs.mkdirSync(path.join(userDir, 'User'), { recursive: true });
-  fs.writeFileSync(
-    path.join(userDir, 'User', 'settings.json'),
-    JSON.stringify(
-      {
-        'abl.configuration.runtimes': [{ name: '12.8', path: dlc }],
-        'abl.configuration.defaultRuntime': '12.8',
-        'workbench.startupEditor': 'none',
-        'security.workspace.trust.enabled': false,
-        'extensions.autoUpdate': false,
-      },
-      null,
-      2,
-    ),
-  );
+  const { workspace: ws, userDir, dlc } = prepare('e2e');
 
   await runTests({
     version: process.env.VSCODE_TEST_VERSION ?? 'stable',

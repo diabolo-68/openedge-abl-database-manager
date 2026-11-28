@@ -1,0 +1,86 @@
+// Tasks for developing DataDigger Reloaded. Node comes from .node-version through fnm.
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "watch-datadigger",
+			"detail": "esbuild --watch: extension + webview bundles in dist/",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run watch",
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "esbuild",
+				"source": "esbuild",
+				"fileLocation": ["relative", "${workspaceFolder}"],
+				"pattern": [
+					{ "regexp": "^\\s*✘ \\[ERROR\\] (.*)$", "message": 1 },
+					{ "regexp": "^\\s*$" },
+					{ "regexp": "^\\s+(.+):(\\d+):(\\d+):\\s*$", "file": 1, "line": 2, "column": 3 }
+				],
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "\\[watch\\] build started",
+					"endsPattern": "\\[watch\\] build finished"
+				}
+			},
+			"presentation": { "reveal": "never", "group": "watchers" },
+			"group": { "kind": "build", "isDefault": true }
+		},
+		{
+			"label": "npm: build",
+			"detail": "one-off esbuild build into dist/",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run build",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "prepare-dev-workspace",
+			"detail": "test/.work/dev: fixture project + sports2020 copy (kept between sessions)",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run dev:prepare",
+			"problemMatcher": "$tsc",
+			"presentation": { "reveal": "silent" }
+		},
+		{
+			"label": "prepare-e2e-workspace",
+			"detail": "test/.work/e2e: fresh fixture project + database, compiles the e2e tests",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run e2e:prepare",
+			"problemMatcher": "$tsc",
+			"presentation": { "reveal": "silent" }
+		},
+		{
+			"label": "debug: run extension",
+			"dependsOn": ["watch-datadigger", "prepare-dev-workspace"],
+			"problemMatcher": []
+		},
+		{
+			"label": "debug: e2e tests",
+			"dependsOrder": "sequence",
+			"dependsOn": ["npm: build", "prepare-e2e-workspace"],
+			"problemMatcher": []
+		},
+		{
+			"label": "test: unit",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run test:unit",
+			"problemMatcher": [],
+			"group": { "kind": "test", "isDefault": true }
+		},
+		{
+			"label": "test: integration (OpenEdge)",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run test:integration",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "test: e2e (VS Code + OpenEdge)",
+			"type": "shell",
+			"command": "fnm exec --using=.node-version npm.cmd run test:e2e",
+			"problemMatcher": [],
+			"group": "test"
+		}
+	]
+}

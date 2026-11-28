@@ -1,7 +1,12 @@
 import * as vscode from 'vscode';
 import type { DataDiggerApi } from '../../../src/extension';
 
-export const EXTENSION_ID = 'datadigger-reloaded.datadigger-reloaded';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../package.json'), 'utf8')) as { publisher: string; name: string };
+/** publisher.name, from package.json */
+export const EXTENSION_ID = `${pkg.publisher}.${pkg.name}`;
 
 export async function getApi(): Promise<DataDiggerApi> {
   const ext = vscode.extensions.getExtension<DataDiggerApi>(EXTENSION_ID);

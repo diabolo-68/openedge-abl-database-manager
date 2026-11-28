@@ -1,0 +1,77 @@
+// Debug configurations for DataDigger Reloaded (F5)
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Run Extension (dev workspace)",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": [
+				"--extensionDevelopmentPath=${workspaceFolder}",
+				"${workspaceFolder}/test/.work/dev/workspace"
+			],
+			"outFiles": ["${workspaceFolder}/dist/**/*.js"],
+			"preLaunchTask": "debug: run extension"
+		},
+		{
+			"name": "Run Extension (isolated, no other extensions)",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": [
+				"--extensionDevelopmentPath=${workspaceFolder}",
+				"--disable-extensions",
+				"${workspaceFolder}/test/.work/dev/workspace"
+			],
+			"outFiles": ["${workspaceFolder}/dist/**/*.js"],
+			"preLaunchTask": "debug: run extension"
+		},
+		{
+			"name": "Extension Tests (e2e)",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": [
+				"${workspaceFolder}/test/.work/e2e/workspace",
+				"--extensionDevelopmentPath=${workspaceFolder}",
+				"--extensionTestsPath=${workspaceFolder}/out/test/e2e/suite/index",
+				"--user-data-dir=${workspaceFolder}/test/.work/e2e/user-data",
+				"--disable-extensions",
+				"--disable-workspace-trust"
+			],
+			"envFile": "${workspaceFolder}/test/.work/e2e/e2e.env",
+			"outFiles": ["${workspaceFolder}/dist/**/*.js", "${workspaceFolder}/out/**/*.js"],
+			"preLaunchTask": "debug: e2e tests"
+		},
+		{
+			"name": "Debug unit tests (current file)",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+			"args": ["run", "--project", "unit", "--no-file-parallelism", "--testTimeout=0", "${relativeFile}"],
+			"autoAttachChildProcesses": true,
+			"smartStep": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"console": "integratedTerminal"
+		},
+		{
+			"name": "Debug integration tests (current file, OpenEdge)",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+			"args": ["run", "--project", "integration", "--no-file-parallelism", "--testTimeout=0", "${relativeFile}"],
+			"autoAttachChildProcesses": true,
+			"smartStep": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"console": "integratedTerminal"
+		},
+		{
+			"name": "Debug all unit tests",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+			"args": ["run", "--project", "unit", "--no-file-parallelism", "--testTimeout=0"],
+			"autoAttachChildProcesses": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"console": "integratedTerminal"
+		}
+	]
+}
