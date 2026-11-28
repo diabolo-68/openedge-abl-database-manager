@@ -74,6 +74,7 @@ export class TableView {
     const query = h('textarea', {
       id: 'query',
       rows: 1,
+      wrap: 'off',
       spellcheck: 'false',
       placeholder: 'WHERE clause, e.g.  country = "USA" and creditlimit > 1000   (Ctrl+Enter to run, ↑/↓ history)',
       'aria-label': 'Query (WHERE clause)',
@@ -289,6 +290,8 @@ export class TableView {
     const expanded = force ?? !this.root.classList.contains('expanded');
     this.root.classList.toggle('expanded', expanded);
     this.el.query.rows = expanded ? 6 : 1;
+    // one line: scroll horizontally instead of wrapping into half-visible lines
+    this.el.query.wrap = expanded ? 'soft' : 'off';
   }
 
   insertText(text: string): void {

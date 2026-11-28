@@ -33,6 +33,8 @@ and runtimes already defined for the ABL extension.
 Open the **DataDigger** view in the activity bar. Each database from `dbConnections` shows its tables, and each table its
 fields and indexes. Use the filter button to filter tables:
 
+![Database tree](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/tree.png)
+
 | Filter | Shows |
 |---|---|
 | `cust` | tables whose name contains *cust* |
@@ -49,6 +51,8 @@ Set `datadigger.tree.groupBy` to `project` for one node per project instead.
 
 ### Data panel
 Click a table (or run **DataDigger: Open Table…**) to open its records. The query runs immediately.
+
+![Data panel: query, column filter, sort and selection with aggregates](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/data-panel.png)
 
 - **Query editor**: type an ABL `WHERE` clause, optionally followed by `USE-INDEX x` and/or `BY field [DESCENDING]`.
   Enter runs it; Ctrl+↓ / Ctrl+↑ expands or collapses the editor; ↑/↓ browse the history.
@@ -69,6 +73,8 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 - **Count** counts all records matching the query. Shift+Del clears the query and filters.
 
 ### Editing
+
+![Record editor](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/record-editor.png)
 | Key | Action |
 |---|---|
 | Enter / double click | edit the selected record(s) — view when read-only |
@@ -174,6 +180,10 @@ complete example.
 - *Sequences* under each database lists the current values. Use the pencil to set one.
 - Multi-tenant databases: right-click the database → *Set Effective Tenant…*.
 - BLOB / CLOB fields are loaded only when needed: *Open* in the record editor opens the content in VS Code.
+
+### Screenshots
+The screenshots are generated from the real extension: `npm run screenshots` starts the VS Code test build on the
+fixture workspace and writes them to `../vscode-extension-pictures/datadigger-reloaded` (`SCREENSHOT_DIR` overrides it).
 
 ### Settings
 

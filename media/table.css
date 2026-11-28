@@ -3,8 +3,8 @@
 html, body { height: 100%; margin: 0; padding: 0; }
 body { background: var(--vscode-editor-background); color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
 #app { display: flex; flex-direction: column; height: 100vh; }
-#toolbar { display: flex; gap: 4px; padding: 6px; align-items: flex-start; border-bottom: 1px solid var(--dd-border); }
-#query { flex: 1; resize: vertical; min-height: 26px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 4px 6px; }
+#toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; align-items: flex-start; border-bottom: 1px solid var(--dd-border); }
+#query { flex: 1 1 320px; min-width: 240px; resize: vertical; min-height: 26px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 4px 6px; }
 #query:focus, input:focus, button:focus-visible, #grid:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; padding: 4px 10px; cursor: pointer; border-radius: 2px; }
 button:hover { background: var(--vscode-button-secondaryHoverBackground); }
@@ -50,7 +50,7 @@ input.inline { width: 100%; font: inherit; border: 1px solid var(--vscode-focusB
 #app[data-view=editor] #toolbar { position: sticky; top: 0; background: var(--vscode-editor-background); z-index: 2; align-items: center; flex-wrap: wrap; }
 #app[data-view=editor] #toolbar input[type=search] { flex: 1; min-width: 120px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; }
 #form { padding: 6px 10px 20px; display: grid; gap: 2px; }
-.field-row { display: grid; grid-template-columns: minmax(120px, 200px) 1fr minmax(100px, 200px); gap: 8px; align-items: start; padding: 2px 0; }
+.field-row { display: grid; grid-template-columns: minmax(90px, 170px) minmax(160px, 1fr) 150px; gap: 8px; align-items: start; padding: 2px 0; }
 .field-row label { padding-top: 4px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .field-row .hint { color: var(--vscode-descriptionForeground); font-size: 11px; padding-top: 5px; font-family: var(--vscode-editor-font-family); }
 .field-row input, .field-row select, .field-row textarea { width: 100%; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); padding: 3px 6px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
@@ -63,3 +63,5 @@ input.inline { width: 100%; font: inherit; border: 1px solid var(--vscode-focusB
 #app.accent #toolbar { border-top: 3px solid var(--dd-accent); }
 .field-row .lob { display: flex; gap: 4px; }
 .field-row .lob input { flex: 1; }
+#app:not(.expanded) #query { white-space: pre; overflow: hidden; resize: none; height: 26px; }
+.field-row .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
 - Favourites list a table of a shared database once.
 
 ### Fixed
+- **Long queries in the query editor**: on one line the query no longer wraps into half-visible lines. It scrolls horizontally and wraps only when the editor is expanded (Ctrl+↓).
+- **Crowded data panel toolbar**: the buttons wrap onto a second line, so the query editor keeps a usable width.
+- **Record editor in a narrow panel**: the value column keeps its width and all inputs are aligned.
 - **Deleted projects stay in the tree**: deleting a whole project folder now removes the project from the DataDigger view.
 
 ### CI

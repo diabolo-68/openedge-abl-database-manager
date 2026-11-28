@@ -24,13 +24,13 @@ function ablSettings(dlc: string): Record<string, unknown> {
   };
 }
 
-export function prepare(mode: 'dev' | 'e2e'): PreparedWorkspace {
+export function prepare(mode: 'dev' | 'e2e' | 'screens'): PreparedWorkspace {
   const dlc = findDlc();
   if (!dlc) throw new Error('No OpenEdge installation found (set DLC) — the backend needs one');
   const work = path.join(repoRoot, 'test', '.work', mode);
   const ws = path.join(work, 'workspace');
   const userDir = path.join(work, 'user-data');
-  const fresh = mode === 'e2e' || !fs.existsSync(path.join(ws, 'db', 's2k.db'));
+  const fresh = mode !== 'dev' || !fs.existsSync(path.join(ws, 'db', 's2k.db'));
 
   if (fresh) {
     fs.rmSync(work, { recursive: true, force: true });
@@ -43,13 +43,14 @@ export function prepare(mode: 'dev' | 'e2e'): PreparedWorkspace {
   // a database left locked by a killed debug session would refuse the next single-user connect
   fs.rmSync(path.join(ws, 'db', 's2k.lk'), { force: true });
 
-  if (mode === 'dev') {
+  if (mode === 'dev' || mode === 'screens') {
     // workspace settings, so the debug instance works with your normal user profile
     fs.mkdirSync(path.join(ws, '.vscode'), { recursive: true });
     const file = path.join(ws, '.vscode', 'settings.json');
     const current = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
     fs.writeFileSync(file, JSON.stringify({ ...current, ...ablSettings(dlc) }, null, 2));
-  } else {
+  } 
+  if (mode === 'e2e') {
     fs.mkdirSync(path.join(userDir, 'User'), { recursive: true });
     fs.writeFileSync(
       path.join(userDir, 'User', 'settings.json'),

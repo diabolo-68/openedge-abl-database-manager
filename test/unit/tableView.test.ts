@@ -102,6 +102,18 @@ describe('table webview', () => {
     expect(document.querySelector('th[data-key="CustNum"]')!.getAttribute('aria-sort')).toBe('ascending');
   });
 
+  it('keeps a long query on one line until the editor is expanded', () => {
+    view.receive(initMsg());
+    const q = document.getElementById('query') as HTMLTextAreaElement;
+    expect(q.getAttribute('wrap')).toBe('off');
+    expect(q.rows).toBe(1);
+    view.toggleExpand(true);
+    expect(q.wrap).toBe('soft');
+    expect(q.rows).toBe(6);
+    view.toggleExpand(false);
+    expect(q.wrap).toBe('off');
+  });
+
   it('navigates the query history with the arrow keys', () => {
     view.receive(initMsg());
     const q = document.getElementById('query') as HTMLTextAreaElement;

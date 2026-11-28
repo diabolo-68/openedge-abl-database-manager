@@ -780,18 +780,24 @@
     "publish:all": "node publish.js",
     "publish:dry": "node publish.js --dry-run",
     "publish:marketplace": "node publish.js --skip-openvsx",
-    "publish:openvsx": "node publish.js --skip-marketplace"
+    "publish:openvsx": "node publish.js --skip-marketplace",
+    "screenshots": "node esbuild.mjs && playwright test --config=playwright.screenshots.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.17.0",
+    "@types/pngjs": "^6.0.5",
     "@types/vscode": "1.95.0",
     "@vscode/test-electron": "^2.5.2",
     "@vscode/vsce": "^3.3.0",
     "esbuild": "^0.25.0",
+    "gifenc": "^1.0.3",
     "jsdom": "^26.0.0",
     "mocha": "^11.1.0",
     "ovsx": "^1.4.0",
+    "playwright": "^1.61.1",
+    "pngjs": "^7.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   },
