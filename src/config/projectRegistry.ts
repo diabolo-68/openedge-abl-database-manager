@@ -9,6 +9,8 @@ export interface ProjectEntry {
   id: string;
   project?: OpenEdgeProject;
   error?: string;
+  /** workspace databases / quick connections: not an openedge-project.json */
+  synthetic?: boolean;
 }
 
 /**
@@ -32,12 +34,24 @@ export class ProjectRegistry implements vscode.Disposable {
     this.disposables.push(vscode.workspace.onDidChangeWorkspaceFolders(() => void this.refresh()));
   }
 
-  list(): ProjectEntry[] {
-    return [...this.entries.values()].sort((a, b) => a.id.localeCompare(b.id));
+  private extras: ProjectEntry[] = [];
+
+  /** Projects of the workspace, plus (by default) the synthetic ones (workspace databases, quick connections) */
+  list(includeExtras = true): ProjectEntry[] {
+    const real = [...this.entries.values()].sort((a, b) => a.id.localeCompare(b.id));
+    return includeExtras ? [...real, ...this.extras] : real;
   }
 
   get(id: string): ProjectEntry | undefined {
-    return this.entries.get(id);
+    return this.entries.get(id) ?? this.extras.find((e) => e.id === id);
+  }
+
+  /** Replaces the synthetic entries (fires a change only when they differ) */
+  setExtras(list: ProjectEntry[]): void {
+    const sig = (l: ProjectEntry[]) => JSON.stringify(l.map((e) => [e.id, e.project?.name, e.project && [...e.project.profiles.values()].map((p) => [p.oeversion, p.dbConnections])]));
+    if (sig(list) === sig(this.extras)) return;
+    this.extras = list;
+    this.emitter.fire(undefined);
   }
 
   async refresh(): Promise<void> {

@@ -116,3 +116,50 @@ test('database monitor', async () => {
   await shot(s, 'monitor-areas', box);
   await command(s, 'View: Open Primary Side Bar');
 });
+
+test('connections outside the projects', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { createTestDb, findDlc } = await import('../support/oe');
+  const dlc = findDlc()!;
+  const dir = path.join(s.workspace, 'otherdbs');
+  createTestDb(dlc, dir, 'extra');
+  createTestDb(dlc, dir, 'legacy');
+  const port = 22000 + Math.floor(Math.random() * 8000);
+  const bin = (n: string) => path.join(dlc, 'bin', process.platform === 'win32' ? `${n}.bat` : n);
+  execFileSync(bin('proserve'), ['extra', '-S', String(port), '-n', '10'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
+  try {
+    await command(s, 'View: Close All Editors');
+    // workspace databases of the OpenEdge ABL - Project Manager + a quick connection
+    fs.writeFileSync(
+      path.join(s.workspace, '.vscode', 'openedge-workspace-databases.json'),
+      JSON.stringify({ databases: [{ name: 'extra', path: 'otherdbs/extra', server: 'localhost', port: String(port), dlc: '12.8' }] }),
+    );
+    const settingsFile = path.join(s.workspace, '.vscode', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    settings['datadigger.connections'] = [{ name: 'legacy', connect: `-db ${path.join(dir, 'legacy')} -1` }];
+    fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+    await command(s, 'DataDigger: Show DataDigger');
+    await treeItem(s, 'legacy').waitFor({ timeout: 30000 });
+    await command(s, 'View: Collapse All');
+    await command(s, 'DataDigger: Check Connections');
+    await s.page.waitForTimeout(3000);
+    await shot(s, 'connections-tree', await unionBox(s, [s.page.locator('.part.sidebar .composite.title'), treeItem(s, 'extra'), treeItem(s, 'legacy'), treeItem(s, 's2k')], 6));
+    // user id / password prompt (stored in VS Code SecretStorage)
+    await treeItem(s, 'legacy').click({ button: 'right' });
+    const item = s.page.getByRole('menuitem', { name: 'Set User ID and Password…' });
+    await item.hover();
+    await s.page.keyboard.press('Enter');
+    const input = s.page.locator('.quick-input-widget:visible input');
+    await input.waitFor();
+    await input.fill('dd');
+    await s.page.keyboard.press('Enter');
+    await s.page.waitForTimeout(500);
+    await input.fill('s3cret');
+    await shot(s, 'credentials-prompt', await unionBox(s, [s.page.locator('.quick-input-widget')], 12));
+    await s.page.keyboard.press('Escape');
+  } finally {
+    execFileSync(bin('proshut'), ['extra', '-by'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
+  }
+});

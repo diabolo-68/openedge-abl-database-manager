@@ -6,6 +6,9 @@ import { DbConnection, OpenEdgeProject, ResolvedProfile, activeProfile } from '.
 import { ProjectEntry, ProjectRegistry } from '../config/projectRegistry';
 import type { Logger } from '../util/logger';
 import { SchemaCache } from '../schema/schemaCache';
+import { databaseKey } from '../schema/dbGroups';
+import { withCredentials } from '../config/workspaceDatabases';
+import type { CredentialStore } from './credentials';
 import { AblBackend, DatabaseStatus, RequestOptions } from './backendClient';
 
 export type SessionState = 'idle' | 'starting' | 'ready' | 'failed' | 'noRuntime' | 'configError';
@@ -56,6 +59,7 @@ export class ProjectSession implements vscode.Disposable {
     private readonly ablDir: string,
     private readonly workRoot: string,
     private readonly logger: Logger,
+    private readonly credentials?: CredentialStore,
   ) {
     this.signature = this.computeSignature();
     if (entry.error) this.setState('configError', entry.error);
@@ -161,6 +165,24 @@ export class ProjectSession implements vscode.Disposable {
     this.emitter.fire(this);
   }
 
+  /** Key of the stored credentials of a database: the physical database, else project + name */
+  credentialKey(db: string): string {
+    const d = this.database(db);
+    return (d && this.project && databaseKey(d.connect, this.project.rootDir)) ?? `${this.id}|${db}`.toLowerCase();
+  }
+
+  hasCredentials(db: string): boolean {
+    return !!this.credentials?.has(this.credentialKey(db));
+  }
+
+  /** Connect string sent to OpenEdge: with -U / -P when credentials are stored (never written to a file of the project) */
+  async effectiveConnect(db: string): Promise<string> {
+    const d = this.database(db);
+    if (!d) throw new Error(`unknown database ${db}`);
+    const c = await this.credentials?.get(this.credentialKey(db));
+    return c ? withCredentials(d.connect, c.user, c.password) : d.connect;
+  }
+
   /** Read-only: global setting, -RO connection, or read-only database restriction */
   isReadOnly(db: string): boolean {
     if (vscode.workspace.getConfiguration('datadigger').get<boolean>('readOnly')) return true;
@@ -216,7 +238,7 @@ export class ProjectSession implements vscode.Disposable {
         ablDir: this.ablDir,
         workDir: path.join(this.workRoot, createHash('sha1').update(this.id).digest('hex').slice(0, 12)),
         propath: await propathFor(project, profile, dlc),
-        databases: profile.dbConnections.map((d) => ({ name: d.name, connect: d.connect, aliases: d.aliases })),
+        databases: await Promise.all(profile.dbConnections.map(async (d) => ({ name: d.name, connect: await this.effectiveConnect(d.name), aliases: d.aliases }))),
         procedures: profile.procedures,
         charset: project.charset,
         projectExtraParameters: profile.extraParameters,
@@ -261,7 +283,7 @@ export class ProjectSession implements vscode.Disposable {
       ablDir: this.ablDir,
       workDir: path.join(this.workRoot, createHash('sha1').update(`${this.id}|${purpose}|${db}`).digest('hex').slice(0, 12)),
       propath: [],
-      databases: [{ name: conn.name, connect: conn.connect, aliases: [] }],
+      databases: [{ name: conn.name, connect: await this.effectiveConnect(conn.name), aliases: [] }],
       charset: project.charset,
       projectExtraParameters: profile.extraParameters,
       userExtraParameters: cfg.get<string>('backend.extraParameters'),
@@ -285,7 +307,7 @@ export class ProjectSession implements vscode.Disposable {
   async connectDb(name: string): Promise<DatabaseStatus> {
     const db = this.database(name);
     if (!db) throw new Error(`unknown database ${name}`);
-    const st = await this.request<DatabaseStatus>('session.connect', { name: db.name, connect: db.connect, aliases: db.aliases });
+    const st = await this.request<DatabaseStatus>('session.connect', { name: db.name, connect: await this.effectiveConnect(db.name), aliases: db.aliases });
     this.statuses.set(db.name, st);
     this.schema.clear(db.name);
     this.emitter.fire(this);
@@ -333,6 +355,7 @@ export class SessionManager implements vscode.Disposable {
     private readonly ablDir: string,
     private readonly workRoot: string,
     private readonly logger: Logger,
+    private readonly credentials?: CredentialStore,
   ) {
     this.sub = registry.onDidChange((e) => void this.sync(e));
   }
@@ -362,7 +385,7 @@ export class SessionManager implements vscode.Disposable {
       const existing = this.sessions.get(entry.id);
       if (existing) await existing.update(entry);
       else {
-        const s = new ProjectSession(entry, this.ablDir, this.workRoot, this.logger);
+        const s = new ProjectSession(entry, this.ablDir, this.workRoot, this.logger, this.credentials);
         s.onDidChange((x) => this.emitter.fire(x));
         this.sessions.set(entry.id, s);
       }

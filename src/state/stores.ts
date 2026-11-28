@@ -18,6 +18,26 @@ export class MemoryStore implements KeyValueStore {
   }
 }
 
+/**
+ * Write-through cache in front of a vscode.Memento: reads never depend on the Memento's asynchronous storage round
+ * trip (VS Code can briefly return an older value right after an update, seen in the e2e tests).
+ */
+export class CachedStore implements KeyValueStore {
+  private readonly cache = new Map<string, unknown>();
+  constructor(private readonly inner: KeyValueStore) {}
+  get<T>(key: string, defaultValue?: T): T {
+    if (this.cache.has(key)) {
+      const v = this.cache.get(key);
+      return (v === undefined ? defaultValue : v) as T;
+    }
+    return this.inner.get<T>(key, defaultValue as T);
+  }
+  async update(key: string, value: unknown): Promise<void> {
+    this.cache.set(key, value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+    await this.inner.update(key, value);
+  }
+}
+
 /** Database independent table key (like DataDigger favourites) or db qualified */
 export function tableKey(db: string, table: string, dbIndependent = false): string {
   return (dbIndependent ? table : `${db}.${table}`).toLowerCase();

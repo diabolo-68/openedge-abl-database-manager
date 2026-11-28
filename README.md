@@ -57,6 +57,30 @@ when they point to the same file (local, `-db` resolved from each project root) 
 (`-H`/`-S`). The database is browsed through one of its projects, preferably one whose backend is already connected.
 Set `datadigger.tree.groupBy` to `project` for one node per project instead.
 
+### Databases outside the projects
+DataDigger Reloaded keeps no connection list of its own:
+
+- **Workspace databases** of the [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties)
+  (`openedge-abl-properties.workspaceDatabasesFile`, default `.vscode/openedge-workspace-databases.json`) that no project
+  uses appear in the tree, followed by *Workspace databases*. They use the runtime of their `dlc` entry and are browsed
+  like any project database.
+- **Quick connections**: *DataDigger: Quick Connect…* asks for ABL connection parameters (e.g. `-db C:/db/sports -1` or
+  `-db sports -H dbserver -S 20000`) and a logical name, and stores them in the `datadigger.connections` setting.
+  *Remove Quick Connection* (context menu) deletes one.
+
+![Workspace database and quick connection](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/connections-tree.png)
+
+**User ID and password**: when a connection fails because it needs credentials (errors 710, 1640, …), the database
+shows *User ID and password needed*. *Set User ID and Password…* (context menu) asks for them, stores the password in
+VS Code's SecretStorage (never in a setting, a file or a log) and connects again. *Forget User ID and Password* removes
+them. Tooltips show the connect string with the password masked.
+
+![Password prompt](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/credentials-prompt.png)
+
+**Connection check**: with `datadigger.checkConnectionsOnStartup`, the databases are connected when VS Code starts, so a
+failing connection is marked in the tree before you expand it. *Refresh* and *DataDigger: Check Connections* retry the
+databases that are not connected.
+
 ### Data panel
 Click a table (or run **DataDigger: Open Table…**) to open its records. The query runs immediately.
 
@@ -273,6 +297,8 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
 | `datadigger.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
 | `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
+| `datadigger.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |
+| `datadigger.checkConnectionsOnStartup` | `false` | Connect the databases when VS Code starts |
 
 ## Development
 

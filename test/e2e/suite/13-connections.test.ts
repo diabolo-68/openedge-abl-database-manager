@@ -1,0 +1,114 @@
+import * as assert from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import type { DatabaseStatus } from '../../../src/backend/backendClient';
+import type { SchemaNode } from '../../../src/schema/schemaTree';
+import { createTestDb, progresExe } from '../../support/oe';
+import { getApi, waitFor } from './helpers';
+
+const ws = process.env.DD_E2E_WORKSPACE!;
+const dlc = process.env.DD_E2E_DLC!;
+const dbDir = path.join(ws, 'otherdbs');
+const pmFile = path.join(ws, '.vscode', 'openedge-workspace-databases.json');
+const port = 21000 + Math.floor(Math.random() * 8000);
+const bin = (name: string) => path.join(dlc, 'bin', process.platform === 'win32' ? `${name}.bat` : name);
+const run = (name: string, args: string[]) =>
+  execFileSync(bin(name), args, { cwd: dbDir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32', timeout: 90_000 });
+
+type DbNode = Extract<SchemaNode, { kind: 'db' }>;
+
+async function dbNodes(): Promise<DbNode[]> {
+  const api = await getApi();
+  return (await api.tree.getChildren()).filter((n): n is DbNode => n.kind === 'db');
+}
+
+async function node(label: string): Promise<DbNode> {
+  const api = await getApi();
+  return waitFor(async () => (await dbNodes()).find((n) => api.tree.getTreeItem(n).label === label), `tree node ${label}`);
+}
+
+describe('Databases outside the projects', () => {
+  before(() => {
+    fs.mkdirSync(dbDir, { recursive: true });
+    createTestDb(dlc, dbDir, 'extra');
+    createTestDb(dlc, dbDir, 'quick');
+    createTestDb(dlc, dbDir, 'sec');
+    const p = path.join(dbDir, 'adduser.p');
+    fs.writeFileSync(p, 'create sec._User.\nassign sec._User._Userid = "dd" sec._User._Password = encode("s3cret").\nquit.\n');
+    execFileSync(progresExe(dlc), ['-b', '-db', path.join(dbDir, 'sec'), '-1', '-p', p], { env: { ...process.env, DLC: dlc } });
+    run('proserve', ['extra', '-S', String(port), '-n', '10']);
+  });
+
+  after(async () => {
+    fs.rmSync(pmFile, { force: true });
+    for (const name of ['quick', 'sec']) await vscode.commands.executeCommand('datadigger.removeQuickConnection', { name });
+    const api = await getApi();
+    for (const s of api.sessions.list()) if (s.entry.synthetic) await s.stop();
+    try {
+      run('proshut', ['extra', '-by']);
+    } catch {
+      /* already stopped */
+    }
+  });
+
+  it("shows the Project Manager's workspace databases that no project uses", async () => {
+    fs.mkdirSync(path.dirname(pmFile), { recursive: true });
+    fs.writeFileSync(
+      pmFile,
+      JSON.stringify({
+        databases: [
+          { name: 'extra', path: 'otherdbs/extra', server: 'localhost', port: String(port), dlc: '12.8' },
+          { name: 's2k', path: 'db/s2k', dlc: '12.8' }, // used by the e2e-fixture project: not listed twice
+        ],
+      }),
+    );
+    const api = await getApi();
+    const extra = await node('extra');
+    assert.match(String(api.tree.getTreeItem(extra).description), /Workspace databases/);
+    const s2k = await node('s2k');
+    assert.doesNotMatch(String(api.tree.getTreeItem(s2k).description), /Workspace databases/);
+    // browse it like any project database
+    const tables = await api.tree.getChildren(extra);
+    assert.ok(tables.some((t) => t.kind === 'table' && t.table.name === 'Customer'));
+  });
+
+  it('adds and removes a quick connection', async () => {
+    const q = await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'quick', connect: `-db ${path.join(dbDir, 'quick')} -1`, target: 'workspace' });
+    assert.ok(q);
+    const api = await getApi();
+    const n = await node('quick');
+    assert.match(String(api.tree.getTreeItem(n).description), /Quick connections/);
+    assert.match(String(api.tree.getTreeItem(n).contextValue), /\.quick/);
+    assert.ok((await api.tree.getChildren(n)).some((t) => t.kind === 'table'));
+    await vscode.commands.executeCommand('datadigger.removeQuickConnection', { name: 'quick' });
+    await waitFor(async () => !(await dbNodes()).some((x) => api.tree.getTreeItem(x).label === 'quick'), 'quick connection removed');
+  });
+
+  it('asks for credentials, stores them securely and reconnects', async () => {
+    await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'sec', connect: `-db ${path.join(dbDir, 'sec')} -1`, target: 'workspace' });
+    const api = await getApi();
+    let n = await node('sec');
+    const sessionId = n.session.id;
+    const wrong = (await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 'wrong' })) as DatabaseStatus;
+    assert.strictEqual(wrong.connected, false);
+    n = await node('sec');
+    const msg = (await api.tree.getChildren(n))[0];
+    assert.ok(msg.kind === 'message' && /User ID and password needed/.test(msg.text));
+    const right = (await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 's3cret' })) as DatabaseStatus;
+    assert.strictEqual(right.connected, true);
+    n = await node('sec');
+    assert.match(String(api.tree.getTreeItem(n).contextValue), /\.cred/);
+    // the password is in no setting and no tooltip
+    assert.doesNotMatch(JSON.stringify(vscode.workspace.getConfiguration('datadigger').get('connections')), /s3cret/);
+    await vscode.commands.executeCommand('datadigger.forgetCredentials', { sessionId, db: 'sec' });
+    n = await node('sec');
+    assert.doesNotMatch(String(api.tree.getTreeItem(n).contextValue), /\.cred/);
+  });
+
+  it('checks the connections again', async () => {
+    const results = (await vscode.commands.executeCommand('datadigger.checkConnections')) as { db: string; connected: boolean }[];
+    assert.ok(Array.isArray(results));
+  });
+});

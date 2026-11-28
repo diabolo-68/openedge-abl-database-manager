@@ -103,7 +103,12 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
         tool: TOOLS[tool].procedure,
         dictdb: db,
         propath: await propathFor(project, profile, dlc),
-        databases: toolConnections(profile.dbConnections, readOnly).map((d) => ({ name: d.name, connect: d.connect, aliases: d.aliases })),
+        databases: await Promise.all(
+          toolConnections(
+            await Promise.all(profile.dbConnections.map(async (d) => ({ ...d, connect: await session.effectiveConnect(d.name) }))),
+            readOnly,
+          ).map((d) => ({ name: d.name, connect: d.connect, aliases: d.aliases })),
+        ),
         procedures: profile.procedures,
       }),
     );

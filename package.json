@@ -323,6 +323,35 @@
         "command": "datadigger.projectManagerActions",
         "title": "Database Actions (OpenEdge ABL - Project Manager)…",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.quickConnect",
+        "title": "Quick Connect…",
+        "category": "DataDigger",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "datadigger.removeQuickConnection",
+        "title": "Remove Quick Connection",
+        "category": "DataDigger",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "datadigger.setCredentials",
+        "title": "Set User ID and Password…",
+        "category": "DataDigger",
+        "icon": "$(key)"
+      },
+      {
+        "command": "datadigger.forgetCredentials",
+        "title": "Forget User ID and Password",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.checkConnections",
+        "title": "Check Connections",
+        "category": "DataDigger",
+        "icon": "$(debug-restart)"
       }
     ],
     "configuration": {
@@ -539,6 +568,37 @@
             }
           },
           "markdownDescription": "Database monitor thresholds: drawn as lines on the charts and shown as a warning on the database in the tree."
+        },
+        "datadigger.connections": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "connect"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Logical database name"
+              },
+              "connect": {
+                "type": "string",
+                "description": "ABL connection string, e.g. -db C:/db/sports -1 (no password: use Set User ID and Password…)"
+              },
+              "oeversion": {
+                "type": "string",
+                "description": "Runtime name of abl.configuration.runtimes (default runtime when empty)"
+              }
+            }
+          },
+          "markdownDescription": "Quick connections: databases outside the projects, for workspaces without the OpenEdge ABL - Project Manager (whose workspace databases are used otherwise). Passwords are never stored here."
+        },
+        "datadigger.checkConnectionsOnStartup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start the backends and connect every database when VS Code opens, so failed connections show in the tree before you expand them."
         }
       }
     },
@@ -564,7 +624,7 @@
     "viewsWelcome": [
       {
         "view": "datadigger.schema",
-        "contents": "No openedge-project.json found in this workspace.\nDataDigger uses the database connections of the OpenEdge ABL extension.\n[Learn more](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp)"
+        "contents": "No openedge-project.json found in this workspace.\nDataDigger uses the database connections of the OpenEdge ABL extension and the workspace databases of the OpenEdge ABL - Project Manager.\n[Quick Connect…](command:datadigger.quickConnect)\n[Learn more](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp)"
       }
     ],
     "menus": {
@@ -613,12 +673,17 @@
           "command": "datadigger.openTemplateFolder",
           "when": "view == datadigger.schema",
           "group": "3_tools"
+        },
+        {
+          "command": "datadigger.quickConnect",
+          "when": "view == datadigger.schema && !datadigger.projectManager",
+          "group": "2_backend@0"
         }
       ],
       "view/item/context": [
         {
           "command": "datadigger.connectDb",
-          "when": "view == datadigger.schema && viewItem == db.disconnected",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.disconnected/",
           "group": "inline"
         },
         {
@@ -735,6 +800,21 @@
           "command": "datadigger.projectManagerActions",
           "when": "view == datadigger.schema && viewItem =~ /^db/ && datadigger.projectManager",
           "group": "6_monitor@3"
+        },
+        {
+          "command": "datadigger.setCredentials",
+          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "group": "1_db@3"
+        },
+        {
+          "command": "datadigger.forgetCredentials",
+          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.cred/",
+          "group": "1_db@4"
+        },
+        {
+          "command": "datadigger.removeQuickConnection",
+          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.quick/",
+          "group": "1_db@5"
         }
       ],
       "commandPalette": [
@@ -813,6 +893,10 @@
         {
           "command": "datadigger.projectManagerActions",
           "when": "datadigger.projectManager"
+        },
+        {
+          "command": "datadigger.removeQuickConnection",
+          "when": "false"
         }
       ],
       "editor/context": [

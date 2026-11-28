@@ -1,6 +1,9 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { ProjectRegistry } from './config/projectRegistry';
+import { ExtraConnections } from './config/extraConnections';
+import { CredentialStore } from './backend/credentials';
+import { registerConnectionCommands } from './commands/connectionCommands';
 import { SessionManager } from './backend/sessionManager';
 import { StatusBar } from './statusBar';
 import { registerSchemaCommands } from './commands/schemaCommands';
@@ -15,7 +18,7 @@ import { registerEnvironmentCommands } from './commands/environmentCommands';
 import { registerToolCommands } from './commands/toolCommands';
 import { MonitorRegistry, registerMonitorCommands } from './commands/monitorCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
-import { HistoryStore, LayoutStore } from './state/stores';
+import { CachedStore, HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
@@ -42,11 +45,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   logger.info(`DataDigger Reloaded ${version} activating`);
 
   const projects = new ProjectRegistry(logger);
+  // every store reads through one write-through cache of globalState
+  const globalStore = new CachedStore(context.globalState);
   const workRoot = path.join((context.storageUri ?? context.globalStorageUri).fsPath, 'backend');
-  const sessions = new SessionManager(projects, path.join(context.extensionPath, 'abl'), workRoot, logger);
+  const credentials = new CredentialStore(context.secrets);
+  const sessions = new SessionManager(projects, path.join(context.extensionPath, 'abl'), workRoot, logger, credentials);
+  const extras = new ExtraConnections(projects, logger);
   sessionsRef = sessions;
   const statusBar = new StatusBar(sessions);
-  context.subscriptions.push(projects, sessions, statusBar);
+  context.subscriptions.push(projects, sessions, statusBar, extras);
 
   context.subscriptions.push(
     vscode.commands.registerCommand('datadigger.showLog', () => logger.show()),
@@ -65,8 +72,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     }),
   );
 
-  const favourites = new FavouritesStore(context.globalState);
-  const savedQueries = new SavedQueryStore(context.globalState);
+  const favourites = new FavouritesStore(globalStore);
+  const savedQueries = new SavedQueryStore(globalStore);
   const tree = new SchemaTreeProvider(sessions, context.workspaceState, favourites);
   const view = vscode.window.createTreeView<SchemaNode>('datadigger.schema', { treeDataProvider: tree, showCollapseAll: true });
   context.subscriptions.push(
@@ -78,8 +85,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
 
   const panels = new TablePanelRegistry({
     extensionUri: context.extensionUri,
-    layouts: new LayoutStore(context.globalState),
-    history: new HistoryStore(context.globalState, () => vscode.workspace.getConfiguration('datadigger.query').get<number>('historySize', 20)),
+    layouts: new LayoutStore(globalStore),
+    history: new HistoryStore(globalStore, () => vscode.workspace.getConfiguration('datadigger.query').get<number>('historySize', 20)),
     logger,
     onBeforeUpdate: (panel, records) => {
       const folder = backupFolderFor(panel, context.globalStorageUri.fsPath);
@@ -100,6 +107,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerToolCommands(sessions, path.join(context.extensionPath, 'abl'), context.globalStorageUri.fsPath, logger),
     monitors,
     ...registerMonitorCommands(sessions, tree, monitors, context.extensionUri, logger),
+    ...registerConnectionCommands(sessions, tree, credentials, logger),
   );
 
   context.subscriptions.push(
@@ -109,6 +117,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   );
 
   await projects.refresh();
+  extras.update();
+  if (vscode.workspace.getConfiguration('datadigger').get<boolean>('checkConnectionsOnStartup', false)) {
+    // start every backend now: failed connections show up in the tree before anything is expanded
+    void Promise.all(sessions.list().map((s) => s.ensureStarted().catch(() => undefined))).then(() => tree.refresh());
+  }
   return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries, monitors };
 }
 

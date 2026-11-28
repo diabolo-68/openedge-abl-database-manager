@@ -10,7 +10,11 @@ All notable changes to this project are documented here. The format follows
 - **Open PROMON** in a terminal for a database on the machine or container where VS Code works, and the database actions of the OpenEdge ABL - Project Manager when it is installed.
 - **Data Dictionary, Data Administration and Procedure Editor** from the database and table context menus and the palette. They start with the project's runtime, connections, aliases, propath and startup procedures, with `DICTDB` on the chosen database, and always on the side where the extension runs: the GUI version locally on Windows, the character version in a VS Code terminal on Linux and in dev containers, WSL, Remote-SSH and Codespaces (with the OpenEdge of the container / remote host). `datadigger.tools.mode` forces one version.
 - **Single-user databases and the tools**: DataDigger releases a `-1` database while a tool uses it, shows *in use by the …* in the tree and reconnects it when the tool is closed.
-- README screenshots of the tree, the data panel, the record editor and the tools.
+- **Workspace databases** of the OpenEdge ABL - Project Manager (`.vscode/openedge-workspace-databases.json`) that no project uses appear in the DataDigger tree and can be browsed.
+- **Quick Connect…**: connect a database that is in no project (`datadigger.connections` setting); *Remove Quick Connection* deletes it.
+- **User ID and password**: a connection that needs credentials is marked in the tree; *Set User ID and Password…* stores them in VS Code's SecretStorage (never in settings, files or logs) and reconnects; *Forget User ID and Password* removes them.
+- **Connection check** at start-up (`datadigger.checkConnectionsOnStartup`), on *Refresh* and with *DataDigger: Check Connections*.
+- README screenshots of the tree, the data panel, the record editor, the tools and the connections.
 
 ### Changed
 - **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
@@ -22,6 +26,7 @@ All notable changes to this project are documented here. The format follows
 - **Long queries in the query editor**: on one line the query no longer wraps into half-visible lines. It scrolls horizontally and wraps only when the editor is expanded (Ctrl+↓).
 - **Crowded data panel toolbar**: the buttons wrap onto a second line, so the query editor keeps a usable width.
 - **Record editor in a narrow panel**: the value column keeps its width and all inputs are aligned.
+- **Saved queries and favourites** could read an outdated value right after a change; the stored state is now cached.
 - **Deleted projects stay in the tree**: deleting a whole project folder now removes the project from the DataDigger view.
 
 ### CI

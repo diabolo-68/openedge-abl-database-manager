@@ -48,6 +48,8 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
   return [
     vscode.commands.registerCommand('datadigger.refresh', async () => {
       for (const s of sessions.list()) s.schema.clear();
+      // retry the failed connections of the running backends
+      await vscode.commands.executeCommand('datadigger.checkConnections', { onlyStarted: true });
       tree.refresh();
     }),
     vscode.commands.registerCommand('datadigger.filterTables', async (text?: string) => {

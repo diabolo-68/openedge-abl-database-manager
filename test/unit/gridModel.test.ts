@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_LAYOUT } from '../../src/data/messages';
 import type { QueryColumn, QueryRow } from '../../src/query/types';
-import { HistoryStore, LayoutStore, MemoryStore, tableKey } from '../../src/state/stores';
+import { CachedStore, HistoryStore, LayoutStore, MemoryStore, tableKey } from '../../src/state/stores';
 import { Selection, aggregate, historyStep, moveField, orderColumns, rowsToTsv, setFormat, toggleHidden, visibleColumns } from '../../webview/gridModel';
 import { columnsFromFields, toColumnFilters } from '../../src/data/columns';
 
@@ -120,6 +120,18 @@ describe('state stores', () => {
     expect(h.get('db', 't')).toHaveLength(3);
     max = 1;
     expect(await h.add('db', 't', 'e')).toEqual(['e']);
+  });
+
+  it('reads through a write-through cache', async () => {
+    const inner = new MemoryStore();
+    const c = new CachedStore(inner);
+    await c.update('k', { a: 1 });
+    // a stale read of the underlying store must not leak through
+    inner.data.set('k', { a: 0 });
+    expect(c.get('k')).toEqual({ a: 1 });
+    await c.update('k', undefined);
+    expect(c.get('k', 'default')).toBe('default');
+    expect(c.get('other', 5)).toBe(5);
   });
 
   it('builds table keys', () => {

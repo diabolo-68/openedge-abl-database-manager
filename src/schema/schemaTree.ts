@@ -4,6 +4,7 @@ import { filterTables, needsFieldNames } from './tableFilter';
 import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
 import { DbGroup, DbMember, databaseKey, groupDatabases, projectList } from './dbGroups';
+import { maskPassword, needsCredentials } from '../config/workspaceDatabases';
 
 export type SchemaNode =
   | { kind: 'favRoot' }
@@ -122,7 +123,10 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const st = node.db.status;
         const item = new vscode.TreeItem(node.dbGroup ? node.dbGroup.name : node.db.name, C.Collapsed);
         item.id = node.dbGroup ? `db|${node.dbGroup.key}` : `${node.session.id}|${node.db.name}`;
-        item.contextValue = st?.connected ? (node.session.tenantOf(node.db.name) !== undefined ? 'db.connected.mt' : 'db.connected') : 'db.disconnected';
+        item.contextValue =
+          (st?.connected ? (node.session.tenantOf(node.db.name) !== undefined ? 'db.connected.mt' : 'db.connected') : 'db.disconnected') +
+          (node.session.id.startsWith('quick-connections|') ? '.quick' : '') +
+          (node.session.hasCredentials(node.db.name) ? '.cred' : '');
         const state = st?.connected
           ? [
               st.readOnly || node.db.readOnly ? 'read-only' : '',
@@ -150,10 +154,10 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
           ? [
               `Used by ${node.dbGroup.members.length} project${node.dbGroup.members.length > 1 ? 's' : ''}:`,
               node.dbGroup.members
-                .map((m) => `- ${m.project}${m.profile !== 'default' ? ` (${m.profile})` : ''}${m.name !== node.dbGroup!.name ? ` as **${m.name}**` : ''}: \`${m.connect}\`${m === node.dbGroup!.primary ? ' — browsed through this project' : ''}`)
+                .map((m) => `- ${m.project}${m.profile !== 'default' ? ` (${m.profile})` : ''}${m.name !== node.dbGroup!.name ? ` as **${m.name}**` : ''}: \`${maskPassword(m.connect)}\`${m === node.dbGroup!.primary ? ' — browsed through this project' : ''}`)
                 .join('\n'),
             ].join('\n\n')
-          : `\`${node.db.connect}\``;
+          : `\`${maskPassword(node.db.connect)}\``;
         item.tooltip = new vscode.MarkdownString(
           [`**${node.dbGroup ? node.dbGroup.name : node.db.name}**`, used, st?.physicalName && `Physical: ${st.physicalName}`, st?.codepage && `Codepage: ${st.codepage}`, st?.error && `⚠️ ${st.error}`]
             .filter(Boolean)
@@ -327,6 +331,17 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const db = s.database(node.db.name) ?? node.db;
         if (!db.status?.connected && s.releasedFor(db.name)) {
           return [{ kind: 'message', text: `Single-user database in use by the ${s.releasedFor(db.name)} — reconnected when it is closed`, icon: 'lock' }];
+        }
+        if (!db.status?.connected && needsCredentials(db.status?.error)) {
+          return [
+            {
+              kind: 'message',
+              text: 'User ID and password needed — click to enter them',
+              tooltip: db.status?.error,
+              icon: 'key',
+              command: { command: 'datadigger.setCredentials', title: 'Enter credentials', arguments: [{ sessionId: s.id, db: db.name }] },
+            },
+          ];
         }
         if (!db.status?.connected) {
           return [
