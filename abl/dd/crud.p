@@ -15,9 +15,9 @@ block-level on error undo, throw.
 {dd/json.i}
 {dd/record.i}
 
-function checkDb returns character (pcDb as character):
-  if pcDb = "" or pcDb = ? or not connected(pcDb) then
-    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
+/* checkDb (dd/json.i), and the database must accept updates */
+function checkWritableDb returns character (pcDb as character):
+  checkDb(pcDb).
   if dbrestrictions(pcDb) matches "*READ-ONLY*" then
     undo, throw new Progress.Lang.AppError(substitute("Database '&1' is connected read-only", pcDb), 0).
   return ldbname(pcDb).
@@ -131,7 +131,7 @@ procedure save:
   define variable cVeto    as character  no-undo.
   define variable rSaved   as rowid      no-undo.
 
-  cDb     = checkDb(pChar(poParams, "db", "")).
+  cDb     = checkWritableDb(pChar(poParams, "db", "")).
   cTable  = pChar(poParams, "table", "").
   checkTable(cTable).
   cRowid  = pChar(poParams, "rowid", "").
@@ -224,7 +224,7 @@ procedure delete:
   define variable i       as integer    no-undo.
   define variable cVeto   as character  no-undo.
 
-  cDb    = checkDb(pChar(poParams, "db", "")).
+  cDb    = checkWritableDb(pChar(poParams, "db", "")).
   cTable = pChar(poParams, "table", "").
   checkTable(cTable).
   oRowids = poParams:GetJsonArray("rowids").

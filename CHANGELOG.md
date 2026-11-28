@@ -37,6 +37,13 @@ All notable changes to this project are documented here. The format follows
 - **Passwords in the tools' parameter file**: the file given to the Data Dictionary, Data Administration and Procedure Editor (connect strings with stored passwords) is readable by the owner only. It is deleted when the tool ends or cannot start, and also when it cannot be read.
 - **Database monitor**: closing the monitor while it was starting left its OpenEdge session running. The session's VST queries are also released when a sample is interrupted (timeout).
 - **Record editor title**: primary key values shown in the editor's page title are escaped.
+- **Database monitor**: the warning icon of a database over a threshold is shown in the tree (only the text was). A failed *Export CSV* is reported. Each sample reads the user and transaction counts and the lock table names with fewer requests, and no longer refreshes the whole tree.
+- **User ID and password after a restart**: *Forget User ID and Password* is offered right after VS Code starts, not only once the database was used.
+- **Dig into table (Ctrl+Alt+D)**: looks in the running OpenEdge sessions first, instead of starting the session of every project.
+- **Open Table** errors (no runtime, Restricted Mode, backend that cannot start) are shown as DataDigger messages.
+- **Data Dictionary / Administration / Procedure Editor**: an alias that cannot be created (also `DICTDB`) is reported with the connection errors instead of being ignored.
+- **BLOB / CLOB copies** opened from records are deleted after a day.
+- **Backend start-up**: another local program connecting to the backend's port first can no longer block the start.
 - **Linux: backend startup**: the backend no longer fails to compile on Linux / Unix (a backslash in a string escaped the closing quote).
 - **Linux: character tools**: the Data Dictionary, Data Administration, Procedure Editor and PROMON start with `TERM=xterm` (setting `datadigger.tools.terminalType`). The terminal's own `xterm-256color` may be missing from `protermcap`.
 - **Linux: Windows paths**: paths written on Windows (`src\abl`) in `openedge-project.json` and in the Project Manager's workspace databases are understood on Linux.

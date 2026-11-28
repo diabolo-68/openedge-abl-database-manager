@@ -75,10 +75,8 @@ export function registerMonitorCommands(
           existing.reveal();
           return existing;
         }
-        const panel = new MonitorPanel(t.session, t.db, extensionUri, logger, (db, w) => {
-          t.session.setMonitorWarnings(db, w);
-          tree.refresh();
-        });
+        // setMonitorWarnings fires a session change (and so a tree refresh) only when the warnings change
+        const panel = new MonitorPanel(t.session, t.db, extensionUri, logger, (db, w) => t.session.setMonitorWarnings(db, w));
         monitors.panels.set(key, panel);
         panel.onDidDispose(() => monitors.panels.delete(key));
         return panel;

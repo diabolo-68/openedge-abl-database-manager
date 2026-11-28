@@ -8,6 +8,22 @@ import { lastOf, openPanel } from './03-data.test';
 import { EXTENSION_ID, getApi, waitFor } from './helpers';
 
 describe('Phase 9 — robustness & multi-environment', () => {
+  it('reports an Open Table failure as a DataDigger error instead of rejecting the command', async () => {
+    const r = await vscode.commands.executeCommand('datadigger.openTable', { sessionId: 'no-such-project', db: 's2k', table: 'Customer' });
+    assert.strictEqual(r, undefined);
+  });
+
+  it('ignores row actions from the webview that are not DataDigger row actions', async () => {
+    const panel = await openPanel('Customer');
+    try {
+      await waitFor(() => lastOf(panel, 'result'), 'result');
+      await panel.handle({ type: 'action', action: 'bogus' as never, rowids: [] });
+      assert.match(lastOf(panel, 'error')!.message, /unknown action bogus/);
+    } finally {
+      panel.dispose();
+    }
+  });
+
   it('shows the sequences of a database and edits one', async () => {
     const api = await getApi();
     await vscode.commands.executeCommand('datadigger.clearTableFilter');

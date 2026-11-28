@@ -11,12 +11,6 @@ block-level on error undo, throw.
 
 {dd/json.i}
 
-function checkDb returns character (pcDb as character):
-  if pcDb = "" or pcDb = ? or not connected(pcDb) then
-    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
-  return ldbname(pcDb).
-end function.
-
 /* Opens a dynamic FOR EACH on a VST, ? when the VST does not exist */
 function openVst returns handle (pcDb as character, pcVst as character, pcWhere as character):
   define variable hBuf   as handle no-undo.
@@ -112,6 +106,23 @@ function rows returns JsonArray (pcDb as character, pcVst as character, pcWhere 
   end finally.
 end function.
 
+/* Number of records of a VST (no JSON built just to count them) */
+function countRows returns integer (pcDb as character, pcVst as character, pcWhere as character):
+  define variable hQuery as handle  no-undo.
+  define variable n      as integer no-undo.
+  hQuery = openVst(pcDb, pcVst, pcWhere).
+  if not valid-handle(hQuery) then return ?.
+  hQuery:get-first().
+  do while not hQuery:query-off-end:
+    n = n + 1.
+    hQuery:get-next().
+  end.
+  return n.
+  finally:
+    run closeVst(hQuery).
+  end finally.
+end function.
+
 function hasVariableExtent returns logical (pcDb as character, piArea as integer):
   define variable hBuf as handle  no-undo.
   define variable lVar as logical no-undo.
@@ -123,14 +134,26 @@ function hasVariableExtent returns logical (pcDb as character, piArea as integer
   return lVar.
 end function.
 
+/* Table names of the lock rows, cached for one sample (many locks are on the same few tables) */
+define temp-table ttTableName no-undo
+  field iNum  as integer
+  field cName as character
+  index ix is primary unique iNum.
+
 function tableName returns character (pcDb as character, piNum as integer):
-  define variable hFile as handle    no-undo.
-  define variable cName as character no-undo.
+  define variable hFile as handle no-undo.
+  find ttTableName where ttTableName.iNum = piNum no-error.
+  if available ttTableName then return ttTableName.cName.
   create buffer hFile for table pcDb + "._File".
   hFile:find-first(substitute("where _File._File-Number = &1", piNum), no-lock) no-error.
-  cName = (if hFile:available then hFile::_File-Name else string(piNum)).
-  delete object hFile.
-  return cName.
+  create ttTableName.
+  assign
+    ttTableName.iNum  = piNum
+    ttTableName.cName = (if hFile:available then hFile::_File-Name else string(piNum)).
+  return ttTableName.cName.
+  finally:
+    if valid-handle(hFile) then delete object hFile.
+  end finally.
 end function.
 
 procedure sample:
@@ -148,6 +171,7 @@ procedure sample:
   define variable i         as integer    no-undo.
 
   cDb = checkDb(pChar(poParams, "db", "")).
+  empty temp-table ttTableName.
   cSections = pChar(poParams, "sections", "summary,users,transactions,areas").
   iMax = pInt(poParams, "maxRows", 500).
   oRes = new JsonObject().
@@ -175,12 +199,13 @@ procedure sample:
   run firstRecord(cDb, "_BuffStatus", "totalBuffers=_BfStatus-TotBufs,usedBuffers=_BfStatus-UsedBuffs,modifiedBuffers=_BfStatus-ModBuffs", oStatus).
   /* lock table size (-L) */
   oList = rows(cDb, "_DbParams", "where _DbParams._DbParams-Name = '-L'", "value=_DbParams-Value", 1).
+  /* no-error on purpose: a -L value that is not a number is left out (the lock table gauge then has no maximum) */
   if valid-object(oList) and oList:Length > 0 and not oList:GetJsonObject(1):IsNull("value") then
     oStatus:Add("lockTableSize", decimal(replace(oList:GetJsonObject(1):GetCharacter("value"), ",", ""))) no-error.
-  oList = rows(cDb, "_Connect", "where _Connect._Connect-Usr <> ?", "usr=_Connect-Usr", 100000).
-  if valid-object(oList) then oStatus:Add("users", oList:Length).
-  oList = rows(cDb, "_Trans", "where _Trans._Trans-Usrnum <> ?", "usr=_Trans-Usrnum", 100000).
-  if valid-object(oList) then oStatus:Add("openTransactions", oList:Length).
+  i = countRows(cDb, "_Connect", "where _Connect._Connect-Usr <> ?").
+  if i <> ? then oStatus:Add("users", i).
+  i = countRows(cDb, "_Trans", "where _Trans._Trans-Usrnum <> ?").
+  if i <> ? then oStatus:Add("openTransactions", i).
   oRes:Add("status", oStatus).
 
   if lookup("users", cSections) > 0 then do:

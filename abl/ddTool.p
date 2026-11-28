@@ -9,6 +9,8 @@
     "databases": [{ "name", "connect", "aliases": [] }], "procedures": [{ "name", "mode" }],
     "result": "optional file: connection report instead of running the tool (tests)" }
 ------------------------------------------------------------------------*/
+block-level on error undo, throw.
+
 using Progress.Json.ObjectModel.JsonArray.
 using Progress.Json.ObjectModel.JsonObject.
 using Progress.Json.ObjectModel.ObjectModelParser.
@@ -87,6 +89,8 @@ if oConfig:Has("databases") then do:
     end.
     if connected(oItem:GetCharacter("name")) and oItem:Has("aliases") then do j = 1 to oItem:GetJsonArray("aliases"):Length:
       create alias value(oItem:GetJsonArray("aliases"):GetCharacter(j)) for database value(oItem:GetCharacter("name")) no-error.
+      if error-status:error then
+        cErrors = cErrors + substitute("alias &1: &2", oItem:GetJsonArray("aliases"):GetCharacter(j), error-status:get-message(1)) + "~n".
     end.
   end.
 end.
@@ -95,7 +99,10 @@ run runProcedures(false).
 
 /* The tools work on DICTDB: point it at the database the user chose */
 /* (an alias given as dictdb is resolved to its logical name first) */
-if cDictDb > "" and connected(cDictDb) then create alias "DICTDB" for database value(ldbname(cDictDb)) no-error.
+if cDictDb > "" and connected(cDictDb) then do:
+  create alias "DICTDB" for database value(ldbname(cDictDb)) no-error.
+  if error-status:error then cErrors = cErrors + "DICTDB: " + error-status:get-message(1) + "~n".
+end.
 
 if cResult > "" then do:
   /* test mode: report what would be used by the tool */

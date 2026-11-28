@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 /** File extension for LOB content, from its first bytes */
 export function sniffExtension(head: Buffer, type: 'blob' | 'clob'): string {
   if (type === 'clob') {
@@ -16,4 +18,23 @@ export function sniffExtension(head: Buffer, type: 'blob' | 'clob'): string {
   ];
   for (const [bytes, ext] of sig) if (bytes.every((b, i) => head[i] === b)) return ext;
   return 'bin';
+}
+
+/** LOB copies older than a day are removed (they may hold sensitive data and are re-created on demand) */
+export function cleanLobCopies(dir: string, maxAgeMs = 24 * 3600 * 1000, now = Date.now()): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const removed: string[] = [];
+  for (const name of fs.readdirSync(dir)) {
+    const f = path.join(dir, name);
+    try {
+      const st = fs.statSync(f);
+      if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
+        fs.rmSync(f, { force: true });
+        removed.push(f);
+      }
+    } catch {
+      /* open in another program: next time */
+    }
+  }
+  return removed;
 }

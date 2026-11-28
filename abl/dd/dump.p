@@ -16,12 +16,6 @@ block-level on error undo, throw.
 {dd/json.i}
 {dd/record.i}
 
-function checkDb returns character (pcDb as character):
-  if pcDb = "" or pcDb = ? or not connected(pcDb) then
-    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
-  return ldbname(pcDb).
-end function.
-
 function checkWritable returns logical (pcDb as character, pcTable as character):
   if dbrestrictions(pcDb) matches "*READ-ONLY*" then
     undo, throw new Progress.Lang.AppError(substitute("Database '&1' is connected read-only", pcDb), 0).

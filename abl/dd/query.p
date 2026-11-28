@@ -30,12 +30,6 @@ define temp-table ttQuery no-undo
   index used iUsed.
 
 /* ---------------------------------------------------------------------- */
-function checkDb returns character (pcDb as character):
-  if pcDb = "" or pcDb = ? or not connected(pcDb) then
-    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
-  return ldbname(pcDb).
-end function.
-
 /* Builds the FOR EACH phrase */
 function buildQuery returns character (pcDb as character, pcTable as character, poParams as JsonObject):
   define variable cQuery as character no-undo.

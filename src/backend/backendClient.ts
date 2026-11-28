@@ -88,7 +88,6 @@ export class AblBackend extends EventEmitter {
   private proc?: ChildProcess;
   private server?: net.Server;
   private socket?: net.Socket;
-  private decoder = new MessageDecoder();
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private output = '';
@@ -132,7 +131,6 @@ export class AblBackend extends EventEmitter {
     const o = this.options;
     const log = o.logger;
     this.setState('starting');
-    this.decoder = new MessageDecoder();
     this.output = '';
     fs.mkdirSync(path.join(o.workDir, 'tmp'), { recursive: true });
     const token = randomBytes(24).toString('hex');
@@ -151,16 +149,18 @@ export class AblBackend extends EventEmitter {
 
       const server = net.createServer((sock) => {
         if (this.socket) {
-          sock.destroy(); // only one connection allowed
+          sock.destroy(); // only one authenticated connection
           return;
         }
-        this.socket = sock;
+        // the slot is taken only after the token handshake: another local process that connects first (and sends
+        // nothing, or a wrong token) cannot block the backend; each connection gets its own decoder until then
         sock.setNoDelay(true);
         let authenticated = false;
+        const decoder = new MessageDecoder();
         sock.on('data', (chunk) => {
           let messages: unknown[];
           try {
-            messages = this.decoder.push(chunk);
+            messages = decoder.push(chunk);
           } catch (e) {
             log?.error(`backend protocol error: ${(e as Error).message}`);
             sock.destroy();
@@ -169,8 +169,11 @@ export class AblBackend extends EventEmitter {
           for (const m of messages as IncomingMessage[]) {
             if (!authenticated) {
               const params = (m as { method?: string; params?: Record<string, unknown> }).params ?? {};
-              if ((m as { method?: string }).method === 'hello' && params.token === token) {
+              if (!this.socket && (m as { method?: string }).method === 'hello' && params.token === token) {
                 authenticated = true;
+                this.socket = sock;
+                // no further connection is needed
+                server.close();
                 settled = true;
                 clearTimeout(startTimer);
                 this._hello = {
@@ -183,7 +186,7 @@ export class AblBackend extends EventEmitter {
               } else {
                 log?.warn('backend connection rejected: bad handshake');
                 sock.destroy();
-                this.socket = undefined;
+                return;
               }
               continue;
             }

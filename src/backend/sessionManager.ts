@@ -371,7 +371,7 @@ export class SessionManager implements vscode.Disposable {
     private readonly logger: Logger,
     private readonly credentials?: CredentialStore,
   ) {
-    this.sub = registry.onDidChange((e) => void this.sync(e));
+    this.sub = registry.onDidChange((e) => void this.sync(e).catch((err) => this.logger.error(err as Error)));
   }
 
   list(): ProjectSession[] {

@@ -29,3 +29,10 @@ procedure ddThrow:
   define input parameter pcMessage as character no-undo.
   undo, throw new Progress.Lang.AppError(pcMessage, 0).
 end procedure.
+
+/* Logical name of a connected database (an alias is resolved), or an error the user can read */
+function checkDb returns character (pcDb as character):
+  if pcDb = "" or pcDb = ? or not connected(pcDb) then
+    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
+  return ldbname(pcDb).
+end function.

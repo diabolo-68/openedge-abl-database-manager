@@ -7,12 +7,6 @@ block-level on error undo, throw.
 
 {dd/json.i}
 
-function checkDb returns character (pcDb as character):
-  if pcDb = "" or pcDb = ? or not connected(pcDb) then
-    undo, throw new Progress.Lang.AppError(substitute("Database '&1' is not connected", pcDb), 0).
-  return ldbname(pcDb).
-end function.
-
 /* Runs a dynamic FOR EACH on a metaschema table, returns the query handle (buffers via GET-BUFFER-HANDLE) */
 function openMeta returns handle (pcDb as character, pcTables as character, pcWhere as character):
   define variable hQuery as handle no-undo.

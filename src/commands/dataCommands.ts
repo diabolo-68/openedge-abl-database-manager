@@ -31,9 +31,20 @@ export function registerDataCommands(sessions: SessionManager, panels: TablePane
     await s.ensureStarted();
     return panels.open(s, ref, forceNew);
   };
+  const wrap =
+    (forceNew: boolean) =>
+    async (arg?: unknown): Promise<TablePanel | undefined> => {
+      try {
+        return await open(arg, forceNew);
+      } catch (e) {
+        // e.g. no OpenEdge runtime, Restricted Mode, the backend cannot start
+        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        return undefined;
+      }
+    };
   return [
-    vscode.commands.registerCommand('datadigger.openTable', (arg?: unknown) => open(arg)),
-    vscode.commands.registerCommand('datadigger.openTableInNewPanel', (arg?: unknown) => open(arg, true)),
+    vscode.commands.registerCommand('datadigger.openTable', wrap(false)),
+    vscode.commands.registerCommand('datadigger.openTableInNewPanel', wrap(true)),
     vscode.commands.registerCommand('datadigger.insertIntoQuery', async (arg?: SchemaNode) => {
       if (!arg || (arg.kind !== 'field' && arg.kind !== 'index')) return;
       const ref = asTableRef(arg)!;

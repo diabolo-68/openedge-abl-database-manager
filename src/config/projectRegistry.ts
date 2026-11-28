@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { Logger } from '../util/logger';
-import { ConfigError, OpenEdgeProject, PROJECT_FILE, loadProject } from './projectConfig';
+import { ConfigError, OpenEdgeProject, PROJECT_FILE, isInside, loadProject } from './projectConfig';
 
 export interface ProjectEntry {
   /** Stable id: the project root folder (fs path) */
@@ -84,12 +84,9 @@ export class ProjectRegistry implements vscode.Disposable {
 
   /** Forgets the projects located in a deleted folder */
   onPathDeleted(deleted: string): void {
-    const norm = (p: string) => (process.platform === 'win32' ? p.toLowerCase() : p);
-    const d = norm(path.resolve(deleted));
     let changed = false;
     for (const id of [...this.entries.keys()]) {
-      const i = norm(path.resolve(id));
-      if (i === d || i.startsWith(d + path.sep)) {
+      if (isInside(id, deleted)) {
         this.entries.delete(id);
         changed = true;
       }

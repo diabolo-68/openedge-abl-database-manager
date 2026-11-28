@@ -64,7 +64,17 @@ export type FromWebview =
   | { type: 'action'; action: RowAction; rowids: string[]; column?: string }
   | { type: 'inlineEdit'; rowid: string; key: string; value: string; original: unknown };
 
-export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import' | 'compare' | 'queries' | 'favourite' | 'generate' | 'views';
+export const ROW_ACTIONS = ['edit', 'add', 'clone', 'delete', 'view', 'export', 'import', 'compare', 'queries', 'favourite', 'generate', 'views'] as const;
+export type RowAction = (typeof ROW_ACTIONS)[number];
+
+export function isRowAction(a: unknown): a is RowAction {
+  return typeof a === 'string' && (ROW_ACTIONS as readonly string[]).includes(a);
+}
+
+/** A list of rowids from a webview message (anything else becomes an empty list) */
+export function rowidList(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
 
 export type EditorMode = 'edit' | 'create' | 'clone' | 'view';
 

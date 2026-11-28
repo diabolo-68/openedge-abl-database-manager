@@ -10,7 +10,7 @@ import type { TableRef } from '../schema/schemaTree';
 import type { FieldInfo } from '../schema/types';
 import { HistoryStore, LayoutStore } from '../state/stores';
 import type { Logger } from '../util/logger';
-import type { FromWebview, TableLayout, ToWebview } from './messages';
+import { FromWebview, TableLayout, ToWebview, isRowAction, rowidList } from './messages';
 import { escapeHtml } from '../util/html';
 
 export const TABLE_VIEW_TYPE = 'datadigger.table';
@@ -201,7 +201,13 @@ export class TablePanel implements vscode.Disposable {
           this.post({ type: 'busy', busy: false });
           break;
         case 'action':
-          await vscode.commands.executeCommand(`datadigger.row.${msg.action}`, { panelKey: this.key, rowids: msg.rowids, column: msg.column });
+          // the action becomes a command name: only the known row actions
+          if (!isRowAction(msg.action)) throw new Error(`unknown action ${String(msg.action)}`);
+          await vscode.commands.executeCommand(`datadigger.row.${msg.action}`, {
+            panelKey: this.key,
+            rowids: rowidList(msg.rowids),
+            column: typeof msg.column === 'string' ? msg.column : undefined,
+          });
           break;
         case 'inlineEdit':
           await this.enqueue(() => this.inlineEdit(msg.rowid, msg.key, msg.value, msg.original));

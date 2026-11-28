@@ -357,13 +357,18 @@ export function registerProductivityCommands(
         }
         if (!word) throw new Error('No table name at the cursor');
         const known: { db: string; table: string; sessionId: string }[] = [];
-        for (const s of sessions.list()) {
-          await s.ensureStarted().catch(() => undefined);
-          for (const d of s.databases().filter((x) => x.status?.connected)) {
-            for (const t of await s.schema.tables(d.name)) known.push({ db: d.name, table: t.name, sessionId: s.id });
+        const collect = async (list: ReturnType<SessionManager['list']>) => {
+          for (const s of list) {
+            await s.ensureStarted().catch(() => undefined);
+            for (const d of s.databases().filter((x) => x.status?.connected)) {
+              for (const t of await s.schema.tables(d.name)) known.push({ db: d.name, table: t.name, sessionId: s.id });
+            }
           }
-        }
-        const hit = tableFromWord(word, known) as (typeof known)[number] | undefined;
+          return tableFromWord(word!, known) as (typeof known)[number] | undefined;
+        };
+        // the backends already running first: starting every project's session costs time (and licences)
+        const all = sessions.list();
+        const hit = (await collect(all.filter((s) => s.state === 'ready'))) ?? (await collect(all.filter((s) => s.state !== 'ready')));
         if (!hit) throw new Error(`'${word}' is not a table of a connected database`);
         logger.info(`dig into ${hit.db}.${hit.table}`);
         return vscode.commands.executeCommand('datadigger.openTable', { sessionId: hit.sessionId, db: hit.db, table: hit.table });

@@ -55,6 +55,7 @@ describe('Database monitor (PROMON) with charts', () => {
     await waitFor(() => s.warningsOf('s2k').length > 0, 'warnings');
     const db = (await api.tree.getChildren()).find((n) => n.kind === 'db')!;
     assert.match(String(api.tree.getTreeItem(db).description), /^⚠ buffer hits /);
+    assert.strictEqual((api.tree.getTreeItem(db).iconPath as vscode.ThemeIcon).id, 'warning', 'warning icon on the database');
   });
 
   it('exports the samples as CSV', async () => {

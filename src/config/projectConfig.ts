@@ -298,3 +298,12 @@ export function resolveDlc(
   if (dflt) return dflt.path;
   return envDlc || undefined;
 }
+
+/** true when `p` is `folder` or inside it (case-insensitive on Windows only) */
+export function isInside(p: string, folder: string, platform: NodeJS.Platform = process.platform): boolean {
+  const P = platform === 'win32' ? path.win32 : path.posix;
+  const norm = (x: string) => (platform === 'win32' ? P.resolve(x).toLowerCase() : P.resolve(x));
+  const a = norm(p);
+  const f = norm(folder);
+  return a === f || a.startsWith(f.endsWith(P.sep) ? f : f + P.sep);
+}

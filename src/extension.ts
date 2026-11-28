@@ -48,7 +48,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   // every store reads through one write-through cache of globalState
   const globalStore = new CachedStore(context.globalState);
   const workRoot = path.join((context.storageUri ?? context.globalStorageUri).fsPath, 'backend');
-  const credentials = new CredentialStore(context.secrets);
+  const credentials = new CredentialStore(context.secrets, globalStore);
   const sessions = new SessionManager(projects, path.join(context.extensionPath, 'abl'), workRoot, logger, credentials);
   const extras = new ExtraConnections(projects, logger);
   sessionsRef = sessions;
@@ -113,7 +113,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('datadigger.hooks') || e.affectsConfiguration('datadigger.backend.extraParameters')) void sessions.configurationChanged();
+      if (e.affectsConfiguration('datadigger.hooks') || e.affectsConfiguration('datadigger.backend.extraParameters')) {
+        void sessions.configurationChanged().catch((err) => logger.error(err as Error));
+      }
     }),
   );
 

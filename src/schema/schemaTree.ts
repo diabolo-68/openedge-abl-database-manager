@@ -167,12 +167,12 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
               : '';
         // grouped view: the projects using the database follow its name
         item.description = node.dbGroup ? [projectList(node.dbGroup.members), state].filter(Boolean).join(' · ') : state;
+        item.iconPath = new vscode.ThemeIcon(st?.connected ? 'database' : 'debug-disconnect', st?.error ? new vscode.ThemeColor('errorForeground') : undefined);
         const monitorWarnings = node.session.warningsOf(node.db.name);
         if (monitorWarnings.length) {
           item.description = `⚠ ${monitorWarnings[0]}${monitorWarnings.length > 1 ? ` (+${monitorWarnings.length - 1})` : ''} · ${item.description}`;
           item.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'));
         }
-        item.iconPath = new vscode.ThemeIcon(st?.connected ? 'database' : 'debug-disconnect', st?.error ? new vscode.ThemeColor('errorForeground') : undefined);
         const used = node.dbGroup
           ? [
               `Used by ${node.dbGroup.members.length} project${node.dbGroup.members.length > 1 ? 's' : ''}:`,

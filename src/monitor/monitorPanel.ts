@@ -5,7 +5,7 @@ import type { AblBackend } from '../backend/backendClient';
 import type { ProjectSession } from '../backend/sessionManager';
 import { isSingleUser } from '../tools/toolLauncher';
 import type { Logger } from '../util/logger';
-import type { FromMonitor, MonitorTab, ToMonitor } from './messages';
+import { FromMonitor, MonitorTab, ToMonitor, isMonitorTab } from './messages';
 import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv, toPoint, warnings } from './metrics';
 import type { MonitorSample } from './types';
 import { escapeHtml } from '../util/html';
@@ -115,6 +115,16 @@ export class MonitorPanel implements vscode.Disposable {
   }
 
   async handle(msg: FromMonitor): Promise<void> {
+    try {
+      await this.dispatch(msg);
+    } catch (e) {
+      // e.g. the CSV file cannot be written: the webview button has no other way to report it
+      this.logger.error(e as Error);
+      void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+    }
+  }
+
+  private async dispatch(msg: FromMonitor): Promise<void> {
     switch (msg.type) {
       case 'ready':
         this.post({
@@ -133,6 +143,7 @@ export class MonitorPanel implements vscode.Disposable {
         this.setPaused(msg.paused);
         break;
       case 'tab':
+        if (!isMonitorTab(msg.tab)) return;
         this.tab = msg.tab;
         void this.sample();
         break;

@@ -63,6 +63,19 @@ describe.skipIf(!dlc)('ddTool.p: starting the OpenEdge tools with the project co
     expect(lines).toContain('dictdb=s2k');
   });
 
+  it('reports an alias that cannot be created instead of ignoring it', () => {
+    const lines = runTool({
+      tool: '_dict.p',
+      dictdb: 's2k',
+      databases: [
+        { name: 's2k', connect: '-db db/s2k -1' },
+        // an alias with the logical name of another connected database
+        { name: 'other', connect: '-db db/other -1', aliases: ['s2k'] },
+      ],
+    });
+    expect(lines.find((l) => l.startsWith('errors='))).toMatch(/alias s2k: /);
+  });
+
   it('deletes the parameter file (it holds passwords) even when it cannot be read', () => {
     const param = path.join(work, 'broken.json');
     fs.writeFileSync(param, '{ "databases": [ { "name": "s2k", "connect": "-db db/s2k -U dd -P s3cret" ');

@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import type { SessionManager } from '../backend/sessionManager';
 import type { SchemaNode, SchemaTreeProvider } from '../schema/schemaTree';
 import type { SequenceInfo, TenantInfo } from '../schema/types';
-import { sniffExtension } from '../data/lob';
+import { cleanLobCopies, sniffExtension } from '../data/lob';
 
 interface LobArg {
   sessionId: string;
@@ -17,6 +17,7 @@ interface LobArg {
 }
 
 export function registerEnvironmentCommands(sessions: SessionManager, tree: SchemaTreeProvider, storage: string): vscode.Disposable[] {
+  cleanLobCopies(path.join(storage, 'lob'));
   const wrap =
     <A, R>(fn: (arg?: A) => Promise<R>) =>
     async (arg?: A): Promise<R | undefined> => {
