@@ -356,6 +356,10 @@ npm run test:e2e         # VS Code e2e tests with a fixture workspace (needs DLC
 npm run package          # build a .vsix into dist-vsix/
 ```
 
+Code reviews with Claude Code: `/review-typescript` (extension, webviews, tests) and `/review-abl` (ABL backend) check
+the changes against the project's rules (`.claude/skills/review-*/reference/`). They run the typecheck, tests and ABL
+compile, then report verified findings by severity with rule ids. `/publish` makes a release.
+
 The same commands work on Windows, Linux and macOS, and in the dev container (`.devcontainer/`, with an OpenEdge image
 in `OE_IMAGE`). On Linux without a display, run the e2e tests under `xvfb-run -a npm run test:e2e`.
 `node .claude/skills/publish/scripts/test-state.mjs --run` runs every suite and records the result (it uses `xvfb-run`
