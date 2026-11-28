@@ -10,6 +10,7 @@ import { databaseKey } from '../schema/dbGroups';
 import { withCredentials } from '../config/workspaceDatabases';
 import type { CredentialStore } from './credentials';
 import { AblBackend, DatabaseStatus, RequestOptions } from './backendClient';
+import { requireTrust } from '../util/trust';
 
 export type SessionState = 'idle' | 'starting' | 'ready' | 'failed' | 'noRuntime' | 'configError';
 
@@ -217,6 +218,7 @@ export class ProjectSession implements vscode.Disposable {
   }
 
   private async doStart(): Promise<AblBackend> {
+    requireTrust(vscode.workspace.isTrusted, 'start the OpenEdge backend');
     const project = this.project;
     const profile = this.profile;
     if (!project || !profile) {
@@ -270,6 +272,7 @@ export class ProjectSession implements vscode.Disposable {
    * never waits behind a query of the data panels). The caller stops it. Not possible for single-user databases.
    */
   async createSideBackend(db: string, purpose: string): Promise<AblBackend> {
+    requireTrust(vscode.workspace.isTrusted, 'start the OpenEdge backend');
     const project = this.project;
     const profile = this.profile;
     const dlc = this.dlc;

@@ -5,6 +5,7 @@ import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
 import { DbGroup, DbMember, databaseKey, groupDatabases, projectList } from './dbGroups';
 import { maskPassword, needsCredentials } from '../config/workspaceDatabases';
+import { RESTRICTED_MODE_HINT, UntrustedWorkspaceError } from '../util/trust';
 
 export type SchemaNode =
   | { kind: 'favRoot' }
@@ -301,9 +302,29 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
 
   async getChildren(node?: SchemaNode): Promise<SchemaNode[]> {
     try {
+      if (!node && !vscode.workspace.isTrusted) {
+        // Restricted Mode: the configuration is shown, nothing is started
+        const trust: SchemaNode = {
+          kind: 'message',
+          text: RESTRICTED_MODE_HINT,
+          tooltip: 'DataDigger runs the startup procedures, propath and hooks of the workspace in OpenEdge sessions. Click to manage workspace trust.',
+          icon: 'shield',
+          command: { command: 'workbench.trust.manage', title: 'Manage Workspace Trust' },
+        };
+        return [trust, ...(await this.children(node))];
+      }
       return await this.children(node);
     } catch (e) {
-      return [{ kind: 'message', text: (e as Error).message.split('\n')[0], tooltip: (e as Error).message, icon: 'error' }];
+      const untrusted = e instanceof UntrustedWorkspaceError;
+      return [
+        {
+          kind: 'message',
+          text: untrusted ? RESTRICTED_MODE_HINT : (e as Error).message.split('\n')[0],
+          tooltip: (e as Error).message,
+          icon: untrusted ? 'shield' : 'error',
+          command: untrusted ? { command: 'workbench.trust.manage', title: 'Manage Workspace Trust' } : undefined,
+        },
+      ];
     }
   }
 

@@ -5,6 +5,7 @@ import { PromonPlan, planPromon } from '../monitor/promon';
 import type { SchemaNode, SchemaTreeProvider } from '../schema/schemaTree';
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
+import { requireTrust } from '../util/trust';
 
 /** Marketplace id of the OpenEdge ABL - Project Manager */
 export const PROJECT_MANAGER_ID = 'diabolo-68.openedge-abl-properties';
@@ -94,6 +95,7 @@ export function registerMonitorCommands(
     vscode.commands.registerCommand(
       'datadigger.openPromon',
       wrap(async (arg?: SchemaNode | DbArg): Promise<{ plan: PromonPlan; terminal?: vscode.Terminal } | undefined> => {
+        requireTrust(vscode.workspace.isTrusted, 'start PROMON');
         const t = await target(arg);
         if (!t) return undefined;
         const dlc = t.session.dlc;

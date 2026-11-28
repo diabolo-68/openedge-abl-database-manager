@@ -20,6 +20,20 @@ It runs on the *workspace* side, so it works the same locally, in **Dev Containe
 DataDigger Reloaded has **no connection manager of its own**. It uses the database connections, profiles, propath
 and runtimes already defined for the ABL extension.
 
+### Restricted Mode (workspace trust)
+
+DataDigger starts OpenEdge sessions that run code chosen by the workspace: the startup procedures and propath of
+`openedge-project.json`, the hooks procedure (`datadigger.hooks.procedure`) and extra startup parameters. In an
+untrusted workspace (Restricted Mode), the tree shows the databases but starts no OpenEdge session, tool or PROMON.
+Click *Restricted Mode: trust the workspace* to manage trust; the tree comes alive as soon as the workspace is trusted.
+VS Code also ignores the workspace values of the settings that name programs, folders or connections (for example
+`datadigger.hooks.procedure`, `datadigger.backend.extraParameters`, `datadigger.connections`) until then.
+
+![Restricted Mode](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/restricted-mode.png)
+
+Virtual workspaces (e.g. a GitHub repository opened without a clone) are not supported: OpenEdge needs the files on a
+file system.
+
 ### Windows, Linux and dev containers
 
 The extension runs where the workspace is (`extensionKind: workspace`) and starts the OpenEdge of that side: locally

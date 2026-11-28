@@ -119,10 +119,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
 
   await projects.refresh();
   extras.update();
-  if (vscode.workspace.getConfiguration('datadigger').get<boolean>('checkConnectionsOnStartup', false)) {
+  const startupCheck = () => {
+    if (!vscode.workspace.isTrusted || !vscode.workspace.getConfiguration('datadigger').get<boolean>('checkConnectionsOnStartup', false)) return;
     // start every backend now: failed connections show up in the tree before anything is expanded
     void Promise.all(sessions.list().map((s) => s.ensureStarted().catch(() => undefined))).then(() => tree.refresh());
-  }
+  };
+  startupCheck();
+  // Restricted Mode ends: the backends may start now
+  context.subscriptions.push(
+    vscode.workspace.onDidGrantWorkspaceTrust(() => {
+      tree.refresh();
+      startupCheck();
+    }),
+  );
   return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries, monitors };
 }
 

@@ -11,6 +11,7 @@ import type { SchemaNode } from '../schema/schemaTree';
 import { TOOLS, ToolId, ToolMode, ToolPlan, isSingleUser, planTool, toolConnections } from '../tools/toolLauncher';
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
+import { requireTrust } from '../util/trust';
 
 export interface ToolArg {
   sessionId?: string;
@@ -52,6 +53,7 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     if (!t) return undefined;
     const { session, db } = t;
     const project = session.project;
+    requireTrust(vscode.workspace.isTrusted, `start the ${TOOLS[tool].title}`);
     if (!project) throw new Error(session.error ?? 'invalid openedge-project.json');
     const profile = activeProfile(project);
     const dlc = session.dlc;

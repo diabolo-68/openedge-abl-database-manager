@@ -75,7 +75,8 @@ export async function launch(settings: Record<string, unknown> = {}): Promise<Se
       `--user-data-dir=${userDataDir}`,
       '--disable-gpu',
       '--no-sandbox',
-      '--disable-workspace-trust',
+      // workspace trust stays off unless a test turns it on (Restricted Mode screenshots)
+      ...(settings['security.workspace.trust.enabled'] === true ? [] : ['--disable-workspace-trust']),
       '--skip-release-notes',
       '--skip-welcome',
       '--locale=en',

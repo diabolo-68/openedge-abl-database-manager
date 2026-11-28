@@ -28,6 +28,9 @@ All notable changes to this project are documented here. The format follows
 - **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
 - Favourites list a table of a shared database once.
 
+### Security
+- **Restricted Mode (workspace trust)**: in an untrusted workspace, DataDigger starts no OpenEdge session, tool or PROMON, because they would run code chosen by the workspace (startup procedures, propath, hooks). The tree shows the databases with a *Restricted Mode: trust the workspace* entry, and everything starts once the workspace is trusted. The workspace values of the settings that name programs, folders or connections are ignored until then. Virtual workspaces are declared unsupported.
+
 ### Fixed
 - **Linux: backend startup**: the backend no longer fails to compile on Linux / Unix (a backslash in a string escaped the closing quote).
 - **Linux: character tools**: the Data Dictionary, Data Administration, Procedure Editor and PROMON start with `TERM=xterm` (setting `datadigger.tools.terminalType`). The terminal's own `xterm-256color` may be missing from `protermcap`.

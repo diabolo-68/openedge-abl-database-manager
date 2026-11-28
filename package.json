@@ -8,6 +8,26 @@
   "engines": {
     "vscode": "^1.95.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode, DataDigger shows the database configuration but starts no OpenEdge session, tool or PROMON: they would run code of the workspace (startup procedures, propath, hooks).",
+      "restrictedConfigurations": [
+        "datadigger.backend.extraParameters",
+        "datadigger.hooks.procedure",
+        "datadigger.connections",
+        "datadigger.checkConnectionsOnStartup",
+        "datadigger.tools.terminalType",
+        "datadigger.backup.folder",
+        "datadigger.dump.folder",
+        "datadigger.codegen.templateFolder"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "DataDigger starts OpenEdge with the files of the workspace (openedge-project.json, propath, databases): they must be on a file system."
+    }
+  },
   "categories": [
     "Other"
   ],
