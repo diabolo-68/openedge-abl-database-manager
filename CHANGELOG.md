@@ -5,11 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Data Dictionary, Data Administration and Procedure Editor** from the database and table context menus and the palette. They start with the project's runtime, connections, aliases, propath and startup procedures, with `DICTDB` on the chosen database, and always on the side where the extension runs: the GUI version locally on Windows, the character version in a VS Code terminal on Linux and in dev containers, WSL, Remote-SSH and Codespaces (with the OpenEdge of the container / remote host). `datadigger.tools.mode` forces one version.
+- **Single-user databases and the tools**: DataDigger releases a `-1` database while a tool uses it, shows *in use by the …* in the tree and reconnects it when the tool is closed.
+- README screenshots of the tree, the data panel, the record editor and the tools.
+
 ### Changed
 - **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
 - Favourites list a table of a shared database once.
 
 ### Fixed
+- **Character tools and UTF-8**: the character client no longer stops with error 3624 ("Character set utf-8 requires DBE PROGRESS") when the installation or the project uses UTF-8; it gets a single-byte code page.
+- **Open Code Templates Folder** opens the template in a VS Code editor instead of the operating system's file explorer (which pointed at the wrong side in a dev container).
 - **Long queries in the query editor**: on one line the query no longer wraps into half-visible lines. It scrolls horizontally and wraps only when the editor is expanded (Ctrl+↓).
 - **Crowded data panel toolbar**: the buttons wrap onto a second line, so the query editor keeps a usable width.
 - **Record editor in a narrow panel**: the value column keeps its width and all inputs are aligned.

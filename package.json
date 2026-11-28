@@ -289,6 +289,18 @@
         "command": "datadigger.openLob",
         "title": "Open LOB",
         "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.openDataAdministration",
+        "title": "Open Data Administration",
+        "category": "DataDigger",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "datadigger.openProcedureEditor",
+        "title": "Open Procedure Editor",
+        "category": "DataDigger",
+        "icon": "$(edit)"
       }
     ],
     "configuration": {
@@ -450,6 +462,21 @@
             "One node per project with its databases"
           ],
           "description": "How the DataDigger tree is organised when the workspace contains several OpenEdge projects."
+        },
+        "datadigger.tools.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "gui",
+            "terminal"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "GUI (prowin) when the extension runs locally on Windows, otherwise the character version in a terminal",
+            "Always the GUI version (Windows only)",
+            "Always the character version in a VS Code terminal"
+          ],
+          "description": "How the Data Dictionary, Data Administration and Procedure Editor are started."
         }
       }
     },
@@ -616,6 +643,21 @@
           "command": "datadigger.setTenant",
           "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
           "group": "1_db@2"
+        },
+        {
+          "command": "datadigger.openDataDictionary",
+          "when": "view == datadigger.schema && viewItem =~ /^(db\\.connected|table)/",
+          "group": "5_tools@1"
+        },
+        {
+          "command": "datadigger.openDataAdministration",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "group": "5_tools@2"
+        },
+        {
+          "command": "datadigger.openProcedureEditor",
+          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "group": "5_tools@3"
         }
       ],
       "commandPalette": [

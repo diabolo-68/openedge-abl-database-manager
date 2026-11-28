@@ -1,12 +1,13 @@
 import { test } from '@playwright/test';
-import { Session, command, dismissNotifications, expand, launch, shot, treeItem, webview } from './harness';
+import { Session, command, dismissNotifications, expand, launch, shot, treeItem, unionBox, webview } from './harness';
 
 let s: Session;
 
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
-  s = await launch();
+  // the character tools are what a dev container / Linux user sees
+  s = await launch({ 'datadigger.tools.mode': 'terminal' });
 });
 
 test.afterAll(async () => {
@@ -52,4 +53,29 @@ test('record editor', async () => {
   await dismissNotifications(s);
   await shot(s, 'record-editor');
   await editor.locator('button', { hasText: 'Cancel' }).click();
+});
+
+test('tools menu and data dictionary', async () => {
+  await command(s, 'View: Close All Editors');
+  await command(s, 'DataDigger: Show DataDigger');
+  await expand(s, 's2k'); // starts the backend: the tools are offered on connected databases
+  await treeItem(s, 'Customer').waitFor();
+  const db = treeItem(s, 's2k');
+  await db.click({ button: 'right' });
+  const menu = s.page.locator('.context-view .monaco-menu');
+  await menu.waitFor();
+  await shot(s, 'tools-menu', await unionBox(s, [db, menu]));
+  await s.page.keyboard.press('Escape');
+  await command(s, 'DataDigger: Open Data Dictionary');
+  // single-user database: confirm that DataDigger releases it while the tool runs
+  const confirm = s.page.getByRole('dialog').getByRole('button', { name: 'Continue' });
+  await confirm.waitFor({ timeout: 15000 });
+  await confirm.click();
+  await s.page.locator('.terminal-wrapper').first().waitFor();
+  await s.page.waitForTimeout(6000); // let the character Data Dictionary draw its menu
+  await command(s, 'View: Toggle Maximized Panel');
+  await s.page.waitForTimeout(1500);
+  await shot(s, 'data-dictionary-terminal');
+  await command(s, 'View: Toggle Maximized Panel');
+  await command(s, 'Terminal: Kill All Terminals');
 });

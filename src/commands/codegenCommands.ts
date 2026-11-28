@@ -183,7 +183,10 @@ export function registerCodegenCommands(sessions: SessionManager, panels: TableP
             ].join('\n'),
           );
         }
-        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(listTemplates(folder).length ? path.join(folder, listTemplates(folder)[0]) : folder));
+        // open the template in VS Code (an OS file explorer would point at the remote side in a dev container)
+        if (!(arg && typeof arg === 'object' && (arg as { open?: boolean }).open === false)) {
+          await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(path.join(folder, listTemplates(folder)[0])));
+        }
         return folder;
       }),
     ),

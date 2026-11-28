@@ -42,6 +42,9 @@ export async function launch(settings: Record<string, unknown> = {}): Promise<Se
       {
         'workbench.colorTheme': 'Default Dark Modern',
         'window.titleBarStyle': 'custom',
+        'window.menuStyle': 'custom',
+        // native dialogs (Windows) cannot be seen or clicked by Playwright: the run would wait for a manual click
+        'window.dialogStyle': 'custom',
         'window.restoreWindows': 'none',
         'workbench.startupEditor': 'none',
         'workbench.tips.enabled': false,
@@ -158,6 +161,20 @@ export async function gif(s: Session, name: string, rect: Rect, act: (frame: () 
   fs.writeFileSync(file, enc.bytes());
   console.log(`  saved ${file} (${frames.length} frames)`);
   return file;
+}
+
+/** Bounding box of several locators, padded and clamped to the window */
+export async function unionBox(s: Session, locators: Locator[], pad = 8): Promise<Rect> {
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const l of locators) {
+    const b = await l.boundingBox();
+    if (!b) continue;
+    x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
+    x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height);
+  }
+  x1 = Math.max(0, Math.floor(x1 - pad)); y1 = Math.max(0, Math.floor(y1 - pad));
+  x2 = Math.min(WIDTH, Math.ceil(x2 + pad)); y2 = Math.min(HEIGHT, Math.ceil(y2 + pad));
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
 }
 
 /** Runs a command through the command palette */

@@ -131,7 +131,9 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
             ]
               .filter(Boolean)
               .join(' ')
-          : st?.error
+          : node.session.releasedFor(node.db.name)
+            ? `in use by the ${node.session.releasedFor(node.db.name)}`
+            : st?.error
             ? 'not connected (error)'
             : node.session.state === 'ready'
               ? 'not connected'
@@ -318,6 +320,9 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const s = node.session;
         await s.ensureStarted();
         const db = s.database(node.db.name) ?? node.db;
+        if (!db.status?.connected && s.releasedFor(db.name)) {
+          return [{ kind: 'message', text: `Single-user database in use by the ${s.releasedFor(db.name)} — reconnected when it is closed`, icon: 'lock' }];
+        }
         if (!db.status?.connected) {
           return [
             {

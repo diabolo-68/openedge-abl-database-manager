@@ -112,6 +112,28 @@ metaschema/VST table.
 | Ctrl+Enter, F5 | data panel | run the query |
 | Ctrl+S / Ctrl+L | data panel | export / load |
 
+### Data Dictionary, Data Administration, Procedure Editor
+Right-click a database (or a table) → *Open Data Dictionary*, *Open Data Administration* or *Open Procedure Editor*.
+The tools are started with the project's runtime, connections, aliases, propath and startup procedures, with
+`DICTDB` pointing at the database you chose — and always on the side where the extension runs:
+
+| Where VS Code works | Tool |
+|---|---|
+| locally on Windows | GUI version (`prowin`) |
+| locally on Linux | character version in a VS Code terminal |
+| dev container, WSL, Remote-SSH, Codespaces | character version from the OpenEdge **inside** the container / remote host, in a VS Code terminal |
+
+- A single-user database (`-1`) is released by DataDigger while the tool runs (the tree shows *in use by the Data
+  Dictionary*) and reconnected when the tool is closed.
+- Read-only connections stay read-only (`datadigger.readOnly` adds `-RO`).
+- The character client cannot run with UTF-8 unless it is the double-byte enabled client (error 3624): it gets a
+  single-byte code page — the project's `charset`, else the database's, else `iso8859-1`.
+- `datadigger.tools.mode` = `gui` / `terminal` forces one version.
+
+![Database menu](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/tools-menu.png)
+
+![Character Data Dictionary in a VS Code terminal](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/data-dictionary-terminal.png)
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 
@@ -132,6 +154,7 @@ The output extension comes from the name (`dataset.i.tpl` → `.i`). Syntax: `{{
 
 **Compile Check with Connected Databases** (editor context menu) compiles the current file with the project's
 databases and reports errors as diagnostics. The ABL extension compiles without database connections.
+*Open Code Templates Folder* opens the template in a VS Code editor (it creates an example when the folder is empty).
 
 ### Customisation hooks (myDataDigger.p)
 Set `datadigger.hooks.procedure` to an ABL procedure of your project (e.g. `hooks/myHooks.p`). It is run persistent
@@ -215,6 +238,7 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
 | `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
+| `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
 | `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 
 ## Development

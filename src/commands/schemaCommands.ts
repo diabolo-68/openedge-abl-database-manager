@@ -97,10 +97,5 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
       await vscode.env.clipboard.writeText(text);
       return text;
     }),
-    vscode.commands.registerCommand('datadigger.openDataDictionary', async () => {
-      const all = await vscode.commands.getCommands(true);
-      if (all.includes('abl.dataDictionary')) await vscode.commands.executeCommand('abl.dataDictionary');
-      else void vscode.window.showInformationMessage('The Data Dictionary is opened through the OpenEdge ABL extension (RiversideSoftware.openedge-abl-lsp), which is not installed.');
-    }),
   ];
 }

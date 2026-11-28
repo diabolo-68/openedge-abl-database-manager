@@ -46,12 +46,18 @@ describe('Phase 7 — code generation', () => {
   });
 
   it('renders a user template from the template folder', async () => {
-    const folder = (await vscode.commands.executeCommand('datadigger.openTemplateFolder', ref.sessionId)) as string;
+    const folder = (await vscode.commands.executeCommand('datadigger.openTemplateFolder', { sessionId: ref.sessionId, open: false })) as string;
     assert.ok(fs.existsSync(path.join(folder, 'temp-table.i.tpl')));
     const r = (await vscode.commands.executeCommand('datadigger.generateCode', { ...ref, table: 'SalesRep', generator: 'template:temp-table.i.tpl', show: false })) as GeneratedCode;
     assert.strictEqual(r.ext, 'i');
     assert.match(r.code, /define temp-table ttSalesRep no-undo/);
     assert.match(r.code, /field MonthQuota as integer extent 12/);
     assert.match(r.code, /index SalesRep is unique SalesRep/);
+  });
+
+  it('opens the template in a VS Code editor, not in the OS file explorer', async () => {
+    await vscode.commands.executeCommand('datadigger.openTemplateFolder', { sessionId: ref.sessionId });
+    await waitFor(() => vscode.window.activeTextEditor?.document.fileName.endsWith('temp-table.i.tpl'), 'template editor');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
   });
 });

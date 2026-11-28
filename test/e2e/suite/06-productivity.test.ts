@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { ToWebview } from '../../../src/data/messages';
 import type { TablePanel } from '../../../src/data/tablePanel';
 import type { SchemaNode } from '../../../src/schema/schemaTree';
 import { lastOf, openPanel } from './03-data.test';
@@ -52,9 +53,13 @@ describe('Phase 6 — productivity', () => {
     assert.ok(q);
     assert.deepStrictEqual(api.savedQueries.get('s2k', 'Customer', 'usa-a'), { name: 'usa-a', where: 'country = "USA"', filters: { Name: 'a' }, sort: [{ field: 'Name', desc: true }] });
     await panel.run('', {}, []);
-    const before = panel.posted.length;
+    // listen for the message (panel.posted keeps only the last 200 messages, so indexes are not stable)
+    let set: ToWebview | undefined;
+    const sub = panel.onDidPost((m) => {
+      if (m.type === 'setQuery') set = m;
+    });
     await vscode.commands.executeCommand('datadigger.openSavedQuery', { panelKey: panel.key, name: 'usa-a' });
-    const set = panel.posted.slice(before).find((m) => m.type === 'setQuery');
+    sub.dispose();
     assert.ok(set && set.type === 'setQuery' && set.filters?.Name === 'a');
     // the webview runs it: the next result uses the saved query
     await waitFor(() => panel.lastQuery?.userWhere === 'country = "USA"' && panel.lastQuery?.filters?.Name === 'a', 'saved query run by the webview');

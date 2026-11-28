@@ -125,6 +125,18 @@ export class ProjectSession implements vscode.Disposable {
   }
 
   private readonly tenants = new Map<string, string>();
+  private readonly releasedTo = new Map<string, string>();
+
+  /** Tool (e.g. "Data Dictionary") that uses a single-user database released by the backend */
+  releasedFor(db: string): string | undefined {
+    return this.releasedTo.get(db.toLowerCase());
+  }
+
+  setReleased(db: string, tool: string | undefined): void {
+    if (tool) this.releasedTo.set(db.toLowerCase(), tool);
+    else this.releasedTo.delete(db.toLowerCase());
+    this.emitter.fire(this);
+  }
 
   /** Effective tenant set from DataDigger (undefined: not multi-tenant / never set) */
   tenantOf(db: string): string | undefined {

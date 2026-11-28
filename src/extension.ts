@@ -12,6 +12,7 @@ import { registerExportCommands } from './commands/exportCommands';
 import { registerProductivityCommands } from './commands/productivityCommands';
 import { registerCodegenCommands } from './commands/codegenCommands';
 import { registerEnvironmentCommands } from './commands/environmentCommands';
+import { registerToolCommands } from './commands/toolCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
 import { HistoryStore, LayoutStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
@@ -93,6 +94,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerProductivityCommands(sessions, panels, tree, favourites, savedQueries, logger),
     ...registerCodegenCommands(sessions, panels, logger),
     ...registerEnvironmentCommands(sessions, tree, context.globalStorageUri.fsPath),
+    ...registerToolCommands(sessions, path.join(context.extensionPath, 'abl'), context.globalStorageUri.fsPath, logger),
   );
 
   context.subscriptions.push(
