@@ -57,6 +57,8 @@ export class TableView {
   /** name of the applied view (undefined once the layout is changed) */
   viewName?: string;
   private filterTimer?: ReturnType<typeof setTimeout>;
+  /** filter of the Columns panel (field name or label) */
+  columnsFilter = '';
   private completion?: { ctx: CompletionContext; items: CompletionItem[]; index: number };
 
   readonly el: {
@@ -785,6 +787,27 @@ export class TableView {
     if (show) this.renderColumnsPanel();
   }
 
+  /** Fields of the Columns panel matching its filter */
+  private columnsPanelMatches(c: QueryColumn): boolean {
+    const f = this.columnsFilter.trim().toLowerCase();
+    return !f || c.field.toLowerCase().includes(f) || (!!c.label && c.label.toLowerCase().includes(f));
+  }
+
+  private applyColumnsFilter(): void {
+    let shown = 0;
+    for (const li of this.el.columnsPanel.querySelectorAll<HTMLLIElement>('li[data-field]')) {
+      const c = this.columns.find((x) => x.field === li.dataset.field);
+      li.hidden = !!c && !this.columnsPanelMatches(c);
+      if (!li.hidden) shown++;
+    }
+    const none = this.el.columnsPanel.querySelector<HTMLElement>('.no-match');
+    if (none) none.hidden = shown > 0;
+    const hidden = new Set(this.layout.hidden);
+    const anyShown = this.columns.some((c) => this.columnsPanelMatches(c) && !hidden.has(c.field));
+    const toggle = this.el.columnsPanel.querySelector<HTMLButtonElement>('#toggleAll');
+    if (toggle) toggle.textContent = anyShown ? 'Hide all' : 'Show all';
+  }
+
   renderColumnsPanel(): void {
     const fields = [...new Map(visibleColumns(this.columns, { ...this.layout, hidden: [] }).map((c) => [c.field, c])).values()];
     const hidden = new Set(this.layout.hidden);
@@ -814,16 +837,46 @@ export class TableView {
         ),
       );
     }
-    const allVisible = fields.every((f) => !hidden.has(f.field));
+    // Hide all / Show all act on the fields matching the filter
+    const scope = () => fields.filter((f) => this.columnsPanelMatches(f)).map((f) => f.field);
+    const search = h('input', {
+      type: 'search',
+      id: 'columnsFilter',
+      className: 'format',
+      placeholder: 'Filter fields…',
+      'aria-label': 'Filter fields',
+      value: this.columnsFilter,
+      oninput: (e: Event) => {
+        this.columnsFilter = (e.target as HTMLInputElement).value;
+        this.applyColumnsFilter();
+      },
+      onkeydown: (e: Event) => {
+        if ((e as KeyboardEvent).key === 'Escape' && this.columnsFilter) {
+          e.stopPropagation();
+          this.columnsFilter = '';
+          (e.target as HTMLInputElement).value = '';
+          this.applyColumnsFilter();
+        }
+      },
+    });
+    const toggleAll = () => {
+      const s = new Set(scope());
+      const anyShown = [...s].some((f) => !hidden.has(f));
+      const others = this.layout.hidden.filter((f) => !s.has(f));
+      this.updateLayout({ ...this.layout, hidden: anyShown ? [...others, ...s] : others });
+    };
     this.el.columnsPanel.replaceChildren(
       h(
         'div',
         { className: 'panel-actions' },
-        h('button', { onclick: () => this.updateLayout({ ...this.layout, hidden: allVisible ? fields.map((f) => f.field) : [] }) }, allVisible ? 'Hide all' : 'Show all'),
+        search,
+        h('button', { id: 'toggleAll', onclick: toggleAll }, 'Hide all'),
         h('button', { onclick: () => this.updateLayout({ ...EMPTY_LAYOUT }) }, 'Reset layout'),
         h('button', { onclick: () => this.toggleColumnsPanel(false) }, 'Close'),
       ),
       list,
+      h('div', { className: 'no-match', hidden: true, text: 'No field matches the filter' }),
     );
+    this.applyColumnsFilter();
   }
 }

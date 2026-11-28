@@ -127,6 +127,39 @@ test('query panel', async () => {
   await s.page.keyboard.press('Escape');
 });
 
+test('schema and fields', async () => {
+  // Columns panel: field filter
+  const grid = await webview(s, 'tbody tr td');
+  await grid.locator('#columns').click();
+  await grid.locator('#columnsFilter').fill('a');
+  await s.page.waitForTimeout(400);
+  const editor = await s.page.locator('.part.editor').boundingBox();
+  await shot(s, 'columns-filter', { x: Math.round(editor!.x + editor!.width - 520), y: Math.round(editor!.y), width: 520, height: 420 });
+  await grid.locator('#columnsFilter').fill('');
+  await grid.locator('#columnsPanel button', { hasText: 'Close' }).click();
+
+  // tree: filter the fields of a table
+  const fieldsRow = s.page.locator('.part.sidebar .monaco-list-row[aria-label^="Fields"]').first();
+  await fieldsRow.hover();
+  await fieldsRow.locator('.action-label[aria-label^="Filter Fields"]').click();
+  const input = s.page.locator('.quick-input-widget:visible input');
+  await input.waitFor();
+  await input.fill('cust, phone, sales');
+  await s.page.keyboard.press('Enter');
+  await s.page.mouse.move(5, 300); // no hover tooltip in the picture
+  await s.page.waitForTimeout(1200);
+  await shot(s, 'field-filter', await unionBox(s, [treeItem(s, 's2k'), treeItem(s, 'Customer'), s.page.locator('.part.sidebar .monaco-list-row[aria-label^="SalesRep"]').first()], 6));
+  await fieldsRow.hover();
+  await fieldsRow.locator('.action-label[aria-label^="Clear Field Filter"]').click();
+
+  // table types
+  await command(s, 'DataDigger: Table Types…');
+  await s.page.locator('.quick-input-widget:visible').waitFor();
+  await s.page.waitForTimeout(400);
+  await shot(s, 'table-types', await unionBox(s, [s.page.locator('.quick-input-widget')], 8));
+  await s.page.keyboard.press('Escape');
+});
+
 test('tools menu and data dictionary', async () => {
   await command(s, 'View: Close All Editors');
   await command(s, 'DataDigger: Show DataDigger');

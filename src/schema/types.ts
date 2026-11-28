@@ -8,6 +8,8 @@ export interface TableInfo {
   number: number;
   system: boolean;
   vst: boolean;
+  /** PUB, or SYSPROGRESS for the SQL catalog */
+  owner?: string;
   lastChange?: number;
 }
 

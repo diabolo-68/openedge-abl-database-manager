@@ -18,9 +18,13 @@ All notable changes to this project are documented here. The format follows
 - **Filter as you type** in the column filters (`datadigger.query.filterAsYouType`, delay `datadigger.query.filterDelay`); Enter still runs at once.
 - **Formatted / Raw** toggle in the data panel: raw numbers, ISO dates, `true`/`false` and `?` instead of the ABL-formatted values.
 - **Named views**: save the columns of a table (visible fields, order, formats, widths) under a name, switch between them from the *Views* button; a saved query can remember its view.
-- README screenshots of the tree, the data panel, the record editor, the tools, the connections and the query panel (animated).
+- **Table types** (`datadigger.tables.types`, *Table Types…* in the view menu): user, hidden, metaschema, VST and SQL catalog tables as separate choices. SQL catalog tables show their schema (ABL cannot read their data).
+- **Field filter in the tree**: *Filter Fields…* on a table's Fields node; a `field:` table filter opens the Fields of the matching tables on the matching fields.
+- **Columns panel filter**: find fields by name or label; *Hide all* / *Show all* apply to the matching fields.
+- README screenshots of the tree, the data panel, the record editor, the tools, the connections, the query panel (animated) and the schema filters.
 
 ### Changed
+- `datadigger.tables.showHidden` and `datadigger.tables.showSystem` are deprecated (still honoured); *Toggle Hidden Tables* and *Toggle System Tables* now edit `datadigger.tables.types`.
 - **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
 - Favourites list a table of a shared database once.
 

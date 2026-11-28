@@ -111,3 +111,6 @@ table.vst td.empty { color: var(--vscode-descriptionForeground); font-style: ita
 #completions li.keyword .label { color: var(--vscode-symbolIcon-keywordForeground, inherit); }
 /* Formatted / Raw toggle */
 button[aria-pressed=true] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+#columnsPanel #columnsFilter { flex: 1; min-width: 80px; padding: 2px 6px; }
+#columnsPanel .no-match { color: var(--vscode-descriptionForeground); font-style: italic; padding: 6px 2px; }
+#columnsPanel li[hidden] { display: none; }

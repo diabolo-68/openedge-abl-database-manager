@@ -59,7 +59,7 @@ end function.
 function findTable returns handle (pcDb as character, pcTable as character):
   define variable hFile as handle no-undo.
   create buffer hFile for table pcDb + "._File".
-  hFile:find-first(substitute("where _File._File-Name = &1 and (_File._Owner = 'PUB' or _File._File-Number < 0)", quoter(pcTable)), no-lock) no-error.
+  hFile:find-first(substitute("where _File._File-Name = &1 and (_File._Owner = 'PUB' or _File._File-Number < 0 or _File._Owner = 'SYSPROGRESS')", quoter(pcTable)), no-lock) no-error.
   if not hFile:available then do:
     delete object hFile.
     undo, throw new Progress.Lang.AppError(substitute("Table '&1' not found in database '&2'", pcTable, pcDb), 0).
@@ -85,7 +85,7 @@ procedure getTables:
   oList = new JsonArray().
   hQuery = openMeta(cDb, "_File",
     "for each _File no-lock where " +
-    (if lSystem then "(_File._Owner = 'PUB' or _File._File-Number < 0)" else "_File._Owner = 'PUB' and _File._File-Number > 0 and _File._File-Number < 32768") +
+    (if lSystem then "(_File._Owner = 'PUB' or _File._File-Number < 0 or _File._Owner = 'SYSPROGRESS')" else "_File._Owner = 'PUB' and _File._File-Number > 0 and _File._File-Number < 32768") +
     " by _File._File-Name").
   hFile = hQuery:get-buffer-handle(1).
   hQuery:get-first().
@@ -99,6 +99,7 @@ procedure getTables:
     oTable:Add("hidden", hFile::_Hidden).
     oTable:Add("frozen", hFile::_Frozen).
     oTable:Add("number", iNum).
+    oTable:Add("owner", hFile::_Owner).
     oTable:Add("system", iNum < 0 or iNum >= 32768).
     oTable:Add("vst", iNum <= -16385).
     oTable:Add("lastChange", hFile::_Last-Change).

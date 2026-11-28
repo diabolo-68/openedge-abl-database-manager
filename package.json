@@ -79,6 +79,24 @@
         "icon": "$(gear)"
       },
       {
+        "command": "datadigger.selectTableTypes",
+        "title": "Table Types…",
+        "category": "DataDigger",
+        "icon": "$(list-filter)"
+      },
+      {
+        "command": "datadigger.filterFields",
+        "title": "Filter Fields…",
+        "category": "DataDigger",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "datadigger.clearFieldFilter",
+        "title": "Clear Field Filter",
+        "category": "DataDigger",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "datadigger.connectDb",
         "title": "Connect Database",
         "category": "DataDigger",
@@ -395,15 +413,42 @@
           "default": false,
           "description": "Open every database read-only (like DataReader): no add, edit or delete."
         },
+        "datadigger.tables.types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "user",
+              "hidden",
+              "metaschema",
+              "vst",
+              "sql"
+            ],
+            "enumDescriptions": [
+              "Tables of the application",
+              "User tables flagged hidden",
+              "Metaschema tables (_File, _Field, _User, …)",
+              "Virtual system tables (_Connect, _Lock, _ActSummary, …)",
+              "SQL catalog tables (SYSPROGRESS.SYSTABLES, …): schema only"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "user"
+          ],
+          "markdownDescription": "Table types listed in the DataDigger tree. Also set from the view's `…` menu (*Table Types…*)."
+        },
         "datadigger.tables.showHidden": {
           "type": "boolean",
           "default": false,
-          "description": "Show hidden tables in the table list."
+          "description": "Show hidden tables in the table list.",
+          "markdownDeprecationMessage": "Use `#datadigger.tables.types#` (`hidden`)."
         },
         "datadigger.tables.showSystem": {
           "type": "boolean",
           "default": false,
-          "description": "Show metaschema and virtual system tables (VST) in the table list."
+          "description": "Show metaschema and virtual system tables (VST) in the table list.",
+          "markdownDeprecationMessage": "Use `#datadigger.tables.types#` (`metaschema`, `vst`)."
         },
         "datadigger.query.batchSize": {
           "type": "number",
@@ -688,6 +733,11 @@
           "group": "1_options"
         },
         {
+          "command": "datadigger.selectTableTypes",
+          "when": "view == datadigger.schema",
+          "group": "1_options"
+        },
+        {
           "command": "datadigger.restartBackend",
           "when": "view == datadigger.schema",
           "group": "2_backend"
@@ -726,7 +776,7 @@
         },
         {
           "command": "datadigger.copyName",
-          "when": "view == datadigger.schema && viewItem =~ /^(table|field)/",
+          "when": "view == datadigger.schema && viewItem =~ /^(table|field|sqltable)/",
           "group": "9_copy"
         },
         {
@@ -848,6 +898,21 @@
           "command": "datadigger.removeQuickConnection",
           "when": "view == datadigger.schema && viewItem =~ /^db.*\\.quick/",
           "group": "1_db@5"
+        },
+        {
+          "command": "datadigger.filterFields",
+          "when": "view == datadigger.schema && viewItem =~ /^fields/",
+          "group": "inline@1"
+        },
+        {
+          "command": "datadigger.clearFieldFilter",
+          "when": "view == datadigger.schema && viewItem == fields.filtered",
+          "group": "inline@2"
+        },
+        {
+          "command": "datadigger.filterFields",
+          "when": "view == datadigger.schema && viewItem =~ /^(table|sqltable)/",
+          "group": "1_open@4"
         }
       ],
       "commandPalette": [
@@ -933,6 +998,14 @@
         },
         {
           "command": "datadigger.removeQuickConnection",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.filterFields",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.clearFieldFilter",
           "when": "false"
         }
       ],

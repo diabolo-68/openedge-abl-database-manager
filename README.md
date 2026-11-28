@@ -49,7 +49,17 @@ fields and indexes. Use the filter button to filter tables:
 | `order*, item` | comma separated list; with `*`/`?` the whole name must match |
 | `field:custnum` (or `f:`) | tables having a field matching *custnum* |
 
-Hidden tables and system tables (metaschema, VST) can be shown from the view's `…` menu.
+**Table types**: *Table Types…* in the view's `…` menu chooses which tables are listed: user tables, hidden tables,
+metaschema (`_File`, `_User`, …), virtual system tables (VST) and the SQL catalog (`SYSPROGRESS.SYSTABLES`, …). SQL
+catalog tables show their fields and indexes, but have no data panel: ABL cannot read them, only SQL can.
+
+![Table types](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/table-types.png)
+
+**Field filter**: the filter button on a table's *Fields* node (or *Filter Fields…* on the table) shows only the fields
+whose name or label matches (same syntax as the table filter). With `field:xxx` in the table filter, the Fields nodes
+of the matching tables open on the matching fields.
+
+![Fields of Customer filtered](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/field-filter.png)
 
 With several OpenEdge projects in the workspace, the tree lists each **database once**, sorted by name, followed by the
 projects that use it (e.g. `FrameworkDB  devops, OSIV3G, osiv3g-unittests`). Two connections are the same database
@@ -108,6 +118,10 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
   (500 ms) after the last key. Enter always runs it at once.
 
 - **Columns**: show or hide fields, reorder them, set display formats. Drag a header border to resize. The layout is saved per table.
+- **Columns panel filter**: type in the box at the top of the *Columns* panel to find a field by name or label;
+  *Hide all* / *Show all* then apply to the matching fields only.
+
+  ![Columns panel filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/columns-filter.png)
 - **Views**: save the current columns (visible fields, order, formats, widths) under a name and switch between views
   from the *Views* button; *Default columns* goes back to all fields in schema order. A view with other formats re-runs
   the query. Changing the columns afterwards leaves the view (the button shows *Views* again); save it again to keep the change.
@@ -284,8 +298,8 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.backend.requestTimeout` | `60` | Seconds before a backend request is stopped (`STOP-AFTER`) |
 | `datadigger.backend.extraParameters` | `""` | Extra `_progres` parameters for the backend |
 | `datadigger.readOnly` | `false` | Open every database read-only |
-| `datadigger.tables.showHidden` | `false` | Show hidden tables |
-| `datadigger.tables.showSystem` | `false` | Show metaschema and VST tables |
+| `datadigger.tables.types` | `["user"]` | Tables listed: `user`, `hidden`, `metaschema`, `vst`, `sql` |
+| `datadigger.tables.showHidden` / `showSystem` | `false` | Deprecated: use `datadigger.tables.types` (still honoured) |
 | `datadigger.query.batchSize` | `200` | Records fetched per batch while scrolling |
 | `datadigger.query.historySize` | `20` | Queries kept per table |
 | `datadigger.query.autoRun` | `true` | Run the query when a table opens |

@@ -3,6 +3,26 @@ import type { SessionManager } from '../backend/sessionManager';
 import type { SchemaNode, SchemaTreeProvider, TableRef } from '../schema/schemaTree';
 import { tableRef } from '../schema/schemaTree';
 import { pickSession } from '../util/pick';
+import { TABLE_TYPES, TableType, effectiveTableTypes } from '../schema/tableFilter';
+
+/** Table types shown in the tree (datadigger.tables.types + the older showHidden / showSystem) */
+function currentTableTypes(): TableType[] {
+  const cfg = vscode.workspace.getConfiguration('datadigger.tables');
+  return effectiveTableTypes(cfg.get<string[]>('types'), cfg.get<boolean>('showHidden', false), cfg.get<boolean>('showSystem', false));
+}
+
+/** Writes datadigger.tables.types and retires the older settings */
+async function setTableTypes(types: readonly TableType[]): Promise<void> {
+  const cfg = vscode.workspace.getConfiguration('datadigger.tables');
+  const ordered = TABLE_TYPES.map((t) => t.type).filter((t) => types.includes(t));
+  for (const old of ['showHidden', 'showSystem']) {
+    const i = cfg.inspect<boolean>(old);
+    if (i?.globalValue !== undefined) await cfg.update(old, undefined, vscode.ConfigurationTarget.Global);
+    if (i?.workspaceValue !== undefined) await cfg.update(old, undefined, vscode.ConfigurationTarget.Workspace);
+  }
+  await cfg.update('types', ordered, vscode.ConfigurationTarget.Global);
+}
+
 
 interface DbArg {
   sessionId: string;
@@ -70,12 +90,47 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
       updateDescription();
     }),
     vscode.commands.registerCommand('datadigger.toggleHiddenTables', async () => {
-      const cfg = vscode.workspace.getConfiguration('datadigger.tables');
-      await cfg.update('showHidden', !cfg.get<boolean>('showHidden'), vscode.ConfigurationTarget.Global);
+      const types = currentTableTypes();
+      await setTableTypes(types.includes('hidden') ? types.filter((t) => t !== 'hidden') : [...types, 'hidden']);
     }),
     vscode.commands.registerCommand('datadigger.toggleSystemTables', async () => {
-      const cfg = vscode.workspace.getConfiguration('datadigger.tables');
-      await cfg.update('showSystem', !cfg.get<boolean>('showSystem'), vscode.ConfigurationTarget.Global);
+      const types = currentTableTypes();
+      const on = types.includes('metaschema') || types.includes('vst');
+      await setTableTypes(on ? types.filter((t) => t !== 'metaschema' && t !== 'vst') : [...types, 'metaschema', 'vst']);
+    }),
+    vscode.commands.registerCommand('datadigger.selectTableTypes', async (arg?: { types?: TableType[] }) => {
+      let types = arg?.types;
+      if (!types) {
+        const current = new Set(currentTableTypes());
+        const picks = await vscode.window.showQuickPick(
+          TABLE_TYPES.map((t) => ({ label: t.label, description: t.detail, type: t.type, picked: current.has(t.type) })),
+          { canPickMany: true, title: 'Table types shown in the DataDigger tree' },
+        );
+        if (!picks) return undefined;
+        types = picks.map((p) => p.type);
+      }
+      await setTableTypes(types);
+      return currentTableTypes();
+    }),
+    vscode.commands.registerCommand('datadigger.filterFields', async (arg?: SchemaNode | { sessionId: string; db: string; table: string; filter?: string }) => {
+      const ref = arg && 'kind' in arg ? tableRef(arg) : arg;
+      if (!ref) return undefined;
+      const current = tree.fieldFilter(ref.sessionId, ref.db, ref.table);
+      const value =
+        arg && !('kind' in arg) && arg.filter !== undefined
+          ? arg.filter
+          : await vscode.window.showInputBox({
+              title: `Filter the fields of ${ref.table}`,
+              value: current && !current.fromTableFilter ? current.text : '',
+              prompt: 'Part of a field name or label, a comma separated list, wildcards (* ?). Empty: all fields',
+            });
+      if (value === undefined) return undefined;
+      tree.setFieldFilter(ref.sessionId, ref.db, ref.table, value);
+      return value.trim();
+    }),
+    vscode.commands.registerCommand('datadigger.clearFieldFilter', (arg?: SchemaNode) => {
+      const ref = arg && 'kind' in arg ? tableRef(arg) : undefined;
+      if (ref) tree.setFieldFilter(ref.sessionId, ref.db, ref.table, '');
     }),
     vscode.commands.registerCommand('datadigger.connectDb', async (arg?: unknown) => {
       const target = await pickDb(sessions, arg, false);

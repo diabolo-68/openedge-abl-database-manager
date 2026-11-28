@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { DatabaseInfo, ProjectSession, SessionManager } from '../backend/sessionManager';
-import { filterTables, needsFieldNames } from './tableFilter';
+import { effectiveTableTypes, fieldTermsOf, filterFields, filterTables, needsFieldNames, needsSystemTables, tableType } from './tableFilter';
 import type { FieldInfo, IndexInfo, SequenceInfo, TableInfo } from './types';
 import type { FavouritesStore } from '../state/favourites';
 import { DbGroup, DbMember, databaseKey, groupDatabases, projectList } from './dbGroups';
@@ -59,6 +59,8 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
   readonly onDidChangeTreeData = this.emitter.event;
   private readonly subs: vscode.Disposable[] = [];
   private _filter = '';
+  /** field filters of the Fields nodes, per session|db|table */
+  private readonly fieldFilters = new Map<string, string>();
 
   constructor(
     private readonly sessions: SessionManager,
@@ -84,13 +86,33 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
     this.refresh();
   }
 
+  private fieldKey(sessionId: string, db: string, table: string): string {
+    return `${sessionId}|${db}|${table}`.toLowerCase();
+  }
+
+  /** Field filter of a table: its own, or the field: terms of the table filter */
+  fieldFilter(sessionId: string, db: string, table: string): { text: string; fromTableFilter: boolean } | undefined {
+    const own = this.fieldFilters.get(this.fieldKey(sessionId, db, table));
+    if (own) return { text: own, fromTableFilter: false };
+    const fromTables = fieldTermsOf(this._filter);
+    return fromTables ? { text: fromTables, fromTableFilter: true } : undefined;
+  }
+
+  setFieldFilter(sessionId: string, db: string, table: string, text: string): void {
+    const k = this.fieldKey(sessionId, db, table);
+    if (text.trim()) this.fieldFilters.set(k, text.trim());
+    else this.fieldFilters.delete(k);
+    this.refresh();
+  }
+
   refresh(node?: SchemaNode): void {
     this.emitter.fire(node);
   }
 
   private options() {
     const cfg = vscode.workspace.getConfiguration('datadigger.tables');
-    return { showHidden: cfg.get<boolean>('showHidden', false), showSystem: cfg.get<boolean>('showSystem', false) };
+    const types = effectiveTableTypes(cfg.get<string[]>('types'), cfg.get<boolean>('showHidden', false), cfg.get<boolean>('showSystem', false));
+    return { types, includeSystem: needsSystemTables(types) };
   }
 
   getTreeItem(node: SchemaNode): vscode.TreeItem {
@@ -167,21 +189,42 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
       }
       case 'table': {
         const t = node.table;
+        const sql = tableType(t) === 'sql';
         const item = new vscode.TreeItem(t.name, C.Collapsed);
         item.id = `${node.favGroup ? `fav|${node.favGroup}|` : ''}${node.session.id}|${node.db}|${t.name}`;
-        item.description = [node.favGroup ? node.db : '', t.label && t.label !== t.name ? t.label : '', t.hidden ? 'hidden' : '', t.frozen ? 'frozen' : '']
+        item.description = [node.favGroup ? node.db : '', t.label && t.label !== t.name ? t.label : '', sql ? 'SQL catalog' : t.hidden ? 'hidden' : '', t.frozen ? 'frozen' : '']
           .filter(Boolean)
           .join(' · ');
-        item.tooltip = new vscode.MarkdownString([`**${node.db}.${t.name}**`, t.description, t.dumpName && `Dump name: ${t.dumpName}`].filter(Boolean).join('\n\n'));
+        item.tooltip = new vscode.MarkdownString(
+          [
+            `**${node.db}.${sql ? `${t.owner ?? 'SYSPROGRESS'}.` : ''}${t.name}**`,
+            sql && 'SQL catalog table: its schema can be browsed, its data only through SQL (ABL cannot read it).',
+            t.description,
+            t.dumpName && `Dump name: ${t.dumpName}`,
+          ]
+            .filter(Boolean)
+            .join('\n\n'),
+        );
+        if (sql) {
+          item.contextValue = 'sqltable';
+          item.iconPath = new vscode.ThemeIcon('database');
+          return item;
+        }
         item.contextValue = (t.system ? 'table.system' : 'table') + (node.favGroup ? '.fav' : this.favourites?.isFavourite(t.name) ? '.starred' : '');
         item.command = { command: 'datadigger.openTable', title: 'Open table', arguments: [tableRef(node)] };
         item.iconPath = new vscode.ThemeIcon(t.vst ? 'pulse' : t.system ? 'gear' : 'table');
         return item;
       }
       case 'fields': {
-        const item = new vscode.TreeItem('Fields', C.Collapsed);
-        item.iconPath = new vscode.ThemeIcon('symbol-field');
-        item.contextValue = 'fields';
+        const ff = this.fieldFilter(node.session.id, node.db, node.table);
+        // a field filter (own, or field:xxx in the table filter) shows the matching fields at once
+        const item = new vscode.TreeItem('Fields', ff ? C.Expanded : C.Collapsed);
+        item.iconPath = new vscode.ThemeIcon(ff ? 'filter' : 'symbol-field');
+        item.contextValue = ff && !ff.fromTableFilter ? 'fields.filtered' : 'fields';
+        if (ff) {
+          item.description = `filter: ${ff.text}`;
+          item.id = `${node.session.id}|${node.db}|${node.table}|fields|${ff.text}`;
+        }
         return item;
       }
       case 'indexes': {
@@ -355,9 +398,9 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
           ];
         }
         const opts = this.options();
-        const all = await s.schema.tables(db.name, opts.showSystem);
+        const all = await s.schema.tables(db.name, opts.includeSystem);
         const fieldsByTable = needsFieldNames(this._filter) ? await s.schema.fieldNames(db.name) : undefined;
-        const tables = filterTables(all, this._filter, { ...opts, fieldsByTable });
+        const tables = filterTables(all, this._filter, { types: opts.types, fieldsByTable });
         // the Sequences node is not a table: shown after the tables, hidden while filtering
         const seqNode: SchemaNode[] =
           !this._filter && vscode.workspace.getConfiguration('datadigger.tables').get<boolean>('showSequences', true) ? [{ kind: 'sequences', session: s, db: db.name }] : [];
@@ -369,8 +412,13 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
           { kind: 'fields', session: node.session, db: node.db, table: node.table.name },
           { kind: 'indexes', session: node.session, db: node.db, table: node.table.name },
         ];
-      case 'fields':
-        return (await node.session.schema.fields(node.db, node.table)).map((field) => ({ ...node, kind: 'field', field }));
+      case 'fields': {
+        const ff = this.fieldFilter(node.session.id, node.db, node.table);
+        const all = await node.session.schema.fields(node.db, node.table);
+        const fields = filterFields(all, ff?.text);
+        if (!fields.length) return [{ kind: 'message', text: `No field matches "${ff?.text}"`, icon: 'filter' }];
+        return fields.map((field) => ({ ...node, kind: 'field', field }));
+      }
       case 'indexes':
         return (await node.session.schema.indexes(node.db, node.table)).map((index) => ({ ...node, kind: 'index', index }));
       case 'index':

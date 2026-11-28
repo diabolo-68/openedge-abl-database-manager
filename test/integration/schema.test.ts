@@ -1,3 +1,4 @@
+import { tableType } from '../../src/schema/tableFilter';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AblBackend } from '../../src/backend/backendClient';
 import { BackendError } from '../../src/backend/protocol';
@@ -27,6 +28,17 @@ describe.skipIf(!dlc)('schema library (phase 2)', () => {
     const tables = await b.request<TableInfo[]>('schema.getTables', { db: 's2k', includeSystem: true });
     expect(tables.find((t) => t.name === '_File')?.system).toBe(true);
     expect(tables.find((t) => t.name === '_Connect')?.vst).toBe(true);
+  });
+
+  it('lists the SQL catalog with its owner and reads its schema (not its data)', async () => {
+    const tables = await b.request<TableInfo[]>('schema.getTables', { db: 's2k', includeSystem: true });
+    const sys = tables.find((t) => t.name === 'SYSTABLES');
+    expect(sys).toMatchObject({ owner: 'SYSPROGRESS', system: true });
+    expect(tableType(sys!)).toBe('sql');
+    expect(tableType(tables.find((t) => t.name === 'Customer')!)).toBe('user');
+    expect(tables.find((t) => t.name === 'Customer')?.owner).toBe('PUB');
+    const fields = await b.request<FieldInfo[]>('schema.getFields', { db: 's2k', table: 'SYSTABLES' });
+    expect(fields.map((f) => f.name.toUpperCase())).toContain('TBL');
   });
 
   it('returns the fields in order with their attributes', async () => {
