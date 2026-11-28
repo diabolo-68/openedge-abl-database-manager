@@ -55,6 +55,78 @@ test('record editor', async () => {
   await editor.locator('button', { hasText: 'Cancel' }).click();
 });
 
+test('query panel', async () => {
+  const grid = await webview(s, 'tbody tr td');
+  const q = grid.locator('#query');
+  await grid.locator('#clear').click();
+  await s.page.waitForTimeout(1200);
+  const editor = await s.page.locator('.part.editor').boundingBox();
+  const box = { x: Math.round(editor!.x), y: Math.round(editor!.y), width: Math.round(editor!.width), height: 330 };
+  await gif(s, 'query-completion', box, async (frame) => {
+    await q.click();
+    await frame();
+    for (const ch of 'co') {
+      await q.press(ch);
+      await frame();
+    }
+    await q.press('Control+Space');
+    await s.page.waitForTimeout(300);
+    await frame();
+    await frame();
+    await q.press('Enter');
+    await frame();
+    for (const ch of '= "USA" and bal') {
+      await q.press(ch === ' ' ? 'Space' : ch);
+      if (ch === ' ' || ch === '"') await frame();
+    }
+    await q.press('Control+Space');
+    await s.page.waitForTimeout(300);
+    await frame();
+    await frame();
+    await q.press('Enter');
+    for (const ch of '> 1000') await q.press(ch === ' ' ? 'Space' : ch);
+    await frame();
+    await q.press('Enter');
+    await s.page.waitForTimeout(1500);
+    await frame();
+    await frame();
+    await grid.locator('#raw').click();
+    await s.page.waitForTimeout(500);
+    await frame();
+    await frame();
+    await frame();
+    await grid.locator('#raw').click();
+    await s.page.waitForTimeout(500);
+    await frame();
+  }, 250);
+  // still image of the completion list
+  await q.fill('country = "USA" and s');
+  await q.press('End');
+  await q.press('Control+Space');
+  await s.page.waitForTimeout(400);
+  await shot(s, 'query-completion', box);
+  await q.press('Escape');
+  // named views: hide a few columns, save them as a view, show the view list
+  await grid.locator('#columns').click();
+  for (const f of ['Address', 'Address2', 'Phone', 'Fax', 'Contact', 'Comments', 'EmailAddress']) {
+    await grid.locator(`#columnsPanel li[data-field="${f}"] input[type=checkbox]`).uncheck();
+  }
+  await grid.locator('#columnsPanel button', { hasText: 'Close' }).click();
+  await grid.locator('#views').click();
+  const pick = s.page.locator('.quick-input-widget:visible input');
+  await pick.waitFor();
+  await s.page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Save the current columns' }).click();
+  await pick.waitFor();
+  await pick.fill('Contacts');
+  await s.page.keyboard.press('Enter');
+  await s.page.waitForTimeout(800);
+  await grid.locator('#views').click();
+  await pick.waitFor();
+  await s.page.waitForTimeout(400);
+  await shot(s, 'named-views', await unionBox(s, [s.page.locator('.quick-input-widget'), s.page.locator('.part.editor')], 0).then((r) => ({ ...r, height: 330 })));
+  await s.page.keyboard.press('Escape');
+});
+
 test('tools menu and data dictionary', async () => {
   await command(s, 'View: Close All Editors');
   await command(s, 'DataDigger: Show DataDigger');

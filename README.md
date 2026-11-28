@@ -88,6 +88,10 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 
 - **Query editor**: type an ABL `WHERE` clause, optionally followed by `USE-INDEX x` and/or `BY field [DESCENDING]`.
   Enter runs it; Ctrl+↓ / Ctrl+↑ expands or collapses the editor; ↑/↓ browse the history.
+- **Completion**: Ctrl+Space in the query editor lists the fields of the table (names that begin with what you typed
+  first, then the ones that contain it), then ABL keywords and operators. ↑/↓ choose, Enter or Tab insert, Esc closes.
+
+  ![Field completion in the query editor, then Raw values](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/query-completion.gif)
 - **Sort**: click a column header (none → ascending → descending), Shift+click to add a sort column.
 - **Filter row**: one filter per column, combined with the query:
 
@@ -100,7 +104,17 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
   | `?` | unknown value |
   | `10..20`, `2024-01-01..2024-12-31` | range |
 
+  With `datadigger.query.filterAsYouType` the query runs while you type in a filter, `datadigger.query.filterDelay`
+  (500 ms) after the last key. Enter always runs it at once.
+
 - **Columns**: show or hide fields, reorder them, set display formats. Drag a header border to resize. The layout is saved per table.
+- **Views**: save the current columns (visible fields, order, formats, widths) under a name and switch between views
+  from the *Views* button; *Default columns* goes back to all fields in schema order. A view with other formats re-runs
+  the query. Changing the columns afterwards leaves the view (the button shows *Views* again); save it again to keep the change.
+
+  ![Named views](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/named-views.png)
+- **Formatted / Raw**: the *Raw* button shows the values as they are stored (numbers without format, ISO dates,
+  `true`/`false`, `?` for unknown) instead of the ABL-formatted ones.
 - **Selection**: click / Ctrl+click / Shift+click, Ctrl+A selects all, Ctrl+C copies as TSV. The footer shows the selected count and Σ/min/max/avg of the first numeric column.
 - **Count** counts all records matching the query. Shift+Del clears the query and filters.
 
@@ -132,6 +146,7 @@ metaschema/VST table.
 - **Favourites**: ★ in the data panel or *Add to Favourites* on a table. Favourites are database independent and can
   be grouped. They appear at the top of the tree.
 - **Saved queries**: *Queries* button → save the current query (query, filters and sort), apply or delete saved ones.
+  When a view is applied, the query can remember it: opening the query applies the view too.
 - **Compare**: select two records → *Compare* opens a diff editor.
 - **Dig into table under cursor**: Ctrl+Alt+D in an ABL editor opens the table named under the cursor.
 
@@ -291,6 +306,8 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.panel.titleTemplate` | `<TABLE> · <DB>` | Data panel title |
 | `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
 | `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
+| `datadigger.query.filterAsYouType` | `false` | Run the query while typing in the column filters |
+| `datadigger.query.filterDelay` | `500` | Milliseconds after the last key before a filter runs |
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
 | `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
 | `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples |

@@ -5,6 +5,8 @@ import type { TablePanel, TablePanelRegistry } from '../data/tablePanel';
 import type { RecordValues } from '../query/types';
 import type { SchemaNode, SchemaTreeProvider } from '../schema/schemaTree';
 import { DEFAULT_GROUP, FavouritesStore, SavedQuery, SavedQueryStore } from '../state/favourites';
+import { EMPTY_LAYOUT } from '../data/messages';
+import type { ViewStore } from '../state/stores';
 import type { Logger } from '../util/logger';
 import { asTableRef } from './schemaCommands';
 
@@ -29,6 +31,8 @@ interface PanelArg {
   rowids?: string[];
   name?: string;
   group?: string;
+  /** saveQuery: view remembered with the query (null = none) */
+  view?: string | null;
 }
 
 export function registerProductivityCommands(
@@ -37,6 +41,7 @@ export function registerProductivityCommands(
   tree: SchemaTreeProvider,
   favourites: FavouritesStore,
   queries: SavedQueryStore,
+  views: ViewStore,
   logger: Logger,
 ): vscode.Disposable[] {
   const docs = new RecordDocuments();
@@ -80,7 +85,9 @@ export function registerProductivityCommands(
       }
     };
 
-  const applySaved = (panel: TablePanel, q: SavedQuery) => {
+  const applySaved = async (panel: TablePanel, q: SavedQuery) => {
+    const layout = q.view ? views.get(panel.ref.db, panel.ref.table, q.view) : undefined;
+    if (q.view && layout) await panel.applyView(q.view, layout);
     panel.post({ type: 'setQuery', where: q.where, run: true, filters: q.filters, sort: q.sort });
   };
 
@@ -157,7 +164,15 @@ export function registerProductivityCommands(
         if (!last) throw new Error('Run a query first');
         const name = arg?.name ?? (await vscode.window.showInputBox({ prompt: `Name of the query on ${panel.ref.table}`, value: last.userWhere?.slice(0, 40) }));
         if (!name) return undefined;
-        const q: SavedQuery = { name, where: last.userWhere ?? '', filters: last.filters ?? {}, sort: last.sort };
+        let view = arg?.view === undefined ? undefined : (arg.view ?? undefined);
+        if (arg?.view === undefined && !arg?.name && panel.currentView) {
+          const keep = await vscode.window.showQuickPick([`Remember the view "${panel.currentView}" with the query`, 'Do not remember a view'], {
+            placeHolder: `Query "${name}"`,
+          });
+          if (!keep) return undefined;
+          if (keep.startsWith('Remember')) view = panel.currentView;
+        }
+        const q: SavedQuery = { name, where: last.userWhere ?? '', filters: last.filters ?? {}, sort: last.sort, ...(view ? { view } : {}) };
         await queries.save(panel.ref.db, panel.ref.table, q);
         panel.post({ type: 'info', message: `Query "${name}" saved` });
         return q;
@@ -181,7 +196,7 @@ export function registerProductivityCommands(
             { label: '$(save) Save the current query…', save: true },
             ...list.map((x) => ({
               label: x.name,
-              description: [x.where, ...Object.entries(x.filters).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(' · '),
+              description: [x.where, ...Object.entries(x.filters).map(([k, v]) => `${k}: ${v}`), x.view ? `view ${x.view}` : ''].filter(Boolean).join(' · '),
               q: x,
               buttons: [{ iconPath: new vscode.ThemeIcon('trash'), tooltip: 'Delete' }],
             })),
@@ -207,7 +222,7 @@ export function registerProductivityCommands(
         }
         if (!q) throw new Error('Saved query not found');
         panel.reveal();
-        applySaved(panel, q);
+        await applySaved(panel, q);
         return q;
       }),
     ),
@@ -220,6 +235,92 @@ export function registerProductivityCommands(
         await queries.remove(panel.ref.db, panel.ref.table, name);
       }),
     ),
+
+    // ---------------------------------------------------------------- named views
+    vscode.commands.registerCommand(
+      'datadigger.saveView',
+      wrap(async (arg?: PanelArg) => {
+        const panel = panelOf(arg);
+        const { db, table } = panel.ref;
+        const name =
+          arg?.name ??
+          (await vscode.window.showInputBox({
+            prompt: `Save the current columns of ${table} (visible fields, order, formats, widths) as`,
+            value: panel.currentView ?? '',
+            validateInput: (v) => (v.trim() ? undefined : 'Enter a name'),
+          }));
+        if (!name?.trim()) return undefined;
+        const layout = panel.currentLayout;
+        await views.save(db, table, name, layout);
+        await panel.applyView(name.trim(), layout);
+        panel.post({ type: 'info', message: `View "${name.trim()}" saved` });
+        return name.trim();
+      }),
+    ),
+    vscode.commands.registerCommand(
+      'datadigger.openView',
+      wrap(async (arg?: PanelArg) => {
+        const panel = panelOf(arg);
+        const { db, table } = panel.ref;
+        let name = arg?.name;
+        if (name === undefined) {
+          type Item = vscode.QuickPickItem & { view?: string; save?: boolean; reset?: boolean };
+          const items: Item[] = [
+            { label: '$(save) Save the current columns as a view…', save: true },
+            { label: '$(discard) Default columns', description: 'all fields in schema order', reset: true },
+            ...views.names(db, table).map((v) => ({
+              label: v,
+              description: v === panel.currentView ? 'current' : undefined,
+              view: v,
+              buttons: [{ iconPath: new vscode.ThemeIcon('trash'), tooltip: 'Delete' }],
+            })),
+          ];
+          const qp = vscode.window.createQuickPick<Item>();
+          qp.items = items;
+          qp.placeholder = `Views of ${table}`;
+          const picked = await new Promise<Item | undefined>((resolve) => {
+            qp.onDidAccept(() => resolve(qp.selectedItems[0]));
+            qp.onDidHide(() => resolve(undefined));
+            qp.onDidTriggerItemButton(async (e) => {
+              if (e.item.view) {
+                await views.remove(db, table, e.item.view);
+                qp.items = qp.items.filter((i) => i !== e.item);
+              }
+            });
+            qp.show();
+          });
+          qp.dispose();
+          if (!picked) return undefined;
+          if (picked.save) return vscode.commands.executeCommand('datadigger.saveView', { panelKey: panel.key });
+          if (picked.reset) {
+            await panel.applyView(undefined, { ...EMPTY_LAYOUT });
+            return '';
+          }
+          name = picked.view!;
+        }
+        if (!name) {
+          await panel.applyView(undefined, { ...EMPTY_LAYOUT });
+          return '';
+        }
+        const layout = views.get(db, table, name);
+        if (!layout) throw new Error(`No view "${name}" for ${table}`);
+        panel.reveal();
+        await panel.applyView(name, layout);
+        return name;
+      }),
+    ),
+    vscode.commands.registerCommand(
+      'datadigger.deleteView',
+      wrap(async (arg?: PanelArg) => {
+        const panel = panelOf(arg);
+        const { db, table } = panel.ref;
+        const name = arg?.name ?? (await vscode.window.showQuickPick(views.names(db, table), { placeHolder: `Delete a view of ${table}` }));
+        if (!name) return undefined;
+        await views.remove(db, table, name);
+        return name;
+      }),
+    ),
+    vscode.commands.registerCommand('datadigger.row.views', (arg?: PanelArg) => vscode.commands.executeCommand('datadigger.openView', { panelKey: arg?.panelKey })),
 
     // ---------------------------------------------------------------- compare
     vscode.commands.registerCommand(

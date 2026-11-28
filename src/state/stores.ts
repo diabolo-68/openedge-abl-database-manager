@@ -79,6 +79,40 @@ export class LayoutStore {
   }
 }
 
+/** Named views per table: column sets (visible fields, order, formats, widths) saved under a name */
+export class ViewStore {
+  constructor(private readonly store: KeyValueStore) {}
+
+  private key(db: string, table: string): string {
+    return `views:${tableKey(db, table)}`;
+  }
+
+  private all(db: string, table: string): Record<string, TableLayout> {
+    return { ...(this.store.get<Record<string, TableLayout>>(this.key(db, table)) ?? {}) };
+  }
+
+  names(db: string, table: string): string[] {
+    return Object.keys(this.all(db, table)).sort((a, b) => a.localeCompare(b));
+  }
+
+  get(db: string, table: string, name: string): TableLayout | undefined {
+    const l = this.all(db, table)[name];
+    return l ? { ...EMPTY_LAYOUT, ...l } : undefined;
+  }
+
+  async save(db: string, table: string, name: string, layout: TableLayout): Promise<void> {
+    const n = name.trim();
+    if (!n) throw new Error('View name is empty');
+    await this.store.update(this.key(db, table), { ...this.all(db, table), [n]: JSON.parse(JSON.stringify(layout)) });
+  }
+
+  async remove(db: string, table: string, name: string): Promise<void> {
+    const all = this.all(db, table);
+    delete all[name];
+    await this.store.update(this.key(db, table), Object.keys(all).length ? all : undefined);
+  }
+}
+
 /** Query history per table, most recent first, failed queries are never added */
 export class HistoryStore {
   constructor(

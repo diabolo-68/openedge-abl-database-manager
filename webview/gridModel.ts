@@ -126,3 +126,10 @@ export function isNumericType(type: string): boolean {
 export function historyStep(current: number, delta: number, length: number): number {
   return Math.max(-1, Math.min(length - 1, current + delta));
 }
+
+/** Raw display of a value: numbers as they are, ISO dates, logical true/false, unknown as ? */
+export function rawText(v: unknown): string {
+  if (v === null || v === undefined) return '?';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  return String(v);
+}

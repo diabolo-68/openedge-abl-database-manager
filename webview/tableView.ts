@@ -3,7 +3,8 @@ import { EMPTY_LAYOUT } from '../src/data/messages';
 import { SortSpec, toggleSort } from '../src/query/queryBuilder';
 import type { QueryColumn, QueryRow } from '../src/query/types';
 import { columnsFromFields } from '../src/data/columns';
-import { Selection, aggregate, historyStep, isNumericType, moveField, rowsToTsv, setFormat, toggleHidden, visibleColumns } from './gridModel';
+import { CompletionContext, CompletionItem, applyCompletion, completionContext, completions } from './completion';
+import { Selection, aggregate, historyStep, isNumericType, moveField, rawText, rowsToTsv, setFormat, toggleHidden, visibleColumns } from './gridModel';
 
 export interface HostApi {
   postMessage(msg: FromWebview): void;
@@ -15,6 +16,8 @@ interface PersistedState {
   where: string;
   filters: Record<string, string>;
   sort: SortSpec[];
+  /** raw values instead of the ABL-formatted ones */
+  raw?: boolean;
 }
 
 type Attrs = Record<string, string | number | boolean | undefined | ((e: Event) => void)>;
@@ -49,6 +52,12 @@ export class TableView {
   private lastMs = 0;
   private total?: number;
   private draft = '';
+  /** grid shows raw values (Formatted / Raw toggle) */
+  raw = false;
+  /** name of the applied view (undefined once the layout is changed) */
+  viewName?: string;
+  private filterTimer?: ReturnType<typeof setTimeout>;
+  private completion?: { ctx: CompletionContext; items: CompletionItem[]; index: number };
 
   readonly el: {
     query: HTMLTextAreaElement;
@@ -60,6 +69,9 @@ export class TableView {
     tbody: HTMLTableSectionElement;
     columnsPanel: HTMLElement;
     selection: HTMLElement;
+    completions: HTMLUListElement;
+    raw: HTMLButtonElement;
+    views: HTMLButtonElement;
   };
 
   constructor(
@@ -70,6 +82,7 @@ export class TableView {
     if (saved) {
       this.filters = saved.filters ?? {};
       this.sort = saved.sort ?? [];
+      this.raw = !!saved.raw;
     }
     const query = h('textarea', {
       id: 'query',
@@ -79,7 +92,12 @@ export class TableView {
       placeholder: 'WHERE clause, e.g.  country = "USA" and creditlimit > 1000   (Ctrl+Enter to run, ↑/↓ history)',
       'aria-label': 'Query (WHERE clause)',
       onkeydown: (e: Event) => this.onQueryKey(e as KeyboardEvent),
+      oninput: () => {
+        if (this.completion) this.openCompletion();
+      },
+      onblur: () => this.closeCompletion(),
     });
+    const completionList = h('ul', { id: 'completions', role: 'listbox', 'aria-label': 'Completions', hidden: true });
     if (saved?.where) query.value = saved.where;
     const thead = h('thead');
     const tbody = h('tbody');
@@ -89,6 +107,17 @@ export class TableView {
     const selection = h('span', { id: 'selection' });
     const error = h('div', { id: 'error', role: 'alert', hidden: true });
     const columnsPanel = h('div', { id: 'columnsPanel', hidden: true });
+    const raw = h(
+      'button',
+      {
+        id: 'raw',
+        title: 'Show the raw values (numbers, ISO dates, true/false, ? for unknown) instead of the ABL-formatted ones',
+        'aria-pressed': String(this.raw),
+        onclick: () => this.toggleRaw(),
+      },
+      'Raw',
+    );
+    const views = h('button', { id: 'views', title: 'Named views: save / apply column sets', onclick: () => this.action('views') }, 'Views');
     const toolbar = h(
       'div',
       { id: 'toolbar' },
@@ -98,6 +127,8 @@ export class TableView {
       h('button', { id: 'count', title: 'Count records', onclick: () => this.count() }, 'Count'),
       h('button', { id: 'clear', title: 'Clear query and filters (Shift+Del)', onclick: () => this.clearAll() }, 'Clear'),
       h('button', { id: 'columns', title: 'Show / hide / order columns and formats', onclick: () => this.toggleColumnsPanel() }, 'Columns'),
+      views,
+      raw,
       h('button', { id: 'queries', title: 'Saved queries (save / apply / delete)', onclick: () => this.action('queries') }, 'Queries'),
       h('button', { id: 'favourite', title: 'Add / remove the table from the favourites', 'aria-label': 'Toggle favourite', onclick: () => this.action('favourite') }, '★'),
       h('span', { className: 'sep' }),
@@ -113,7 +144,7 @@ export class TableView {
       h('button', { id: 'import', className: 'edit-only', title: 'Load records from a CSV, JSON or .d file (Ctrl+L)', onclick: () => this.action('import') }, 'Load'),
     );
     const footer = h('div', { id: 'footer' }, status, selection);
-    root.replaceChildren(toolbar, error, columnsPanel, grid, footer);
+    root.replaceChildren(toolbar, error, columnsPanel, grid, footer, completionList);
     root.addEventListener('keydown', (e) => {
       if (!e.altKey || e.ctrlKey) return;
       const k = e.key.toLowerCase();
@@ -128,12 +159,13 @@ export class TableView {
         this.el.grid.focus();
       }
     });
-    this.el = { query, status, error, grid, table, thead, tbody, columnsPanel, selection };
+    this.el = { query, status, error, grid, table, thead, tbody, columnsPanel, selection, completions: completionList, raw, views };
+    this.root.classList.toggle('raw', this.raw);
     this.updateStatus();
   }
 
   private persist(): void {
-    this.host.setState({ where: this.el.query.value, filters: this.filters, sort: this.sort } satisfies PersistedState);
+    this.host.setState({ where: this.el.query.value, filters: this.filters, sort: this.sort, raw: this.raw } satisfies PersistedState);
   }
 
   receive(msg: ToWebview): void {
@@ -141,6 +173,7 @@ export class TableView {
       case 'init':
         this.init = msg;
         this.layout = { ...EMPTY_LAYOUT, ...msg.layout };
+        this.setViewName(msg.view);
         this.history = msg.history;
         if (msg.where) this.el.query.value = msg.where;
         this.columns = this.columnsFromInit(msg);
@@ -203,7 +236,9 @@ export class TableView {
         if (msg.run) this.run();
         break;
       case 'layout':
-        this.layout = msg.layout;
+        this.layout = { ...EMPTY_LAYOUT, ...msg.layout };
+        this.setViewName(msg.view);
+        if (!this.el.columnsPanel.hidden) this.renderColumnsPanel();
         this.renderHeader();
         this.renderBody();
         break;
@@ -237,9 +272,9 @@ export class TableView {
 
   /** Row action (handled by the extension: editor / delete confirmation) */
   action(action: RowAction): void {
-    const always: RowAction[] = ['view', 'export', 'compare', 'queries', 'favourite', 'generate'];
+    const always: RowAction[] = ['view', 'export', 'compare', 'queries', 'favourite', 'generate', 'views'];
     if (this.readOnly && !always.includes(action)) return;
-    const noRows: RowAction[] = ['add', 'import', 'queries', 'favourite', 'generate'];
+    const noRows: RowAction[] = ['add', 'import', 'queries', 'favourite', 'generate', 'views'];
     const rowids = noRows.includes(action) ? [] : this.selectedRowids();
     if (action === 'compare' && rowids.length !== 2) {
       this.showError('Select exactly two records to compare');
@@ -262,6 +297,8 @@ export class TableView {
 
   // ---------------------------------------------------------------- actions
   run(): void {
+    clearTimeout(this.filterTimer);
+    this.filterTimer = undefined;
     this.persist();
     this.host.postMessage({ type: 'run', where: this.el.query.value, filters: { ...this.filters }, sort: [...this.sort] });
   }
@@ -330,15 +367,119 @@ export class TableView {
 
   updateLayout(layout: TableLayout): void {
     this.layout = layout;
+    this.setViewName(undefined);
     this.host.postMessage({ type: 'layout', layout });
     this.renderHeader();
     this.renderBody();
     if (!this.el.columnsPanel.hidden) this.renderColumnsPanel();
   }
 
+  setViewName(name?: string): void {
+    this.viewName = name;
+    this.el.views.textContent = name ? `View: ${name}` : 'Views';
+  }
+
+  /** Formatted / Raw toggle */
+  toggleRaw(force?: boolean): void {
+    this.raw = force ?? !this.raw;
+    this.el.raw.setAttribute('aria-pressed', String(this.raw));
+    this.root.classList.toggle('raw', this.raw);
+    this.persist();
+    this.renderBody();
+  }
+
+  cellText(row: QueryRow, i: number): string {
+    return this.raw ? rawText(row.v[i]) : (row.d[i] ?? '');
+  }
+
+  // ---------------------------------------------------------------- completion
+  /** Opens (or refreshes) the completion list for the word at the caret */
+  openCompletion(): void {
+    const q = this.el.query;
+    const caret = q.selectionStart ?? q.value.length;
+    const ctx = completionContext(q.value, caret);
+    const items = ctx ? completions(ctx.prefix, this.init?.fields ?? []) : [];
+    if (!ctx || !items.length) {
+      this.closeCompletion();
+      return;
+    }
+    this.completion = { ctx, items, index: 0 };
+    this.renderCompletion();
+  }
+
+  closeCompletion(): void {
+    this.completion = undefined;
+    this.el.completions.hidden = true;
+    this.el.query.removeAttribute('aria-activedescendant');
+  }
+
+  acceptCompletion(index = this.completion?.index ?? 0): void {
+    const c = this.completion;
+    if (!c) return;
+    const q = this.el.query;
+    const caret = q.selectionStart ?? q.value.length;
+    const r = applyCompletion(q.value, c.ctx, caret, c.items[index].label);
+    q.value = r.text;
+    q.setSelectionRange(r.caret, r.caret);
+    this.closeCompletion();
+    this.persist();
+  }
+
+  private renderCompletion(): void {
+    const c = this.completion!;
+    const list = this.el.completions;
+    list.replaceChildren(
+      ...c.items.map((it, i) =>
+        h(
+          'li',
+          {
+            id: `cmp-${i}`,
+            role: 'option',
+            className: `${it.kind}${i === c.index ? ' active' : ''}`,
+            'aria-selected': String(i === c.index),
+            onmousedown: (e: Event) => {
+              e.preventDefault(); // keep the focus in the query editor
+              this.acceptCompletion(i);
+            },
+          },
+          h('span', { className: 'label', text: it.label }),
+          h('span', { className: 'detail', text: it.detail ?? it.kind }),
+        ),
+      ),
+    );
+    list.hidden = false;
+    const r = this.el.query.getBoundingClientRect();
+    list.style.left = `${Math.round(r.left)}px`;
+    list.style.top = `${Math.round(r.bottom + 2)}px`;
+    this.el.query.setAttribute('aria-activedescendant', `cmp-${c.index}`);
+    list.querySelector<HTMLElement>('li.active')?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  /** Keys of the open completion list; true when handled */
+  private onCompletionKey(e: KeyboardEvent): boolean {
+    const c = this.completion;
+    if (!c) return false;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      c.index = (c.index + (e.key === 'ArrowDown' ? 1 : -1) + c.items.length) % c.items.length;
+      this.renderCompletion();
+    } else if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') {
+      this.acceptCompletion();
+    } else if (e.key === 'Escape') {
+      this.closeCompletion();
+    } else return false;
+    e.preventDefault();
+    return true;
+  }
+
   // ---------------------------------------------------------------- events
   private onQueryKey(e: KeyboardEvent): void {
     const q = this.el.query;
+    if (e.key === ' ' && e.ctrlKey) {
+      e.preventDefault();
+      this.openCompletion();
+      return;
+    }
+    if (this.onCompletionKey(e)) return;
     const single = !this.root.classList.contains('expanded');
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || single)) {
       e.preventDefault();
@@ -444,7 +585,7 @@ export class TableView {
     const finish = (commit: boolean) => {
       if (done) return;
       done = true;
-      td.textContent = row.d[idx] ?? '';
+      td.textContent = this.cellText(row, idx);
       if (commit && input.value !== td.dataset.orig) this.host.postMessage({ type: 'inlineEdit', rowid: row.r, key: col.key, value: input.value, original });
     };
     td.dataset.orig = input.value;
@@ -502,6 +643,11 @@ export class TableView {
           const t = e.target as HTMLInputElement;
           this.setFilter(c.key, t.value);
           t.classList.toggle('active', !!t.value.trim());
+          const delay = this.init?.filterDelay ?? 0;
+          if (delay > 0) {
+            clearTimeout(this.filterTimer);
+            this.filterTimer = setTimeout(() => this.run(), delay);
+          }
         },
         onkeydown: (e: Event) => {
           const k = e as KeyboardEvent;
@@ -527,8 +673,7 @@ export class TableView {
       className: this.selection.has(i) ? 'selected' : undefined,
     });
     for (let k = 0; k < cols.length; k++) {
-      const v = row.d[idx[k]];
-      const td = h('td', { className: isNumericType(cols[k].type) ? 'num' : undefined }, v ?? '');
+      const td = h('td', { className: isNumericType(cols[k].type) ? 'num' : undefined }, this.cellText(row, idx[k]));
       if (row.v[idx[k]] === null) td.classList.add('unknown');
       const col = cols[k];
       td.addEventListener('dblclick', (e) => {

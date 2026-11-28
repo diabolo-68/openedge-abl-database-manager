@@ -88,6 +88,8 @@ export interface SavedQuery {
   where: string;
   filters: Record<string, string>;
   sort: SortSpec[];
+  /** named view applied with the query */
+  view?: string;
 }
 
 /** Named queries per table */

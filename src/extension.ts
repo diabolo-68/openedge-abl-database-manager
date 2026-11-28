@@ -18,7 +18,7 @@ import { registerEnvironmentCommands } from './commands/environmentCommands';
 import { registerToolCommands } from './commands/toolCommands';
 import { MonitorRegistry, registerMonitorCommands } from './commands/monitorCommands';
 import { FavouritesStore, SavedQueryStore } from './state/favourites';
-import { CachedStore, HistoryStore, LayoutStore } from './state/stores';
+import { CachedStore, HistoryStore, LayoutStore, ViewStore } from './state/stores';
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
@@ -74,6 +74,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
 
   const favourites = new FavouritesStore(globalStore);
   const savedQueries = new SavedQueryStore(globalStore);
+  const views = new ViewStore(globalStore);
   const tree = new SchemaTreeProvider(sessions, context.workspaceState, favourites);
   const view = vscode.window.createTreeView<SchemaNode>('datadigger.schema', { treeDataProvider: tree, showCollapseAll: true });
   context.subscriptions.push(
@@ -101,7 +102,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
     ...registerDataCommands(sessions, panels),
     ...registerRowCommands(panels, editors, context.extensionUri, context.globalStorageUri.fsPath, logger),
     ...registerExportCommands(sessions, panels, logger),
-    ...registerProductivityCommands(sessions, panels, tree, favourites, savedQueries, logger),
+    ...registerProductivityCommands(sessions, panels, tree, favourites, savedQueries, views, logger),
     ...registerCodegenCommands(sessions, panels, logger),
     ...registerEnvironmentCommands(sessions, tree, context.globalStorageUri.fsPath),
     ...registerToolCommands(sessions, path.join(context.extensionPath, 'abl'), context.globalStorageUri.fsPath, logger),

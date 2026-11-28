@@ -53,6 +53,8 @@ export class TablePanel implements vscode.Disposable {
   private disposed = false;
   private ready = false;
   private pendingQuery?: { where: string; run: boolean };
+  /** name of the applied view, until the layout is changed */
+  private view?: string;
 
   constructor(
     readonly session: ProjectSession,
@@ -91,6 +93,25 @@ export class TablePanel implements vscode.Disposable {
 
   get currentColumns(): QueryColumn[] {
     return this.columns;
+  }
+
+  get currentView(): string | undefined {
+    return this.view;
+  }
+
+  /** Current column set (visible fields, order, formats, widths) */
+  get currentLayout(): TableLayout {
+    return this.services.layouts.get(this.ref.db, this.ref.table);
+  }
+
+  /** Applies a named view; re-runs the last query when the formats change */
+  async applyView(name: string | undefined, layout: TableLayout): Promise<void> {
+    const formatsBefore = JSON.stringify(this.currentLayout.formats);
+    await this.saveLayout(layout, false);
+    this.view = name;
+    this.post({ type: 'layout', layout: this.currentLayout, view: name });
+    const last = this.last;
+    if (last && formatsBefore !== JSON.stringify(this.currentLayout.formats)) await this.run(last.userWhere ?? '', last.filters ?? {}, last.sort);
   }
 
   get loadedRows(): number {
@@ -141,6 +162,7 @@ export class TablePanel implements vscode.Disposable {
       batchSize: cfg.get<number>('batchSize', 200),
       autoRun: cfg.get<boolean>('autoRun', true),
       dateFormat: cfg.get<'dmy' | 'mdy' | 'ymd'>('dateFormat', 'dmy'),
+      filterDelay: cfg.get<boolean>('filterAsYouType', false) ? Math.max(100, cfg.get<number>('filterDelay', 500)) : 0,
     };
   }
 
@@ -167,6 +189,7 @@ export class TablePanel implements vscode.Disposable {
           await this.count();
           break;
         case 'layout':
+          this.view = undefined;
           await this.saveLayout(msg.layout);
           break;
         case 'copy':
@@ -227,6 +250,8 @@ export class TablePanel implements vscode.Disposable {
       autoRun: pending ? pending.run : cfg.autoRun,
       inlineEdit: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('inlineEditing', false) && !this.readOnly,
       filters: hintFilters,
+      filterDelay: cfg.filterDelay,
+      view: this.view,
       accent: databaseColor(vscode.workspace.getConfiguration('datadigger').get<Record<string, string>>('databaseColors'), db),
     });
   }
@@ -325,13 +350,13 @@ export class TablePanel implements vscode.Disposable {
     }
   }
 
-  private async saveLayout(layout: TableLayout): Promise<void> {
+  private async saveLayout(layout: TableLayout, notify = true): Promise<void> {
     const before = this.services.layouts.get(this.ref.db, this.ref.table);
     const empty = !layout.hidden.length && !layout.order.length && !Object.keys(layout.formats).length && !Object.keys(layout.widths).length;
     // an empty layout is a reset: forget it, so defaults (e.g. CustomShowField hooks) apply again
     if (empty) await this.services.layouts.reset(this.ref.db, this.ref.table);
     else await this.services.layouts.set(this.ref.db, this.ref.table, layout);
-    if (JSON.stringify(before.formats) !== JSON.stringify(layout.formats)) this.post({ type: 'info', message: 'Formats changed — re-run the query to apply them' });
+    if (notify && JSON.stringify(before.formats) !== JSON.stringify(layout.formats)) this.post({ type: 'info', message: 'Formats changed — re-run the query to apply them' });
   }
 
   get isReadOnly(): boolean {

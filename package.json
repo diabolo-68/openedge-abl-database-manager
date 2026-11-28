@@ -230,6 +230,28 @@
         "category": "DataDigger"
       },
       {
+        "command": "datadigger.saveView",
+        "title": "Save Columns as View…",
+        "category": "DataDigger",
+        "icon": "$(save)"
+      },
+      {
+        "command": "datadigger.openView",
+        "title": "Views…",
+        "category": "DataDigger",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "datadigger.deleteView",
+        "title": "Delete View…",
+        "category": "DataDigger"
+      },
+      {
+        "command": "datadigger.row.views",
+        "title": "Views",
+        "category": "DataDigger"
+      },
+      {
         "command": "datadigger.row.compare",
         "title": "Compare Two Records",
         "category": "DataDigger"
@@ -495,6 +517,17 @@
           "default": 20000,
           "minimum": 0,
           "description": "Maximum number of records loaded in a data panel while scrolling (0 = no limit). Use Export for more."
+        },
+        "datadigger.query.filterAsYouType": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run the query while typing in the column filters (after `#datadigger.query.filterDelay#`). Enter always runs it."
+        },
+        "datadigger.query.filterDelay": {
+          "type": "number",
+          "default": 500,
+          "minimum": 100,
+          "description": "Milliseconds after the last key before a filter runs (with `#datadigger.query.filterAsYouType#`)."
         },
         "datadigger.tables.showSequences": {
           "type": "boolean",
@@ -864,6 +897,10 @@
         },
         {
           "command": "datadigger.row.queries",
+          "when": "false"
+        },
+        {
+          "command": "datadigger.row.views",
           "when": "false"
         },
         {

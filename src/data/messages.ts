@@ -34,6 +34,10 @@ export interface InitMessage {
   filters?: Record<string, string>;
   /** accent colour of the database (datadigger.databaseColors) */
   accent?: string;
+  /** filter as you type: delay in ms after the last key (0 / undefined = only on Enter) */
+  filterDelay?: number;
+  /** name of the view the layout comes from */
+  view?: string;
 }
 
 export type ToWebview =
@@ -45,7 +49,7 @@ export type ToWebview =
   | { type: 'history'; history: string[] }
   | { type: 'insert'; text: string }
   | { type: 'setQuery'; where: string; run: boolean; filters?: Record<string, string>; sort?: SortSpec[] }
-  | { type: 'layout'; layout: TableLayout }
+  | { type: 'layout'; layout: TableLayout; view?: string }
   | { type: 'info'; message: string }
   | { type: 'rowsChanged'; updated: QueryRow[]; added: QueryRow[]; removed: string[] };
 
@@ -60,7 +64,7 @@ export type FromWebview =
   | { type: 'action'; action: RowAction; rowids: string[]; column?: string }
   | { type: 'inlineEdit'; rowid: string; key: string; value: string; original: unknown };
 
-export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import' | 'compare' | 'queries' | 'favourite' | 'generate';
+export type RowAction = 'edit' | 'add' | 'clone' | 'delete' | 'view' | 'export' | 'import' | 'compare' | 'queries' | 'favourite' | 'generate' | 'views';
 
 export type EditorMode = 'edit' | 'create' | 'clone' | 'view';
 

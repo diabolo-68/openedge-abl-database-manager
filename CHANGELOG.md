@@ -14,7 +14,11 @@ All notable changes to this project are documented here. The format follows
 - **Quick Connect…**: connect a database that is in no project (`datadigger.connections` setting); *Remove Quick Connection* deletes it.
 - **User ID and password**: a connection that needs credentials is marked in the tree; *Set User ID and Password…* stores them in VS Code's SecretStorage (never in settings, files or logs) and reconnects; *Forget User ID and Password* removes them.
 - **Connection check** at start-up (`datadigger.checkConnectionsOnStartup`), on *Refresh* and with *DataDigger: Check Connections*.
-- README screenshots of the tree, the data panel, the record editor, the tools and the connections.
+- **Completion in the query editor** (Ctrl+Space): fields of the table, then ABL keywords and operators.
+- **Filter as you type** in the column filters (`datadigger.query.filterAsYouType`, delay `datadigger.query.filterDelay`); Enter still runs at once.
+- **Formatted / Raw** toggle in the data panel: raw numbers, ISO dates, `true`/`false` and `?` instead of the ABL-formatted values.
+- **Named views**: save the columns of a table (visible fields, order, formats, widths) under a name, switch between them from the *Views* button; a saved query can remember its view.
+- README screenshots of the tree, the data panel, the record editor, the tools, the connections and the query panel (animated).
 
 ### Changed
 - **Databases shared by several projects appear once**: with several OpenEdge projects in the workspace, the DataDigger tree lists the databases (sorted by name) instead of the projects. The projects that use a database follow its name, and the tooltip shows each project's connect string. A local database is recognised by its path, a client-server database by host and port. `datadigger.tree.groupBy` = `project` restores the per-project tree.
