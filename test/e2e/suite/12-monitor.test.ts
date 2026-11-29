@@ -76,6 +76,24 @@ describe('Database monitor (PROMON) with charts', () => {
     await waitFor(() => panel.history.points.length > n, 'sampling resumed');
   });
 
+  it('changes the refresh interval of the running monitor (toolbar)', async () => {
+    assert.strictEqual(panel.interval, 1, 'from the setting');
+    const posted = panel.posted.length;
+    await panel.handle({ type: 'interval', seconds: 2 });
+    assert.strictEqual(panel.interval, 2);
+    assert.deepStrictEqual(panel.posted.slice(posted).find((m) => m.type === 'interval'), { type: 'interval', seconds: 2 }, 'confirmed to the webview');
+    // the timer restarted with the new interval: samples are now about 2 s apart
+    const n = panel.history.points.length;
+    await waitFor(() => panel.history.points.length >= n + 3, '3 more samples', 15000);
+    const t = panel.history.points.slice(-3).map((p) => p.t);
+    assert.ok(t[2] - t[1] >= 1500 && t[1] - t[0] >= 1500, `samples ${t[1] - t[0]} ms and ${t[2] - t[1]} ms apart`);
+    // a value the toolbar cannot send is ignored
+    await panel.handle({ type: 'interval', seconds: 0 });
+    await panel.handle({ type: 'interval', seconds: '5' as unknown as number });
+    assert.strictEqual(panel.interval, 2);
+    await panel.handle({ type: 'interval', seconds: 1 });
+  });
+
   it('plans PROMON on the local database', async () => {
     const r = (await vscode.commands.executeCommand('datadigger.openPromon', { sessionId, db: 's2k', launch: false })) as { plan: PromonPlan };
     assert.match(r.plan.dbPath.replace(/\\/g, '/'), /db\/s2k$/);

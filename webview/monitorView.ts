@@ -1,5 +1,5 @@
 import { CHARTS, DEFAULT_THRESHOLDS, METRICS, MetricHistory, MetricId, Thresholds, formatDuration } from '../src/monitor/metrics';
-import type { FromMonitor, MonitorTab, ToMonitor } from '../src/monitor/messages';
+import { REFRESH_CHOICES, refreshLabel, type FromMonitor, type MonitorTab, type ToMonitor } from '../src/monitor/messages';
 import type { MonitorSample } from '../src/monitor/types';
 import { SERIES_COLORS, formatValue, renderChart } from './chart';
 import { h } from './tableView';
@@ -66,6 +66,15 @@ export class MonitorView {
         this.renderFrame();
         this.render();
         break;
+      case 'interval': {
+        this.interval = msg.seconds;
+        // keep the toolbar (and the keyboard focus on the list); rebuild it only for a value the list does not offer
+        const select = this.header?.querySelector<HTMLSelectElement>('#refresh');
+        if (select && [...select.options].some((o) => o.value === String(msg.seconds))) select.value = String(msg.seconds);
+        else this.renderFrame();
+        this.render();
+        break;
+      }
       case 'error':
         this.header.querySelector('.status')!.textContent = `⚠ ${msg.message}`;
         break;
@@ -83,6 +92,16 @@ export class MonitorView {
     const windowSelect = h('select', { id: 'window', 'aria-label': 'Time window', onchange: (e: Event) => ((this.windowMs = Number((e.target as HTMLSelectElement).value)), this.render()) });
     for (const [label, ms] of WINDOWS) windowSelect.append(h('option', { value: ms, text: label }));
     windowSelect.value = String(this.windowMs);
+    // the interval of the settings may be one that is not offered
+    const choices = [...new Set([...REFRESH_CHOICES, this.interval])].sort((a, b) => a - b);
+    const refreshSelect = h('select', {
+      id: 'refresh',
+      'aria-label': 'Refresh interval',
+      title: 'Refresh interval: seconds between two samples',
+      onchange: (e: Event) => this.host.postMessage({ type: 'interval', seconds: Number((e.target as HTMLSelectElement).value) }),
+    });
+    for (const s of choices) refreshSelect.append(h('option', { value: s, text: `every ${refreshLabel(s)}` }));
+    refreshSelect.value = String(this.interval);
     this.header = h(
       'div',
       { id: 'toolbar' },
@@ -90,6 +109,7 @@ export class MonitorView {
       h('span', { className: 'status', 'aria-live': 'polite' }),
       h('span', { className: 'spacer' }),
       windowSelect,
+      refreshSelect,
       h('button', { id: 'pause', onclick: () => this.host.postMessage({ type: 'pause', paused: !this.paused }) }, this.paused ? '▶ Resume' : '❚❚ Pause'),
       h('button', { id: 'export', title: 'Export the samples as CSV', onclick: () => this.host.postMessage({ type: 'export' }) }, 'Export CSV'),
     );
@@ -114,7 +134,7 @@ export class MonitorView {
     const up = this.last?.counters.upTime;
     const status = this.header.querySelector('.status')!;
     status.textContent = [
-      this.paused ? 'paused' : `every ${this.interval}s`,
+      this.paused ? 'paused' : `every ${refreshLabel(this.interval)}`,
       up !== undefined ? `up ${formatDuration(up)}` : '',
       `${this.history.points.length} samples`,
       ...this.warnings.map((w) => `⚠ ${w}`),

@@ -233,7 +233,8 @@ Right-click a database → *Monitor Database*. The monitor samples the virtual s
 - **tables** like PROMON: users, locks, transactions, storage areas (*Grows* tells whether an area has a variable
   extent), startup parameters.
 
-*Pause* stops the sampling, *Export CSV* writes the samples. Thresholds (`datadigger.monitor.thresholds`: buffer hits,
+The refresh list of the toolbar (1 s to 1 min) changes the interval of that monitor while it runs. *Pause* stops the
+sampling, *Export CSV* writes the samples. Thresholds (`datadigger.monitor.thresholds`: buffer hits,
 lock table, area use, transaction age) show a warning on the database in the tree. A multi-user database is sampled
 from its own backend session, so the monitor never waits behind a query of a data panel (one extra connection); a
 single-user database is sampled through the project session. Open several monitors side by side to compare databases.
@@ -407,7 +408,7 @@ fixture workspace and writes them to `../vscode-extension-pictures/datadigger-re
 | `datadigger.tables.showSequences` | `true` | Show the Sequences node |
 | `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
 | `datadigger.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
-| `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples |
+| `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples when a monitor opens (1 – 3600) |
 | `datadigger.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
 | `datadigger.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
 | `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |

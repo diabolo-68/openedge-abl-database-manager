@@ -665,7 +665,8 @@
           "type": "number",
           "default": 5,
           "minimum": 1,
-          "description": "Database monitor: seconds between two samples of the virtual system tables."
+          "maximum": 3600,
+          "description": "Database monitor: seconds between two samples of the virtual system tables, when a monitor opens. The refresh list of the monitor toolbar changes it for that monitor."
         },
         "datadigger.monitor.historyMinutes": {
           "type": "number",

@@ -5,7 +5,7 @@ import type { AblBackend } from '../backend/backendClient';
 import type { ProjectSession } from '../backend/sessionManager';
 import { isSingleUser } from '../tools/toolLauncher';
 import type { Logger } from '../util/logger';
-import { FromMonitor, MonitorTab, ToMonitor, isMonitorTab } from './messages';
+import { FromMonitor, MonitorTab, ToMonitor, isMonitorTab, MAX_REFRESH_SECONDS, refreshSeconds } from './messages';
 import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv, toPoint, warnings } from './metrics';
 import type { MonitorSample } from './types';
 import { escapeHtml } from '../util/html';
@@ -36,6 +36,8 @@ export class MonitorPanel implements vscode.Disposable {
   private tab: MonitorTab = 'charts';
   private sampling = false;
   private disposed = false;
+  /** chosen in the toolbar; the setting otherwise */
+  private chosenInterval?: number;
   paused = false;
   /** "dedicated session" or "shared session (single-user)" */
   mode = '';
@@ -68,8 +70,24 @@ export class MonitorPanel implements vscode.Disposable {
     return `${sessionId}|${db}`.toLowerCase();
   }
 
-  private get interval(): number {
-    return Math.max(1, vscode.workspace.getConfiguration('datadigger.monitor').get<number>('intervalSeconds', 5));
+  /** Seconds between two samples */
+  get interval(): number {
+    if (this.chosenInterval) return this.chosenInterval;
+    const setting = vscode.workspace.getConfiguration('datadigger.monitor').get<number>('intervalSeconds', 5);
+    // clamped to 1 s – 1 h; a value that is not a number falls back to the default
+    return refreshSeconds(Math.min(MAX_REFRESH_SECONDS, Math.max(1, Math.round(Number(setting))))) ?? 5;
+  }
+
+  /** Change the refresh interval of this monitor (toolbar); the timer restarts with it */
+  setIntervalSeconds(seconds: unknown): void {
+    const s = refreshSeconds(seconds);
+    if (s === undefined) return;
+    this.chosenInterval = s;
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = setInterval(() => void this.sample(), s * 1000);
+    }
+    this.post({ type: 'interval', seconds: s });
   }
 
   private get thresholds(): Thresholds {
@@ -140,7 +158,10 @@ export class MonitorPanel implements vscode.Disposable {
         this.start();
         break;
       case 'pause':
-        this.setPaused(msg.paused);
+        this.setPaused(msg.paused === true);
+        break;
+      case 'interval':
+        this.setIntervalSeconds(msg.seconds);
         break;
       case 'tab':
         if (!isMonitorTab(msg.tab)) return;

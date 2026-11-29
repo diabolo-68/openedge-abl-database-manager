@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as os from 'node:os';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { FromMonitor } from '../../src/monitor/messages';
+import { refreshLabel, refreshSeconds, type FromMonitor } from '../../src/monitor/messages';
 import { CHARTS, DEFAULT_THRESHOLDS, MetricHistory, formatDuration, pointsToCsv, toPoint, warnings } from '../../src/monitor/metrics';
 import { planPromon } from '../../src/monitor/promon';
 import type { MonitorSample } from '../../src/monitor/types';
@@ -25,6 +25,21 @@ function sample(sec: number, c: Partial<Record<string, number>> = {}, extra: Par
     ...extra,
   };
 }
+
+describe('monitor refresh interval', () => {
+  it('accepts whole seconds from 1 s to 1 hour only', () => {
+    expect(refreshSeconds(1)).toBe(1);
+    expect(refreshSeconds(3600)).toBe(3600);
+    for (const bad of [0, -5, 2.5, 3601, Number.NaN, '5', null, undefined]) expect(refreshSeconds(bad)).toBeUndefined();
+  });
+
+  it('labels the intervals', () => {
+    expect(refreshLabel(5)).toBe('5 s');
+    expect(refreshLabel(60)).toBe('1 min');
+    expect(refreshLabel(90)).toBe('90 s');
+    expect(refreshLabel(300)).toBe('5 min');
+  });
+});
 
 describe('monitor metrics', () => {
   it('has no rates for the first sample, but gauges', () => {
@@ -155,7 +170,7 @@ describe('monitor webview', () => {
     expect(tiles).toContain('commits / s=2');
     expect(tiles).toContain('buffer hits=80%');
     expect(document.querySelector('.tile.warn .label')!.textContent).toBe('buffer hits');
-    expect(document.querySelector('.status')!.textContent).toMatch(/every 5s · up 1h 00m · 2 samples · ⚠ buffer hits 80% < 90%/);
+    expect(document.querySelector('.status')!.textContent).toMatch(/every 5 s · up 1h 00m · 2 samples · ⚠ buffer hits 80% < 90%/);
     expect(document.querySelectorAll('.card[data-chart="transactions"] path.series').length).toBeGreaterThan(0);
   });
 
@@ -188,6 +203,27 @@ describe('monitor webview', () => {
     const a = sample(0, {}, { areas: [{ num: 6, name: 'Data', totalBlocks: 100, hiWater: 50, extents: 1, freeBlocks: 1, type: 'Data', variable: true }] });
     view.receive({ type: 'sample', point: toPoint(undefined, a), sample: a, warnings: [] });
     expect(document.querySelector('.card[data-chart="areas"] .note')!.textContent).toMatch(/variable extent/);
+  });
+
+  it('changes the refresh interval from the toolbar', () => {
+    const select = document.getElementById('refresh') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual(['every 1 s', 'every 2 s', 'every 5 s', 'every 10 s', 'every 15 s', 'every 30 s', 'every 1 min']);
+    expect(select.value).toBe('5');
+    select.value = '30';
+    select.dispatchEvent(new Event('change'));
+    expect(sent.pop()).toEqual({ type: 'interval', seconds: 30 });
+    // the extension confirms: the status shows it, the list keeps it selected
+    view.receive({ type: 'interval', seconds: 30 });
+    expect(document.querySelector('.status')!.textContent).toMatch(/^every 30 s/);
+    expect(document.getElementById('refresh')).toBe(select); // not rebuilt: the keyboard focus stays on the list
+    expect(select.value).toBe('30');
+  });
+
+  it('offers the interval of the settings when it is not one of the choices', () => {
+    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 7, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false });
+    const select = document.getElementById('refresh') as HTMLSelectElement;
+    expect(select.value).toBe('7');
+    expect([...select.options].map((o) => o.value)).toEqual(['1', '2', '5', '7', '10', '15', '30', '60']);
   });
 
   it('changes the time window', () => {
