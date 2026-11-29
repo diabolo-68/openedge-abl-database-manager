@@ -5,15 +5,15 @@ import { tableRef } from '../schema/schemaTree';
 import { pickSession } from '../util/pick';
 import { TABLE_TYPES, TableType, effectiveTableTypes } from '../schema/tableFilter';
 
-/** Table types shown in the tree (datadigger.tables.types + the older showHidden / showSystem) */
+/** Table types shown in the tree (ablDbManager.tables.types + the older showHidden / showSystem) */
 function currentTableTypes(): TableType[] {
-  const cfg = vscode.workspace.getConfiguration('datadigger.tables');
+  const cfg = vscode.workspace.getConfiguration('ablDbManager.tables');
   return effectiveTableTypes(cfg.get<string[]>('types'), cfg.get<boolean>('showHidden', false), cfg.get<boolean>('showSystem', false));
 }
 
-/** Writes datadigger.tables.types and retires the older settings */
+/** Writes ablDbManager.tables.types and retires the older settings */
 async function setTableTypes(types: readonly TableType[]): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration('datadigger.tables');
+  const cfg = vscode.workspace.getConfiguration('ablDbManager.tables');
   const ordered = TABLE_TYPES.map((t) => t.type).filter((t) => types.includes(t));
   for (const old of ['showHidden', 'showSystem']) {
     const i = cfg.inspect<boolean>(old);
@@ -66,13 +66,13 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
   };
   updateDescription();
   return [
-    vscode.commands.registerCommand('datadigger.refresh', async () => {
+    vscode.commands.registerCommand('ablDbManager.refresh', async () => {
       for (const s of sessions.list()) s.schema.clear();
       // retry the failed connections of the running backends
-      await vscode.commands.executeCommand('datadigger.checkConnections', { onlyStarted: true });
+      await vscode.commands.executeCommand('ablDbManager.checkConnections', { onlyStarted: true });
       tree.refresh();
     }),
-    vscode.commands.registerCommand('datadigger.filterTables', async (text?: string) => {
+    vscode.commands.registerCommand('ablDbManager.filterTables', async (text?: string) => {
       const value =
         typeof text === 'string'
           ? text
@@ -85,26 +85,26 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
       tree.setFilter(value);
       updateDescription();
     }),
-    vscode.commands.registerCommand('datadigger.clearTableFilter', () => {
+    vscode.commands.registerCommand('ablDbManager.clearTableFilter', () => {
       tree.setFilter('');
       updateDescription();
     }),
-    vscode.commands.registerCommand('datadigger.toggleHiddenTables', async () => {
+    vscode.commands.registerCommand('ablDbManager.toggleHiddenTables', async () => {
       const types = currentTableTypes();
       await setTableTypes(types.includes('hidden') ? types.filter((t) => t !== 'hidden') : [...types, 'hidden']);
     }),
-    vscode.commands.registerCommand('datadigger.toggleSystemTables', async () => {
+    vscode.commands.registerCommand('ablDbManager.toggleSystemTables', async () => {
       const types = currentTableTypes();
       const on = types.includes('metaschema') || types.includes('vst');
       await setTableTypes(on ? types.filter((t) => t !== 'metaschema' && t !== 'vst') : [...types, 'metaschema', 'vst']);
     }),
-    vscode.commands.registerCommand('datadigger.selectTableTypes', async (arg?: { types?: TableType[] }) => {
+    vscode.commands.registerCommand('ablDbManager.selectTableTypes', async (arg?: { types?: TableType[] }) => {
       let types = arg?.types;
       if (!types) {
         const current = new Set(currentTableTypes());
         const picks = await vscode.window.showQuickPick(
           TABLE_TYPES.map((t) => ({ label: t.label, description: t.detail, type: t.type, picked: current.has(t.type) })),
-          { canPickMany: true, title: 'Table types shown in the DataDigger tree' },
+          { canPickMany: true, title: 'Table types shown in the ABL Database Manager tree' },
         );
         if (!picks) return undefined;
         types = picks.map((p) => p.type);
@@ -112,7 +112,7 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
       await setTableTypes(types);
       return currentTableTypes();
     }),
-    vscode.commands.registerCommand('datadigger.filterFields', async (arg?: SchemaNode | { sessionId: string; db: string; table: string; filter?: string }) => {
+    vscode.commands.registerCommand('ablDbManager.filterFields', async (arg?: SchemaNode | { sessionId: string; db: string; table: string; filter?: string }) => {
       const ref = arg && 'kind' in arg ? tableRef(arg) : arg;
       if (!ref) return undefined;
       const current = tree.fieldFilter(ref.sessionId, ref.db, ref.table);
@@ -128,26 +128,26 @@ export function registerSchemaCommands(sessions: SessionManager, tree: SchemaTre
       tree.setFieldFilter(ref.sessionId, ref.db, ref.table, value);
       return value.trim();
     }),
-    vscode.commands.registerCommand('datadigger.clearFieldFilter', (arg?: SchemaNode) => {
+    vscode.commands.registerCommand('ablDbManager.clearFieldFilter', (arg?: SchemaNode) => {
       const ref = arg && 'kind' in arg ? tableRef(arg) : undefined;
       if (ref) tree.setFieldFilter(ref.sessionId, ref.db, ref.table, '');
     }),
-    vscode.commands.registerCommand('datadigger.connectDb', async (arg?: unknown) => {
+    vscode.commands.registerCommand('ablDbManager.connectDb', async (arg?: unknown) => {
       const target = await pickDb(sessions, arg, false);
       if (!target) return;
       const s = sessions.get(target.sessionId)!;
       const st = await s.connectDb(target.db);
-      if (!st.connected) void vscode.window.showErrorMessage(`DataDigger: cannot connect ${target.db}: ${st.error}`);
+      if (!st.connected) void vscode.window.showErrorMessage(`ABL Database Manager: cannot connect ${target.db}: ${st.error}`);
       tree.refresh();
       return st;
     }),
-    vscode.commands.registerCommand('datadigger.disconnectDb', async (arg?: unknown) => {
+    vscode.commands.registerCommand('ablDbManager.disconnectDb', async (arg?: unknown) => {
       const target = await pickDb(sessions, arg, true);
       if (!target) return;
       await sessions.get(target.sessionId)!.disconnectDb(target.db);
       tree.refresh();
     }),
-    vscode.commands.registerCommand('datadigger.copyName', async (arg?: unknown) => {
+    vscode.commands.registerCommand('ablDbManager.copyName', async (arg?: unknown) => {
       const ref = asTableRef(arg);
       if (!ref) return;
       const text = ref.field ? `${ref.table}.${ref.field}` : `${ref.db}.${ref.table}`;

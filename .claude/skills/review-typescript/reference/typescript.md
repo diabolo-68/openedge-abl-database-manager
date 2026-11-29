@@ -55,7 +55,7 @@ imports, commented-out code and TODOs without an issue.
 handler (`void p.catch(log)`). An unhandled rejection in the extension host is lost or kills a test.
 
 **A2. Errors reach the user once, with context.** Commands catch at the top (`wrap()`) and show one message that says
-what failed and why (`DataDigger: cannot connect s2k: …`). Lower layers throw. They neither show messages nor swallow
+what failed and why (`ABL Database Manager: cannot connect s2k: …`). Lower layers throw. They neither show messages nor swallow
 errors.
 
 **A3. `catch` blocks do something.** Handle, rethrow with context, or log with the reason. `catch {}` is allowed only

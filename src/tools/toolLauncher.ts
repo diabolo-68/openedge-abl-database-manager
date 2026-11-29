@@ -89,10 +89,10 @@ export function planTool(env: ToolEnvironment, o: ToolLaunchOptions): ToolPlan {
   if (env.mode === 'gui') {
     if (!gui) throw new Error(`The GUI tools need prowin.exe, which ${env.platform === 'win32' ? `is not in ${env.dlc}\\bin` : 'only exists on Windows'}`);
     ui = 'gui';
-    reason = 'GUI forced by datadigger.tools.mode';
+    reason = 'GUI forced by ablDbManager.tools.mode';
   } else if (env.mode === 'terminal') {
     ui = 'terminal';
-    reason = 'character version forced by datadigger.tools.mode';
+    reason = 'character version forced by ablDbManager.tools.mode';
   } else if (!env.remoteName && gui) {
     ui = 'gui';
     reason = `${where}: GUI version (prowin)`;
@@ -123,7 +123,7 @@ export function planTool(env: ToolEnvironment, o: ToolLaunchOptions): ToolPlan {
   return { ui, ...inTerminal(env.platform, program, all, env.term), program, reason };
 }
 
-/** Connections used by the tool: read-only when DataDigger is read-only */
+/** Connections used by the tool: read-only when ABL Database Manager is read-only */
 export function toolConnections<T extends { connect: string }>(dbs: T[], forceReadOnly: boolean): T[] {
   return dbs.map((d) => (forceReadOnly && !/(^|\s)-RO(\s|$)/i.test(d.connect) ? { ...d, connect: `${d.connect} -RO` } : d));
 }

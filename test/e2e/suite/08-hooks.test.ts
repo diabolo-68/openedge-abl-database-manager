@@ -7,7 +7,7 @@ import { getApi, waitFor } from './helpers';
 
 describe('Phase 8 — customisation hooks', () => {
   let panel: TablePanel | undefined;
-  const cfg = () => vscode.workspace.getConfiguration('datadigger');
+  const cfg = () => vscode.workspace.getConfiguration('ablDbManager');
 
   before(async () => {
     await cfg().update('hooks.procedure', 'hooks/myHooks.p', vscode.ConfigurationTarget.Workspace);
@@ -47,7 +47,7 @@ describe('Phase 8 — customisation hooks', () => {
   });
 
   it('PreSave vetoes are shown in the record editor', async () => {
-    const editor = (await vscode.commands.executeCommand('datadigger.row.add', { panelKey: panel!.key, rowids: [] })) as RecordEditor;
+    const editor = (await vscode.commands.executeCommand('ablDbManager.row.add', { panelKey: panel!.key, rowids: [] })) as RecordEditor;
     await waitFor(() => editor.posted.find((m) => m.type === 'editorInit'), 'editorInit');
     const outcome = await editor.save({ CustNum: 99900, Name: 'forbidden' }, true);
     assert.strictEqual(outcome, undefined);
@@ -58,7 +58,7 @@ describe('Phase 8 — customisation hooks', () => {
 
   it('PreDelete vetoes stop a delete', async () => {
     const r = await panel!.run('CustNum = 3000', {}, []);
-    await vscode.commands.executeCommand('datadigger.row.delete', { panelKey: panel!.key, rowids: [r.rows[0].r], confirm: false });
+    await vscode.commands.executeCommand('ablDbManager.row.delete', { panelKey: panel!.key, rowids: [r.rows[0].r], confirm: false });
     const n = await panel!.session.request<{ count: number }>('query.count', { db: 's2k', table: 'Customer', where: 'CustNum = 3000' });
     assert.strictEqual(n.count, 1);
   });

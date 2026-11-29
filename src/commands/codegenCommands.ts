@@ -32,7 +32,7 @@ export interface GeneratedCode {
 }
 
 export function templateFolder(session: ProjectSession): string {
-  const f = vscode.workspace.getConfiguration('datadigger.codegen').get<string>('templateFolder', '.datadigger/templates');
+  const f = vscode.workspace.getConfiguration('ablDbManager.codegen').get<string>('templateFolder', '.ablDbManager/templates');
   return path.isAbsolute(f) ? f : path.resolve(session.project?.rootDir ?? '.', f);
 }
 
@@ -43,13 +43,13 @@ async function language(ext: string): Promise<string> {
 }
 
 export function registerCodegenCommands(sessions: SessionManager, panels: TablePanelRegistry, logger: Logger): vscode.Disposable[] {
-  const diagnostics = vscode.languages.createDiagnosticCollection('datadigger');
+  const diagnostics = vscode.languages.createDiagnosticCollection('ablDbManager');
 
   const contextFor = async (arg?: GenerateArg | unknown): Promise<{ session: ProjectSession; ctx: CodegenContext }> => {
     const a = arg as GenerateArg | undefined;
     const panel = a?.panelKey ? panels.find(a.panelKey) : undefined;
     const ref = panel ? panel.ref : (asTableRef(arg) ?? panels.active()?.ref);
-    if (!ref) throw new Error('Select a table in the DataDigger tree or open a table first');
+    if (!ref) throw new Error('Select a table in the ABL Database Manager tree or open a table first');
     const session = sessions.get(ref.sessionId);
     if (!session) throw new Error('unknown project');
     const table = await session.schema.table(ref.db, ref.table);
@@ -84,7 +84,7 @@ export function registerCodegenCommands(sessions: SessionManager, panels: TableP
       if (!pick) return undefined;
       id = pick.id;
     }
-    const cfg = vscode.workspace.getConfiguration('datadigger.codegen');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager.codegen');
     const opts: CodegenOptions = { abbreviate: cfg.get<boolean>('abbreviateTypes', false), qualify: cfg.get<boolean>('qualifyDatabase', true), ...(a.options ?? {}) };
     let code: string;
     let ext: string;
@@ -137,11 +137,11 @@ export function registerCodegenCommands(sessions: SessionManager, panels: TableP
         .map((m) => {
           const line = Math.max(0, Math.min(doc.lineCount - 1, (m.row || 1) - 1));
           const d = new vscode.Diagnostic(doc.lineAt(line).range, m.message, r.ok ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error);
-          d.source = 'DataDigger compile';
+          d.source = 'ABL Database Manager compile';
           return d;
         }),
     );
-    if (r.ok) void vscode.window.setStatusBarMessage('$(check) DataDigger: compiles with the connected databases', 4000);
+    if (r.ok) void vscode.window.setStatusBarMessage('$(check) ABL Database Manager: compiles with the connected databases', 4000);
     return r;
   };
 
@@ -151,18 +151,18 @@ export function registerCodegenCommands(sessions: SessionManager, panels: TableP
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
 
   return [
     diagnostics,
-    vscode.commands.registerCommand('datadigger.generateCode', wrap(generate)),
-    vscode.commands.registerCommand('datadigger.compileCheck', wrap(compileCheck)),
-    vscode.commands.registerCommand('datadigger.row.generate', wrap(generate)),
+    vscode.commands.registerCommand('ablDbManager.generateCode', wrap(generate)),
+    vscode.commands.registerCommand('ablDbManager.compileCheck', wrap(compileCheck)),
+    vscode.commands.registerCommand('ablDbManager.row.generate', wrap(generate)),
     vscode.commands.registerCommand(
-      'datadigger.openTemplateFolder',
+      'ablDbManager.openTemplateFolder',
       wrap(async (arg?: unknown) => {
         const s = await pickSession(sessions, arg);
         if (!s) return;
@@ -173,7 +173,7 @@ export function registerCodegenCommands(sessions: SessionManager, panels: TableP
           fs.writeFileSync(
             sample,
             [
-              '{{! DataDigger Reloaded user template — see README "Generate your own code" }}',
+              '{{! OpenEdge ABL - Database Manager user template — see README "Generate your own code" }}',
               '/* {{db}}.{{tableName}} generated {{date}} */',
               'define temp-table tt{{tableName}} no-undo',
               '{{#fields}}{{^isLob}}  field {{name}} as {{ablType}}{{#isExtent}} extent {{extent}}{{/isExtent}} label "{{label}}"',

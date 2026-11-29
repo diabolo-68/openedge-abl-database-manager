@@ -32,7 +32,7 @@ export interface InitMessage {
   inlineEdit: boolean;
   /** initial column filters (GetFilterValue hook) */
   filters?: Record<string, string>;
-  /** accent colour of the database (datadigger.databaseColors) */
+  /** accent colour of the database (ablDbManager.databaseColors) */
   accent?: string;
   /** filter as you type: delay in ms after the last key (0 / undefined = only on Enter) */
   filterDelay?: number;

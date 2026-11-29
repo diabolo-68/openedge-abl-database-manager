@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Package and publish DataDigger Reloaded to VS Code Marketplace and OpenVSX.
+    Package and publish OpenEdge ABL - Database Manager to VS Code Marketplace and OpenVSX.
 .DESCRIPTION
     Windows wrapper around publish.js, which has the logic.
     Tokens are read from environment variables VSCE_PAT and OVSX_PAT.

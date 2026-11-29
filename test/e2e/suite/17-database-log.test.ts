@@ -16,7 +16,7 @@ describe('Database log viewer', () => {
   let panel: LogPanel;
   let sessionId: string;
   const logFile = path.join(ws, 'db', 's2k.lg');
-  const marker = `DataDigger e2e ${Date.now()}`;
+  const marker = `ABL Database Manager e2e ${Date.now()}`;
 
   before(async () => {
     const s = (await getApi()).sessions.list()[0];
@@ -26,7 +26,7 @@ describe('Database log viewer', () => {
   after(() => panel?.dispose());
 
   it('opens the .lg of a database and shows its entries (from the real webview)', async () => {
-    panel = (await vscode.commands.executeCommand('datadigger.openDatabaseLog', { sessionId, db: 's2k' })) as LogPanel;
+    panel = (await vscode.commands.executeCommand('ablDbManager.openDatabaseLog', { sessionId, db: 's2k' })) as LogPanel;
     assert.ok(panel, 'panel opened');
     assert.strictEqual(path.resolve(panel.logFile).toLowerCase(), path.resolve(logFile).toLowerCase());
     const page = await waitFor(() => last(panel, 'page'), 'first page');

@@ -61,14 +61,14 @@ export function registerLogCommands(sessions: SessionManager, extensionUri: vsco
   };
 
   return [
-    vscode.commands.registerCommand('datadigger.openDatabaseLog', async (arg?: SchemaNode | DbArg): Promise<LogPanel | undefined> => {
+    vscode.commands.registerCommand('ablDbManager.openDatabaseLog', async (arg?: SchemaNode | DbArg): Promise<LogPanel | undefined> => {
       try {
         const t = await target(arg);
         if (!t) return undefined;
         const file = logFileOf(t.session, t.db);
         return LogPanel.show(file, { extensionUri, store, databases: () => localDatabaseLogs(sessions) });
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     }),

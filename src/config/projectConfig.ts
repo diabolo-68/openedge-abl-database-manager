@@ -1,7 +1,7 @@
 /**
  * Reads the OpenEdge ABL extension (Riverside) project configuration: openedge-project.json,
  * its profiles and the active profile from .vscode/profile.json — with the same resolution
- * rules as the ABL extension, so DataDigger never needs its own connection settings.
+ * rules as the ABL extension, so ABL Database Manager never needs its own connection settings.
  *
  * Pure Node module (no vscode import) so it can be unit tested.
  */

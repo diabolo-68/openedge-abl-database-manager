@@ -1,6 +1,6 @@
 ---
 name: review-typescript
-description: Reviews TypeScript code of a VS Code extension - the extension host (src/), the webviews (webview/) and the tests (test/) of DataDigger Reloaded - for type safety, async and error handling, resource disposal, webview and child-process security, secret handling, cross-platform behaviour (Windows, Linux, remote / dev containers) and testability. Use when reviewing, writing or changing .ts / .mjs files, or when asked for a TypeScript, JavaScript, VS Code extension or webview code review.
+description: Reviews TypeScript code of a VS Code extension - the extension host (src/), the webviews (webview/) and the tests (test/) of OpenEdge ABL - Database Manager - for type safety, async and error handling, resource disposal, webview and child-process security, secret handling, cross-platform behaviour (Windows, Linux, remote / dev containers) and testability. Use when reviewing, writing or changing .ts / .mjs files, or when asked for a TypeScript, JavaScript, VS Code extension or webview code review.
 ---
 
 # TypeScript code review

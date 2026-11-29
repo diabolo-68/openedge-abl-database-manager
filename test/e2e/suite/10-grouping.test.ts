@@ -33,7 +33,7 @@ describe('Several projects using the same databases', () => {
     fs.rmSync(other, { recursive: true, force: true });
     const api = await getApi();
     await waitFor(() => api.sessions.list().length === 1, 'second project removed');
-    await vscode.workspace.getConfiguration('datadigger.tree').update('groupBy', undefined, vscode.ConfigurationTarget.Workspace);
+    await vscode.workspace.getConfiguration('ablDbManager.tree').update('groupBy', undefined, vscode.ConfigurationTarget.Workspace);
   });
 
   it('lists each database once, sorted by name, with the projects that use it', async () => {
@@ -61,7 +61,7 @@ describe('Several projects using the same databases', () => {
 
   it('can still be organised per project', async () => {
     const api = await getApi();
-    await vscode.workspace.getConfiguration('datadigger.tree').update('groupBy', 'project', vscode.ConfigurationTarget.Workspace);
+    await vscode.workspace.getConfiguration('ablDbManager.tree').update('groupBy', 'project', vscode.ConfigurationTarget.Workspace);
     const roots = await api.tree.getChildren();
     assert.deepStrictEqual(
       roots.map((n) => n.kind),

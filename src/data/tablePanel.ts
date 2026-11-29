@@ -13,7 +13,7 @@ import type { Logger } from '../util/logger';
 import { FromWebview, TableLayout, ToWebview, isRowAction, rowidList } from './messages';
 import { escapeHtml } from '../util/html';
 
-export const TABLE_VIEW_TYPE = 'datadigger.table';
+export const TABLE_VIEW_TYPE = 'ablDbManager.table';
 
 export interface PanelServices {
   extensionUri: vscode.Uri;
@@ -65,7 +65,7 @@ export class TablePanel implements vscode.Disposable {
     const { extensionUri } = services;
     this.panel = vscode.window.createWebviewPanel(
       TABLE_VIEW_TYPE,
-      panelTitle(vscode.workspace.getConfiguration('datadigger.panel').get<string>('titleTemplate', '<TABLE> · <DB>'), {
+      panelTitle(vscode.workspace.getConfiguration('ablDbManager.panel').get<string>('titleTemplate', '<TABLE> · <DB>'), {
         table: ref.table,
         db: ref.db,
         project: session.label,
@@ -158,7 +158,7 @@ export class TablePanel implements vscode.Disposable {
   }
 
   private config() {
-    const cfg = vscode.workspace.getConfiguration('datadigger.query');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager.query');
     return {
       batchSize: cfg.get<number>('batchSize', 200),
       autoRun: cfg.get<boolean>('autoRun', true),
@@ -203,7 +203,7 @@ export class TablePanel implements vscode.Disposable {
         case 'action':
           // the action becomes a command name: only the known row actions
           if (!isRowAction(msg.action)) throw new Error(`unknown action ${String(msg.action)}`);
-          await vscode.commands.executeCommand(`datadigger.row.${msg.action}`, {
+          await vscode.commands.executeCommand(`ablDbManager.row.${msg.action}`, {
             panelKey: this.key,
             rowids: rowidList(msg.rowids),
             column: typeof msg.column === 'string' ? msg.column : undefined,
@@ -255,11 +255,11 @@ export class TablePanel implements vscode.Disposable {
       readOnly: this.readOnly,
       batchSize: cfg.batchSize,
       autoRun: pending ? pending.run : cfg.autoRun,
-      inlineEdit: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('inlineEditing', false) && !this.readOnly,
+      inlineEdit: vscode.workspace.getConfiguration('ablDbManager.edit').get<boolean>('inlineEditing', false) && !this.readOnly,
       filters: hintFilters,
       filterDelay: cfg.filterDelay,
       view: this.view,
-      accent: databaseColor(vscode.workspace.getConfiguration('datadigger').get<Record<string, string>>('databaseColors'), db),
+      accent: databaseColor(vscode.workspace.getConfiguration('ablDbManager').get<Record<string, string>>('databaseColors'), db),
     });
   }
 
@@ -323,9 +323,9 @@ export class TablePanel implements vscode.Disposable {
 
   private async doMore(): Promise<NextResult | undefined> {
     if (this.done || this.queryId === undefined) return undefined;
-    const max = vscode.workspace.getConfiguration('datadigger.query').get<number>('maxLoadedRows', 20000);
+    const max = vscode.workspace.getConfiguration('ablDbManager.query').get<number>('maxLoadedRows', 20000);
     if (max > 0 && this.loaded >= max) {
-      this.post({ type: 'info', message: `${this.loaded} records loaded (datadigger.query.maxLoadedRows) — refine the query or export the data` });
+      this.post({ type: 'info', message: `${this.loaded} records loaded (ablDbManager.query.maxLoadedRows) — refine the query or export the data` });
       this.post({ type: 'result', columns: this.columns, rows: [], append: true, done: true, ms: 0, query: '' });
       await this.closeQuery();
       return undefined;
@@ -404,7 +404,7 @@ export class TablePanel implements vscode.Disposable {
       rowid,
       values: { [key]: value },
       original: { [key]: original === undefined ? null : original },
-      disableTriggers: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('disableTriggers', false),
+      disableTriggers: vscode.workspace.getConfiguration('ablDbManager.edit').get<boolean>('disableTriggers', false),
     });
     await this.applyChanges([rowid], []);
   }
@@ -435,7 +435,7 @@ export class TablePanel implements vscode.Disposable {
   }
 }
 
-/** Keeps one panel per table (unless datadigger.openTableInNewPanel). */
+/** Keeps one panel per table (unless ablDbManager.openTableInNewPanel). */
 export class TablePanelRegistry implements vscode.Disposable {
   private readonly panels = new Map<string, TablePanel[]>();
   private readonly emitter = new vscode.EventEmitter<TablePanel>();
@@ -446,7 +446,7 @@ export class TablePanelRegistry implements vscode.Disposable {
   open(session: ProjectSession, ref: TableRef, forceNew = false): TablePanel {
     const key = TablePanel.key(ref);
     const existing = this.panels.get(key) ?? [];
-    const newPanel = forceNew || vscode.workspace.getConfiguration('datadigger').get<boolean>('openTableInNewPanel', false);
+    const newPanel = forceNew || vscode.workspace.getConfiguration('ablDbManager').get<boolean>('openTableInNewPanel', false);
     if (existing.length && !newPanel) {
       const p = existing[existing.length - 1];
       p.reveal();

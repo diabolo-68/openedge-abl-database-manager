@@ -38,19 +38,19 @@ export function registerConnectionCommands(sessions: SessionManager, tree: Schem
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
 
-  const quickList = () => vscode.workspace.getConfiguration('datadigger').get<QuickConnection[]>('connections', []);
+  const quickList = () => vscode.workspace.getConfiguration('ablDbManager').get<QuickConnection[]>('connections', []);
 
   return [
     vscode.commands.registerCommand(
-      'datadigger.setCredentials',
+      'ablDbManager.setCredentials',
       wrap(async (arg?: SchemaNode | DbArg): Promise<DatabaseStatus | undefined> => {
         const t = target(arg);
-        if (!t) throw new Error('Select a database in the DataDigger tree');
+        if (!t) throw new Error('Select a database in the ABL Database Manager tree');
         const a = (arg && !('kind' in arg) ? arg : {}) as DbArg;
         const existing = await credentials.get(t.session.credentialKey(t.db));
         const user = a.user ?? (await vscode.window.showInputBox({ title: `User ID for ${t.db}`, value: existing?.user ?? '', ignoreFocusOut: true }));
@@ -63,22 +63,22 @@ export function registerConnectionCommands(sessions: SessionManager, tree: Schem
         if (t.session.database(t.db)?.status?.connected) await t.session.disconnectDb(t.db);
         const st = await t.session.connectDb(t.db);
         tree.refresh();
-        if (!st.connected) void vscode.window.showErrorMessage(`DataDigger: ${t.db}: ${st.error}`);
+        if (!st.connected) void vscode.window.showErrorMessage(`ABL Database Manager: ${t.db}: ${st.error}`);
         return st;
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.forgetCredentials',
+      'ablDbManager.forgetCredentials',
       wrap(async (arg?: SchemaNode | DbArg) => {
         const t = target(arg);
-        if (!t) throw new Error('Select a database in the DataDigger tree');
+        if (!t) throw new Error('Select a database in the ABL Database Manager tree');
         await credentials.forget(t.session.credentialKey(t.db));
         tree.refresh();
         return true;
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.quickConnect',
+      'ablDbManager.quickConnect',
       wrap(async (arg?: QuickArg): Promise<QuickConnection | undefined> => {
         const connect =
           arg?.connect ??
@@ -101,17 +101,17 @@ export function registerConnectionCommands(sessions: SessionManager, tree: Schem
         const q: QuickConnection = { name, connect, ...(oeversion ? { oeversion } : {}) };
         const list = [...quickList().filter((x) => x.name !== name), q];
         await vscode.workspace
-          .getConfiguration('datadigger')
+          .getConfiguration('ablDbManager')
           .update('connections', list, arg?.target === 'workspace' ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
         return q;
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.removeQuickConnection',
+      'ablDbManager.removeQuickConnection',
       wrap(async (arg?: SchemaNode | { name: string; target?: 'global' | 'workspace' }) => {
         const name = arg && 'kind' in arg ? (arg.kind === 'db' ? arg.db.name : undefined) : arg?.name;
         if (!name) return undefined;
-        const cfg = vscode.workspace.getConfiguration('datadigger');
+        const cfg = vscode.workspace.getConfiguration('ablDbManager');
         const inspect = cfg.inspect<QuickConnection[]>('connections');
         for (const [value, t] of [
           [inspect?.workspaceValue, vscode.ConfigurationTarget.Workspace],
@@ -123,7 +123,7 @@ export function registerConnectionCommands(sessions: SessionManager, tree: Schem
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.checkConnections',
+      'ablDbManager.checkConnections',
       wrap(async (arg?: { onlyStarted?: boolean }) => {
         // reconnect the databases that are not connected (not the ones released to a tool)
         const results: { db: string; connected: boolean; error?: string }[] = [];

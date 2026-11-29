@@ -1,10 +1,10 @@
-// Tasks for developing DataDigger Reloaded. On Windows, Node comes from .node-version through fnm;
+// Tasks for developing OpenEdge ABL - Database Manager. On Windows, Node comes from .node-version through fnm;
 // on Linux / macOS / in the dev container, from the PATH.
 {
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "watch-datadigger",
+			"label": "watch-extension",
 			"detail": "esbuild --watch: extension + webview bundles in dist/",
 			"type": "shell",
 			"command": "npm run watch",
@@ -57,7 +57,7 @@
 		},
 		{
 			"label": "debug: run extension",
-			"dependsOn": ["watch-datadigger", "prepare-dev-workspace"],
+			"dependsOn": ["watch-extension", "prepare-dev-workspace"],
 			"problemMatcher": []
 		},
 		{

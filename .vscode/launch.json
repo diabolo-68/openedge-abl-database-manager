@@ -1,4 +1,4 @@
-// Debug configurations for DataDigger Reloaded (F5)
+// Debug configurations for OpenEdge ABL - Database Manager (F5)
 {
 	"version": "0.2.0",
 	"configurations": [

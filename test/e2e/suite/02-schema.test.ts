@@ -18,7 +18,7 @@ async function dbNode(): Promise<SchemaNode> {
 
 describe('Phase 2 — schema browsing', () => {
   before(async () => {
-    await vscode.commands.executeCommand('datadigger.clearTableFilter');
+    await vscode.commands.executeCommand('ablDbManager.clearTableFilter');
   });
 
   it('shows the project databases at the root', async () => {
@@ -39,17 +39,17 @@ describe('Phase 2 — schema browsing', () => {
 
   it('filters tables through the command', async () => {
     const api = await getApi();
-    await vscode.commands.executeCommand('datadigger.filterTables', 'order*');
+    await vscode.commands.executeCommand('ablDbManager.filterTables', 'order*');
     assert.deepStrictEqual(await labels(await api.tree.getChildren(await dbNode())), ['Order', 'OrderLine']);
-    await vscode.commands.executeCommand('datadigger.filterTables', 'field:CreditLimit');
+    await vscode.commands.executeCommand('ablDbManager.filterTables', 'field:CreditLimit');
     assert.deepStrictEqual(await labels(await api.tree.getChildren(await dbNode())), ['Customer']);
-    await vscode.commands.executeCommand('datadigger.clearTableFilter');
+    await vscode.commands.executeCommand('ablDbManager.clearTableFilter');
     assert.strictEqual(api.tree.filter, '');
   });
 
   it('shows fields and indexes of a table', async () => {
     const api = await getApi();
-    await vscode.commands.executeCommand('datadigger.filterTables', 'customer');
+    await vscode.commands.executeCommand('ablDbManager.filterTables', 'customer');
     const [customer] = await api.tree.getChildren(await dbNode());
     const groups = await api.tree.getChildren(customer);
     assert.deepStrictEqual(await labels(groups), ['Fields', 'Indexes']);
@@ -61,23 +61,23 @@ describe('Phase 2 — schema browsing', () => {
     assert.match(String(api.tree.getTreeItem(custNum).description), /primary unique/);
     const idxFields = await api.tree.getChildren(custNum);
     assert.deepStrictEqual(await labels(idxFields), ['CustNum']);
-    await vscode.commands.executeCommand('datadigger.clearTableFilter');
+    await vscode.commands.executeCommand('ablDbManager.clearTableFilter');
   });
 
   it('shows system tables when toggled', async () => {
     const api = await getApi();
-    await vscode.commands.executeCommand('datadigger.toggleSystemTables');
+    await vscode.commands.executeCommand('ablDbManager.toggleSystemTables');
     try {
       const tables = await labels(await api.tree.getChildren(await dbNode()));
       assert.ok(tables.includes('_File'));
     } finally {
-      await vscode.commands.executeCommand('datadigger.toggleSystemTables');
+      await vscode.commands.executeCommand('ablDbManager.toggleSystemTables');
     }
   });
 
   it('copies a qualified name', async () => {
     const s = (await getApi()).sessions.list()[0];
-    const text = await vscode.commands.executeCommand('datadigger.copyName', { sessionId: s.id, db: 's2k', table: 'Customer', field: 'Name' });
+    const text = await vscode.commands.executeCommand('ablDbManager.copyName', { sessionId: s.id, db: 's2k', table: 'Customer', field: 'Name' });
     assert.strictEqual(text, 'Customer.Name');
     assert.strictEqual(await vscode.env.clipboard.readText(), 'Customer.Name');
   });
@@ -85,11 +85,11 @@ describe('Phase 2 — schema browsing', () => {
   it('disconnects and reconnects a database', async () => {
     const api = await getApi();
     const s = api.sessions.list()[0];
-    await vscode.commands.executeCommand('datadigger.disconnectDb', { sessionId: s.id, db: 's2k' });
+    await vscode.commands.executeCommand('ablDbManager.disconnectDb', { sessionId: s.id, db: 's2k' });
     const children = await api.tree.getChildren(await dbNode());
     assert.strictEqual(children[0].kind, 'message');
     assert.strictEqual(api.tree.getTreeItem(await dbNode()).contextValue, 'db.disconnected');
-    const st = (await vscode.commands.executeCommand('datadigger.connectDb', { sessionId: s.id, db: 's2k' })) as { connected: boolean };
+    const st = (await vscode.commands.executeCommand('ablDbManager.connectDb', { sessionId: s.id, db: 's2k' })) as { connected: boolean };
     assert.strictEqual(st.connected, true);
     const tables = await labels(await api.tree.getChildren(await dbNode()));
     assert.ok(tables.includes('Customer'));

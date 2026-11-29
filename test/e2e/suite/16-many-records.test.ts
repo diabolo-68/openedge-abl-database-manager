@@ -8,7 +8,7 @@ import { waitFor } from './helpers';
 /** Actions on more records than the record editor shows (runs last: it deletes order lines) */
 describe('Many records', () => {
   let panel: TablePanel;
-  const edit = () => vscode.workspace.getConfiguration('datadigger.edit');
+  const edit = () => vscode.workspace.getConfiguration('ablDbManager.edit');
 
   before(async () => {
     await edit().update('disableTriggers', true, vscode.ConfigurationTarget.Workspace);
@@ -39,17 +39,17 @@ describe('Many records', () => {
   it('refuses to open more records in the editor than it can show, instead of dropping some', async () => {
     const ids = await rowids(501);
     // a few records open (the editor works for this table)…
-    const few = (await vscode.commands.executeCommand('datadigger.row.edit', { panelKey: panel.key, rowids: ids.slice(0, 3) })) as { records: unknown[]; dispose(): void };
+    const few = (await vscode.commands.executeCommand('ablDbManager.row.edit', { panelKey: panel.key, rowids: ids.slice(0, 3) })) as { records: unknown[]; dispose(): void };
     assert.strictEqual(few.records.length, 3);
     few.dispose();
     // …more than 500 are refused (error message), none silently dropped
-    const many = await vscode.commands.executeCommand('datadigger.row.edit', { panelKey: panel.key, rowids: ids });
+    const many = await vscode.commands.executeCommand('ablDbManager.row.edit', { panelKey: panel.key, rowids: ids });
     assert.strictEqual(many, undefined, 'no editor for 501 records');
   });
 
   it('backs up every deleted record, also beyond 500', async () => {
     const ids = await rowids(600);
-    const r = (await vscode.commands.executeCommand('datadigger.row.delete', { panelKey: panel.key, rowids: ids, confirm: false })) as {
+    const r = (await vscode.commands.executeCommand('ablDbManager.row.delete', { panelKey: panel.key, rowids: ids, confirm: false })) as {
       deleted: number;
       backup: string;
     };

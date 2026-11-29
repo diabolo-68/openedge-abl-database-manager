@@ -1,5 +1,5 @@
 /*------------------------------------------------------------------------
-  Example hooks procedure for DataDigger Reloaded (used by the tests).
+  Example hooks procedure for OpenEdge ABL - Database Manager (used by the tests).
   Every hook has the same signature: input context, output result.
 ------------------------------------------------------------------------*/
 using Progress.Json.ObjectModel.JsonObject.
@@ -14,7 +14,7 @@ procedure logLine:
   output close.
 end procedure.
 
-procedure StartDataDigger:
+procedure StartDatabaseManager:
   define input  parameter poContext as JsonObject no-undo.
   define output parameter poResult  as JsonObject no-undo.
   run logLine("start").
@@ -99,7 +99,7 @@ procedure CustomDump:
   run logLine("dump " + poContext:GetCharacter("file")).
 end procedure.
 
-/* A failing hook must never break DataDigger */
+/* A failing hook must never break ABL Database Manager */
 procedure Broken:
   define input  parameter poContext as JsonObject no-undo.
   define output parameter poResult  as JsonObject no-undo.

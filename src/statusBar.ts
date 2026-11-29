@@ -3,12 +3,12 @@ import type { SessionManager, ProjectSession } from './backend/sessionManager';
 
 /** Status bar item: backend state, connected databases and active profile. */
 export class StatusBar implements vscode.Disposable {
-  private readonly item = vscode.window.createStatusBarItem('datadigger.status', vscode.StatusBarAlignment.Left, 50);
+  private readonly item = vscode.window.createStatusBarItem('ablDbManager.status', vscode.StatusBarAlignment.Left, 50);
   private readonly sub: vscode.Disposable;
 
   constructor(private readonly sessions: SessionManager) {
-    this.item.name = 'DataDigger';
-    this.item.command = 'datadigger.focus';
+    this.item.name = 'ABL Database Manager';
+    this.item.command = 'ablDbManager.focus';
     this.sub = sessions.onDidChange(() => this.render());
     this.render();
   }
@@ -40,7 +40,7 @@ export class StatusBar implements vscode.Disposable {
     const total = list.reduce((n, s) => n + s.databases().length, 0);
     const icon = starting ? '$(sync~spin)' : failed ? '$(warning)' : '$(database)';
     this.item.text = `${icon} ${connected}/${total}`;
-    this.item.tooltip = new vscode.MarkdownString(['**DataDigger**', ...list.map((s) => `- ${StatusBar.describe(s)}`)].join('\n'));
+    this.item.tooltip = new vscode.MarkdownString(['**ABL Database Manager**', ...list.map((s) => `- ${StatusBar.describe(s)}`)].join('\n'));
     this.item.backgroundColor = failed ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
     this.item.show();
   }

@@ -53,18 +53,18 @@ export function registerMonitorCommands(
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
 
-  const updateContext = () => void vscode.commands.executeCommand('setContext', 'datadigger.projectManager', !!vscode.extensions.getExtension(PROJECT_MANAGER_ID));
+  const updateContext = () => void vscode.commands.executeCommand('setContext', 'ablDbManager.projectManager', !!vscode.extensions.getExtension(PROJECT_MANAGER_ID));
   updateContext();
 
   return [
     vscode.extensions.onDidChange(updateContext),
     vscode.commands.registerCommand(
-      'datadigger.monitorDatabase',
+      'ablDbManager.monitorDatabase',
       wrap(async (arg?: SchemaNode | DbArg) => {
         const t = await target(arg);
         if (!t) return undefined;
@@ -83,7 +83,7 @@ export function registerMonitorCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.exportMonitorCsv',
+      'ablDbManager.exportMonitorCsv',
       wrap(async (arg?: DbArg) => {
         const panel = arg?.sessionId && arg.db ? monitors.panels.get(MonitorPanel.key(arg.sessionId, arg.db)) : [...monitors.panels.values()].find((p) => p.panel.active);
         if (!panel) throw new Error('Open the database monitor first');
@@ -91,7 +91,7 @@ export function registerMonitorCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.openPromon',
+      'ablDbManager.openPromon',
       wrap(async (arg?: SchemaNode | DbArg): Promise<{ plan: PromonPlan; terminal?: vscode.Terminal } | undefined> => {
         requireTrust(vscode.workspace.isTrusted, 'start PROMON');
         const t = await target(arg);
@@ -105,7 +105,7 @@ export function registerMonitorCommands(
           connect: conn.connect,
           rootDir: t.session.project.rootDir,
           physicalName: conn.status?.physicalName,
-          term: vscode.workspace.getConfiguration('datadigger').get<string>('tools.terminalType', 'xterm'),
+          term: vscode.workspace.getConfiguration('ablDbManager').get<string>('tools.terminalType', 'xterm'),
         });
         logger.info(`PROMON ${t.db}: ${plan.executable} ${plan.args.join(' ')}`);
         if ((arg as DbArg | undefined)?.launch === false) return { plan };
@@ -121,6 +121,6 @@ export function registerMonitorCommands(
         return { plan, terminal };
       }),
     ),
-    vscode.commands.registerCommand('datadigger.projectManagerActions', () => vscode.commands.executeCommand('openedge-abl-properties.databaseActions')),
+    vscode.commands.registerCommand('ablDbManager.projectManagerActions', () => vscode.commands.executeCommand('openedge-abl-properties.databaseActions')),
   ];
 }

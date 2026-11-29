@@ -13,5 +13,5 @@ The databases come from `openedge-project.json` at the root of your project, the
 }
 ```
 
-- A `-RO` connection opens the database read-only in DataDigger.
-- Switching profile (`.vscode/profile.json`) restarts the DataDigger backend with the new connections.
+- A `-RO` connection opens the database read-only in ABL Database Manager.
+- Switching profile (`.vscode/profile.json`) restarts the ABL Database Manager backend with the new connections.

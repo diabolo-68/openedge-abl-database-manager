@@ -34,7 +34,7 @@ export function parseTableFilter(text: string | undefined): TableFilterTerm[] {
     .filter((t) => t.pattern.length > 0);
 }
 
-/** Kinds of tables shown in the tree (datadigger.tables.types) */
+/** Kinds of tables shown in the tree (ablDbManager.tables.types) */
 export type TableType = 'user' | 'hidden' | 'metaschema' | 'vst' | 'sql';
 
 export const TABLE_TYPES: { type: TableType; label: string; detail: string }[] = [
@@ -52,7 +52,7 @@ export function tableType(t: TableInfo): TableType {
   return t.hidden ? 'hidden' : 'user';
 }
 
-/** Types from datadigger.tables.types, plus the older showHidden / showSystem settings */
+/** Types from ablDbManager.tables.types, plus the older showHidden / showSystem settings */
 export function effectiveTableTypes(types: readonly string[] | undefined, showHidden = false, showSystem = false): TableType[] {
   const known = new Set(TABLE_TYPES.map((t) => t.type));
   const set = new Set<TableType>((types ?? ['user']).filter((t): t is TableType => known.has(t as TableType)));

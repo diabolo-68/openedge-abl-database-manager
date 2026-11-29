@@ -25,13 +25,13 @@ async function fieldsNode(table: string): Promise<Node<'fields'>> {
 describe('Schema and fields (11.6)', () => {
   after(async () => {
     const api = await getApi();
-    await vscode.workspace.getConfiguration('datadigger.tables').update('types', undefined, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration('ablDbManager.tables').update('types', undefined, vscode.ConfigurationTarget.Global);
     api.tree.setFilter('');
   });
 
   it('shows the selected table types', async () => {
     const api = await getApi();
-    await vscode.commands.executeCommand('datadigger.selectTableTypes', { types: ['user', 'sql'] });
+    await vscode.commands.executeCommand('ablDbManager.selectTableTypes', { types: ['user', 'sql'] });
     let list = await waitFor(async () => ((await tables()).some((t) => t.table.name === 'SYSTABLES') ? tables() : undefined), 'SQL catalog listed');
     const sys = list.find((t) => t.table.name === 'SYSTABLES')!;
     const item = api.tree.getTreeItem(sys);
@@ -40,22 +40,22 @@ describe('Schema and fields (11.6)', () => {
     assert.match(String(item.description), /SQL catalog/);
     assert.ok(!list.some((t) => t.table.name === '_File'), 'no metaschema');
 
-    await vscode.commands.executeCommand('datadigger.selectTableTypes', { types: ['vst'] });
+    await vscode.commands.executeCommand('ablDbManager.selectTableTypes', { types: ['vst'] });
     list = await waitFor(async () => ((await tables()).some((t) => t.table.name === '_Connect') ? tables() : undefined), 'VST listed');
     assert.ok(list.every((t) => t.table.vst), 'only VSTs');
 
     // the older toggles edit the same setting
-    await vscode.commands.executeCommand('datadigger.selectTableTypes', { types: ['user'] });
-    await vscode.commands.executeCommand('datadigger.toggleSystemTables');
-    assert.deepStrictEqual(vscode.workspace.getConfiguration('datadigger.tables').get('types'), ['user', 'metaschema', 'vst']);
-    await vscode.commands.executeCommand('datadigger.toggleSystemTables');
-    assert.deepStrictEqual(vscode.workspace.getConfiguration('datadigger.tables').get('types'), ['user']);
+    await vscode.commands.executeCommand('ablDbManager.selectTableTypes', { types: ['user'] });
+    await vscode.commands.executeCommand('ablDbManager.toggleSystemTables');
+    assert.deepStrictEqual(vscode.workspace.getConfiguration('ablDbManager.tables').get('types'), ['user', 'metaschema', 'vst']);
+    await vscode.commands.executeCommand('ablDbManager.toggleSystemTables');
+    assert.deepStrictEqual(vscode.workspace.getConfiguration('ablDbManager.tables').get('types'), ['user']);
   });
 
   it('filters the fields of a table in the tree', async () => {
     const api = await getApi();
     const node = await fieldsNode('Customer');
-    await vscode.commands.executeCommand('datadigger.filterFields', { sessionId: node.session.id, db: 's2k', table: 'Customer', filter: 'cust, phone' });
+    await vscode.commands.executeCommand('ablDbManager.filterFields', { sessionId: node.session.id, db: 's2k', table: 'Customer', filter: 'cust, phone' });
     const filtered = await fieldsNode('Customer');
     const item = api.tree.getTreeItem(filtered);
     assert.strictEqual(item.contextValue, 'fields.filtered');
@@ -64,11 +64,11 @@ describe('Schema and fields (11.6)', () => {
     const fields = (await api.tree.getChildren(filtered)).map((n) => (n.kind === 'field' ? n.field.name : n.kind));
     assert.deepStrictEqual(fields, ['CustNum', 'Phone']);
 
-    await vscode.commands.executeCommand('datadigger.filterFields', { sessionId: node.session.id, db: 's2k', table: 'Customer', filter: 'nothing-like-this' });
+    await vscode.commands.executeCommand('ablDbManager.filterFields', { sessionId: node.session.id, db: 's2k', table: 'Customer', filter: 'nothing-like-this' });
     const none = await api.tree.getChildren(await fieldsNode('Customer'));
     assert.ok(none[0].kind === 'message' && /No field matches/.test(none[0].text));
 
-    await vscode.commands.executeCommand('datadigger.clearFieldFilter', await fieldsNode('Customer'));
+    await vscode.commands.executeCommand('ablDbManager.clearFieldFilter', await fieldsNode('Customer'));
     assert.strictEqual(api.tree.getTreeItem(await fieldsNode('Customer')).contextValue, 'fields');
   });
 

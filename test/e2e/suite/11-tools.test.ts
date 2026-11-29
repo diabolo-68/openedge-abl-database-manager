@@ -17,11 +17,11 @@ describe('Data Dictionary, Data Administration and Procedure Editor', () => {
   });
 
   after(async () => {
-    await vscode.workspace.getConfiguration('datadigger.tools').update('mode', undefined, vscode.ConfigurationTarget.Workspace);
+    await vscode.workspace.getConfiguration('ablDbManager.tools').update('mode', undefined, vscode.ConfigurationTarget.Workspace);
   });
 
   it('plans the right executable for this machine', async () => {
-    const r = (await vscode.commands.executeCommand('datadigger.openDataDictionary', { sessionId, db: 's2k', launch: false })) as ToolLaunch;
+    const r = (await vscode.commands.executeCommand('ablDbManager.openDataDictionary', { sessionId, db: 's2k', launch: false })) as ToolLaunch;
     const prowin = path.join(dlc, 'bin', 'prowin.exe');
     if (process.platform === 'win32' && !vscode.env.remoteName && fs.existsSync(prowin)) {
       assert.strictEqual(r.plan.ui, 'gui');
@@ -34,8 +34,8 @@ describe('Data Dictionary, Data Administration and Procedure Editor', () => {
   });
 
   for (const [command, procedure] of [
-    ['datadigger.openDataAdministration', '_admin.p'],
-    ['datadigger.openProcedureEditor', '_edit.p'],
+    ['ablDbManager.openDataAdministration', '_admin.p'],
+    ['ablDbManager.openProcedureEditor', '_edit.p'],
   ]) {
     it(`${command} is registered and plans a launch`, async () => {
       const r = (await vscode.commands.executeCommand(command, { sessionId, db: 's2k', launch: false })) as ToolLaunch;
@@ -44,11 +44,11 @@ describe('Data Dictionary, Data Administration and Procedure Editor', () => {
   }
 
   it('runs the character version in a terminal and releases the single-user database meanwhile', async () => {
-    await vscode.workspace.getConfiguration('datadigger.tools').update('mode', 'terminal', vscode.ConfigurationTarget.Workspace);
+    await vscode.workspace.getConfiguration('ablDbManager.tools').update('mode', 'terminal', vscode.ConfigurationTarget.Workspace);
     const api = await getApi();
     const s = api.sessions.get(sessionId)!;
     assert.strictEqual(s.database('s2k')?.status?.connected, true);
-    const r = (await vscode.commands.executeCommand('datadigger.openDataDictionary', { sessionId, db: 's2k', confirm: false })) as ToolLaunch;
+    const r = (await vscode.commands.executeCommand('ablDbManager.openDataDictionary', { sessionId, db: 's2k', confirm: false })) as ToolLaunch;
     assert.ok(r.terminal, 'terminal created');
     assert.strictEqual(r.terminal!.name, 'Data Dictionary · s2k');
     assert.deepStrictEqual(r.released, ['s2k']);

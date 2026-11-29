@@ -1,5 +1,5 @@
 /*------------------------------------------------------------------------
-  ddServer.p — DataDigger Reloaded ABL backend.
+  ddServer.p — OpenEdge ABL - Database Manager ABL backend.
 
   Started by the VS Code extension as:
     _progres -b -p ddServer.p -param <config.json> ...
@@ -180,7 +180,7 @@ procedure dispatch:
     else oResp:Add("result", cast(oResult, JsonObject)).
 
     catch eStopAfter as Progress.Lang.StopAfter:
-      oResp:Add("error", errorObject(-32001, substitute("Request stopped after &1 second(s) (datadigger.backend.requestTimeout)", iTimeout), ?)).
+      oResp:Add("error", errorObject(-32001, substitute("Request stopped after &1 second(s) (ablDbManager.backend.requestTimeout)", iTimeout), ?)).
     end catch.
     catch eStop as Progress.Lang.Stop:
       oResp:Add("error", errorObject(-32002, "Request interrupted by a STOP condition", ?)).
@@ -281,7 +281,7 @@ end.
 
 run runProcedures(false).
 
-/* Customisation hooks (datadigger.hooks.procedure) */
+/* Customisation hooks (ablDbManager.hooks.procedure) */
 if pChar(goConfig, "hooks", "") > "" then do:
   find ttLib where ttLib.cName = "hooks" no-error.
   if available ttLib then run init in ttLib.hProc (pChar(goConfig, "hooks", "")).

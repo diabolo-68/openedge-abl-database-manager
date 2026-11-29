@@ -1,6 +1,6 @@
 ---
 name: review-abl
-description: Reviews OpenEdge ABL (Progress 4GL) code - .p, .i, .cls and .w files such as the DataDigger Reloaded backend in abl/ and the ABLUnit tests in test/abl/ - for error handling, record locking and transaction scope, dynamic object leaks, query injection and performance, Linux / Unix portability and code pages. Use when reviewing, writing or changing ABL code, or when asked for an ABL / 4GL / OpenEdge code review.
+description: Reviews OpenEdge ABL (Progress 4GL) code - .p, .i, .cls and .w files such as the OpenEdge ABL - Database Manager backend in abl/ and the ABLUnit tests in test/abl/ - for error handling, record locking and transaction scope, dynamic object leaks, query injection and performance, Linux / Unix portability and code pages. Use when reviewing, writing or changing ABL code, or when asked for an ABL / 4GL / OpenEdge code review.
 ---
 
 # ABL code review

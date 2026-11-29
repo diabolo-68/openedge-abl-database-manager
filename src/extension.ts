@@ -25,7 +25,7 @@ import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
 
-export interface DataDiggerApi {
+export interface DatabaseManagerApi {
   readonly version: string;
   readonly projects: ProjectRegistry;
   readonly sessions: SessionManager;
@@ -40,11 +40,11 @@ export interface DataDiggerApi {
 
 let sessionsRef: SessionManager | undefined;
 
-export async function activate(context: vscode.ExtensionContext): Promise<DataDiggerApi> {
+export async function activate(context: vscode.ExtensionContext): Promise<DatabaseManagerApi> {
   const logger = new ChannelLogger();
   context.subscriptions.push(logger);
   const version = context.extension.packageJSON.version as string;
-  logger.info(`DataDigger Reloaded ${version} activating`);
+  logger.info(`OpenEdge ABL - Database Manager ${version} activating`);
 
   const projects = new ProjectRegistry(logger);
   // every store reads through one write-through cache of globalState
@@ -58,19 +58,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   context.subscriptions.push(projects, sessions, statusBar, extras);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('datadigger.showLog', () => logger.show()),
-    vscode.commands.registerCommand('datadigger.restartBackend', async (arg?: unknown) => {
+    vscode.commands.registerCommand('ablDbManager.showLog', () => logger.show()),
+    vscode.commands.registerCommand('ablDbManager.restartBackend', async (arg?: unknown) => {
       const s = await pickSession(sessions, arg);
       if (!s) return;
       await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: `Restarting DataDigger backend for ${s.label}` },
-        () => s.restart().catch((e) => void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`)),
+        { location: vscode.ProgressLocation.Notification, title: `Restarting ABL Database Manager backend for ${s.label}` },
+        () => s.restart().catch((e) => void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`)),
       );
     }),
-    vscode.commands.registerCommand('datadigger.showBackendLog', async (arg?: unknown) => {
+    vscode.commands.registerCommand('ablDbManager.showBackendLog', async (arg?: unknown) => {
       const s = await pickSession(sessions, arg);
       if (s?.logFile) await vscode.window.showTextDocument(vscode.Uri.file(s.logFile));
-      else void vscode.window.showInformationMessage('DataDigger: backend not started yet');
+      else void vscode.window.showInformationMessage('ABL Database Manager: backend not started yet');
     }),
   );
 
@@ -78,18 +78,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   const savedQueries = new SavedQueryStore(globalStore);
   const views = new ViewStore(globalStore);
   const tree = new SchemaTreeProvider(sessions, context.workspaceState, favourites);
-  const view = vscode.window.createTreeView<SchemaNode>('datadigger.schema', { treeDataProvider: tree, showCollapseAll: true });
+  const view = vscode.window.createTreeView<SchemaNode>('ablDbManager.schema', { treeDataProvider: tree, showCollapseAll: true });
   context.subscriptions.push(
     tree,
     view,
     ...registerSchemaCommands(sessions, tree, view),
-    vscode.commands.registerCommand('datadigger.focus', () => vscode.commands.executeCommand('datadigger.schema.focus')),
+    vscode.commands.registerCommand('ablDbManager.focus', () => vscode.commands.executeCommand('ablDbManager.schema.focus')),
   );
 
   const panels = new TablePanelRegistry({
     extensionUri: context.extensionUri,
     layouts: new LayoutStore(globalStore),
-    history: new HistoryStore(globalStore, () => vscode.workspace.getConfiguration('datadigger.query').get<number>('historySize', 20)),
+    history: new HistoryStore(globalStore, () => vscode.workspace.getConfiguration('ablDbManager.query').get<number>('historySize', 20)),
     logger,
     onBeforeUpdate: (panel, records) => {
       const folder = backupFolderFor(panel, context.globalStorageUri.fsPath);
@@ -117,7 +117,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('datadigger.hooks') || e.affectsConfiguration('datadigger.backend.extraParameters')) {
+      if (e.affectsConfiguration('ablDbManager.hooks') || e.affectsConfiguration('ablDbManager.backend.extraParameters')) {
         void sessions.configurationChanged().catch((err) => logger.error(err as Error));
       }
     }),
@@ -126,7 +126,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<DataDi
   await projects.refresh();
   extras.update();
   const startupCheck = () => {
-    if (!vscode.workspace.isTrusted || !vscode.workspace.getConfiguration('datadigger').get<boolean>('checkConnectionsOnStartup', false)) return;
+    if (!vscode.workspace.isTrusted || !vscode.workspace.getConfiguration('ablDbManager').get<boolean>('checkConnectionsOnStartup', false)) return;
     // start every backend now: failed connections show up in the tree before anything is expanded
     void Promise.all(sessions.list().map((s) => s.ensureStarted().catch(() => undefined))).then(() => tree.refresh());
   };

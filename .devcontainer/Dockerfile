@@ -1,4 +1,4 @@
-# Development container for DataDigger Reloaded.
+# Development container for OpenEdge ABL - Database Manager.
 # OE_IMAGE must be an image that contains an OpenEdge installation in $DLC with a
 # development (4GL Development System / compiler) licence, e.g. your company's
 # OpenEdge dev image. The default is only a placeholder.

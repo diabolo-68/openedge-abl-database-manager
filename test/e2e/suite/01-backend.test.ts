@@ -35,7 +35,7 @@ describe('Phase 1 — configuration & backend lifecycle', () => {
   it('restarts through the command', async () => {
     const api = await getApi();
     const s = api.sessions.list()[0];
-    await vscode.commands.executeCommand('datadigger.restartBackend', s.id);
+    await vscode.commands.executeCommand('ablDbManager.restartBackend', s.id);
     assert.strictEqual(s.state, 'ready');
     const info = await s.request<{ databases: { name: string }[] }>('session.info');
     assert.ok(info.databases.some((d) => d.name === 's2k'));

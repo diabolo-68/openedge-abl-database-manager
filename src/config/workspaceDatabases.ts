@@ -1,7 +1,7 @@
 /**
  * Databases outside the projects:
  *  - the workspace databases of the OpenEdge ABL - Project Manager (.vscode/openedge-workspace-databases.json),
- *  - the "quick connections" of DataDigger Reloaded (setting datadigger.connections) when that extension is absent.
+ *  - the "quick connections" of OpenEdge ABL - Database Manager (setting ablDbManager.connections) when that extension is absent.
  * They become synthetic projects, so the tree, the panels, the tools and the monitor work on them unchanged.
  * Pure module (unit tested).
  */

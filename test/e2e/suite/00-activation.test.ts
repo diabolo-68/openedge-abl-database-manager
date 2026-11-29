@@ -10,7 +10,7 @@ describe('Phase 0 — activation', () => {
 
   it('registers its commands', async () => {
     const all = await vscode.commands.getCommands(true);
-    for (const cmd of ['datadigger.showLog', 'datadigger.restartBackend']) {
+    for (const cmd of ['ablDbManager.showLog', 'ablDbManager.restartBackend']) {
       assert.ok(all.includes(cmd), `${cmd} not registered`);
     }
   });

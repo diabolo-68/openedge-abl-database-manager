@@ -118,7 +118,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
     const dlc = dlcOf(t);
     const server = serverOf(t.session, t.db);
     if ((await state(dlc, server)) === 'running') {
-      void vscode.window.showInformationMessage(`DataDigger: ${t.db} is already running`);
+      void vscode.window.showInformationMessage(`ABL Database Manager: ${t.db} is already running`);
       return 'running';
     }
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Starting ${t.db}` }, async () => {
@@ -154,7 +154,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
     const dlc = dlcOf(t);
     const server = serverOf(t.session, t.db);
     if ((await state(dlc, server)) === 'stopped') {
-      void vscode.window.showInformationMessage(`DataDigger: ${t.db} is not running`);
+      void vscode.window.showInformationMessage(`ABL Database Manager: ${t.db} is not running`);
       return 'stopped';
     }
     if ((arg as DbArg | undefined)?.confirm !== false) {
@@ -166,7 +166,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
       if (ok !== 'Stop') return undefined;
     }
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Stopping ${t.db}` }, async () => {
-      // DataDigger's own sessions leave first
+      // ABL Database Manager's own sessions leave first
       for (const u of usersOf(server)) {
         if (u.session.state === 'ready' && u.session.database(u.db)?.status?.connected) await u.session.disconnectDb(u.db).catch(() => undefined);
       }
@@ -185,7 +185,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
     // runs _proutil of the configured runtime folder, which workspace settings can choose
     requireTrust(vscode.workspace.isTrusted, 'run OpenEdge utilities');
     const s = await state(dlcOf(t), serverOf(t.session, t.db));
-    if (!(arg && !('kind' in arg) && (arg as DbArg).sessionId)) void vscode.window.showInformationMessage(`DataDigger: the server of ${t.db} is ${s}`);
+    if (!(arg && !('kind' in arg) && (arg as DbArg).sessionId)) void vscode.window.showInformationMessage(`ABL Database Manager: the server of ${t.db} is ${s}`);
     return s;
   };
 
@@ -196,7 +196,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
         return await fn(arg);
       } catch (e) {
         logger.error(e as Error);
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
@@ -226,7 +226,7 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
     requireTrust(vscode.workspace.isTrusted, 'run OpenEdge utilities');
     const dlc = dlcOf(t);
     const dbPath = filesOf(t.session, t.db);
-    // a single-user database opened by DataDigger cannot be analysed meanwhile: release it, then connect again
+    // a single-user database opened by ABL Database Manager cannot be analysed meanwhile: release it, then connect again
     const holders: Target[] = [];
     for (const s of sessions.list()) {
       for (const d of s.databases()) {
@@ -240,8 +240,8 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
     }
     if (holders.length && (arg as DbArg | undefined)?.confirm !== false) {
       const ok = await vscode.window.showWarningMessage(
-        `${t.db} is opened in single-user mode (-1) by DataDigger.`,
-        { modal: true, detail: 'DataDigger disconnects it while proutil -C dbanalys runs, and connects again afterwards.' },
+        `${t.db} is opened in single-user mode (-1) by ABL Database Manager.`,
+        { modal: true, detail: 'ABL Database Manager disconnects it while proutil -C dbanalys runs, and connects again afterwards.' },
         'Continue',
       );
       if (ok !== 'Continue') return undefined;
@@ -274,17 +274,17 @@ export function registerDbAdminCommands(sessions: SessionManager, tree: SchemaTr
       return open;
     }
     const target = t;
-    const panel = new DbanalysPanel(msg, extensionUri, () => void vscode.commands.executeCommand('datadigger.analyzeDatabase', { sessionId: target.session.id, db: target.db }));
+    const panel = new DbanalysPanel(msg, extensionUri, () => void vscode.commands.executeCommand('ablDbManager.analyzeDatabase', { sessionId: target.session.id, db: target.db }));
     reports.set(key, panel);
     panel.onDidDispose(() => reports.delete(key));
     return panel;
   };
 
   return [
-    vscode.commands.registerCommand('datadigger.analyzeDatabase', wrap(analyze)),
+    vscode.commands.registerCommand('ablDbManager.analyzeDatabase', wrap(analyze)),
     { dispose: () => [...reports.values()].forEach((p) => p.dispose()) },
-    vscode.commands.registerCommand('datadigger.startDatabase', wrap(start)),
-    vscode.commands.registerCommand('datadigger.stopDatabase', wrap(stop)),
-    vscode.commands.registerCommand('datadigger.databaseServerStatus', wrap(status)),
+    vscode.commands.registerCommand('ablDbManager.startDatabase', wrap(start)),
+    vscode.commands.registerCommand('ablDbManager.stopDatabase', wrap(stop)),
+    vscode.commands.registerCommand('ablDbManager.databaseServerStatus', wrap(status)),
   ];
 }

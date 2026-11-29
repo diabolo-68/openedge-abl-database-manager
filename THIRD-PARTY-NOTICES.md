@@ -1,6 +1,6 @@
 # Third-party notices
 
-DataDigger Reloaded is a VS Code port of DataDigger. Code reused or adapted from the projects below keeps their
+OpenEdge ABL - Database Manager is a VS Code port of DataDigger. Code reused or adapted from the projects below keeps their
 licence; such files carry a header naming the original file.
 
 ## DataDigger

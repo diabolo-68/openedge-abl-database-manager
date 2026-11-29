@@ -24,14 +24,14 @@ export function registerEnvironmentCommands(sessions: SessionManager, tree: Sche
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
 
   return [
     vscode.commands.registerCommand(
-      'datadigger.editSequence',
+      'ablDbManager.editSequence',
       wrap(async (arg?: SchemaNode | { sessionId: string; db: string; name: string; value?: number }) => {
         let session;
         let db: string;
@@ -44,7 +44,7 @@ export function registerEnvironmentCommands(sessions: SessionManager, tree: Sche
           session = sessions.get(arg.sessionId);
           db = arg.db;
           seq = { name: arg.name, current: null };
-        } else throw new Error('Select a sequence in the DataDigger tree');
+        } else throw new Error('Select a sequence in the ABL Database Manager tree');
         if (!session) throw new Error('unknown project');
         if (session.isReadOnly(db)) throw new Error(`${db} is read-only`);
         let value = arg && 'value' in arg ? arg.value : undefined;
@@ -63,7 +63,7 @@ export function registerEnvironmentCommands(sessions: SessionManager, tree: Sche
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.setTenant',
+      'ablDbManager.setTenant',
       wrap(async (arg?: SchemaNode | { sessionId: string; db: string; tenant?: string }) => {
         let session;
         let db: string;
@@ -73,7 +73,7 @@ export function registerEnvironmentCommands(sessions: SessionManager, tree: Sche
         } else if (arg && 'sessionId' in arg) {
           session = sessions.get(arg.sessionId);
           db = arg.db;
-        } else throw new Error('Select a database in the DataDigger tree');
+        } else throw new Error('Select a database in the ABL Database Manager tree');
         if (!session) throw new Error('unknown project');
         const info = await session.request<TenantInfo>('session.tenants', { db });
         if (!info.multiTenant) throw new Error(`${db} is not a multi-tenant database`);
@@ -94,7 +94,7 @@ export function registerEnvironmentCommands(sessions: SessionManager, tree: Sche
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.openLob',
+      'ablDbManager.openLob',
       wrap(async (arg?: LobArg) => {
         if (!arg?.rowid) throw new Error('No record');
         const session = sessions.get(arg.sessionId);

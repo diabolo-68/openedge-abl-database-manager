@@ -48,7 +48,7 @@ describe('which OpenEdge tool is started', () => {
     expect(planTool(env({ remoteName: 'ssh-remote' }), launch).ui).toBe('terminal');
   });
 
-  it('honours datadigger.tools.mode', () => {
+  it('honours ablDbManager.tools.mode', () => {
     expect(planTool(env({ mode: 'terminal' }), launch).ui).toBe('terminal');
     expect(planTool(env({ mode: 'gui', remoteName: 'ssh-remote' }), launch).ui).toBe('gui');
     expect(() => planTool(env({ mode: 'gui', platform: 'linux', dlc: '/usr/dlc' }), launch)).toThrow(/only exists on Windows/);
@@ -82,7 +82,7 @@ describe('which OpenEdge tool is started', () => {
 });
 
 describe('tool connections', () => {
-  it('adds -RO when DataDigger is read-only', () => {
+  it('adds -RO when ABL Database Manager is read-only', () => {
     expect(toolConnections([{ connect: '-db a -1' }, { connect: '-db b -RO' }], true)).toEqual([{ connect: '-db a -1 -RO' }, { connect: '-db b -RO' }]);
     expect(toolConnections([{ connect: '-db a' }], false)).toEqual([{ connect: '-db a' }]);
   });

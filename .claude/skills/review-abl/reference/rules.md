@@ -112,7 +112,7 @@ cWhere = substitute("where Name = &1", quoter(pcName)).
 (`connected()`, `_File` / `_Field` lookup, `buffer-field` returning `?`) before they reach `create buffer` or a query
 string. Example: `checkDb` in `dd/query.p`.
 
-**S3. Free-text WHERE clauses are deliberate.** A WHERE clause typed by the user (the DataDigger query editor) is run in
+**S3. Free-text WHERE clauses are deliberate.** A WHERE clause typed by the user (the ABL Database Manager query editor) is run in
 a `query-prepare` inside `do on error undo, throw`, against one buffer, with `no-lock` and a time limit. It must
 never run as code (`run value(…)` or a compiled program built from it), except in the code generator, which compiles
 in a sandbox and never runs the result.

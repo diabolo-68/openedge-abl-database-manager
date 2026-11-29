@@ -22,11 +22,11 @@ import {
 import { LogTail, formatBytes } from './logTail';
 import { FromLog, LOG_PAGE_SIZE, LogDatabase, ToLog } from './messages';
 
-export const LOG_VIEW_TYPE = 'datadigger.databaseLog';
+export const LOG_VIEW_TYPE = 'ablDbManager.databaseLog';
 
-const RULES_KEY = 'datadigger.log.highlightRules';
-const COLUMNS_KEY = 'datadigger.log.columns';
-const VIEW_KEY = 'datadigger.log.view';
+const RULES_KEY = 'ablDbManager.log.highlightRules';
+const COLUMNS_KEY = 'ablDbManager.log.columns';
+const VIEW_KEY = 'ablDbManager.log.view';
 
 export interface LogPanelServices {
   extensionUri: vscode.Uri;

@@ -5,7 +5,7 @@ dist-vsix/
 .vscode-test/
 *.vsix
 .builder/
-.datadigger/
+.ablDbManager/
 test/.work/
 *.lg
 *.lk

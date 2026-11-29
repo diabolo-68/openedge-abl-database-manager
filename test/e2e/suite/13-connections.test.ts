@@ -44,7 +44,7 @@ describe('Databases outside the projects', () => {
 
   after(async () => {
     fs.rmSync(pmFile, { force: true });
-    for (const name of ['quick', 'sec']) await vscode.commands.executeCommand('datadigger.removeQuickConnection', { name });
+    for (const name of ['quick', 'sec']) await vscode.commands.executeCommand('ablDbManager.removeQuickConnection', { name });
     const api = await getApi();
     for (const s of api.sessions.list()) if (s.entry.synthetic) await s.stop();
     try {
@@ -84,7 +84,7 @@ describe('Databases outside the projects', () => {
     let side: AblBackend | undefined;
     session.createSideBackend = async (db: string, purpose: string) => (side = await original(db, purpose));
     try {
-      const panel = (await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId: session.id, db: 'extra' })) as MonitorPanel;
+      const panel = (await vscode.commands.executeCommand('ablDbManager.monitorDatabase', { sessionId: session.id, db: 'extra' })) as MonitorPanel;
       assert.ok(panel);
       // closed before its session is ready
       const sampling = panel.sample();
@@ -97,7 +97,7 @@ describe('Databases outside the projects', () => {
     }
   });
 
-  it('stops and starts the server of a workspace database, and reconnects DataDigger', async () => {
+  it('stops and starts the server of a workspace database, and reconnects ABL Database Manager', async () => {
     const api = await getApi();
     let n = await node('extra');
     const session = n.session;
@@ -105,16 +105,16 @@ describe('Databases outside the projects', () => {
     assert.strictEqual(session.database('extra')?.status?.connected, true);
     assert.match(String(api.tree.getTreeItem(n).contextValue), /\.server/, 'start / stop offered');
     const arg = { sessionId: session.id, db: 'extra' };
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'running');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.databaseServerStatus', arg), 'running');
 
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.stopDatabase', { ...arg, confirm: false }), 'stopped');
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'stopped');
-    assert.strictEqual(session.database('extra')?.status?.connected, false, 'DataDigger disconnected first');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.stopDatabase', { ...arg, confirm: false }), 'stopped');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.databaseServerStatus', arg), 'stopped');
+    assert.strictEqual(session.database('extra')?.status?.connected, false, 'ABL Database Manager disconnected first');
     // stopping a stopped server only says so
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.stopDatabase', { ...arg, confirm: false }), 'stopped');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.stopDatabase', { ...arg, confirm: false }), 'stopped');
 
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.startDatabase', arg), 'running');
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.databaseServerStatus', arg), 'running');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.startDatabase', arg), 'running');
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.databaseServerStatus', arg), 'running');
     assert.strictEqual(session.database('extra')?.status?.connected, true, 'reconnected');
     n = await node('extra');
     assert.ok((await api.tree.getChildren(n)).some((x) => x.kind === 'table'));
@@ -124,38 +124,38 @@ describe('Databases outside the projects', () => {
     const api = await getApi();
     const s2k = await node('s2k');
     assert.doesNotMatch(String(api.tree.getTreeItem(s2k).contextValue), /\.server/);
-    assert.strictEqual(await vscode.commands.executeCommand('datadigger.startDatabase', { sessionId: s2k.session.id, db: 's2k' }), undefined);
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.startDatabase', { sessionId: s2k.session.id, db: 's2k' }), undefined);
   });
 
   it('adds and removes a quick connection', async () => {
-    const q = await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'quick', connect: `-db ${path.join(dbDir, 'quick')} -1`, target: 'workspace' });
+    const q = await vscode.commands.executeCommand('ablDbManager.quickConnect', { name: 'quick', connect: `-db ${path.join(dbDir, 'quick')} -1`, target: 'workspace' });
     assert.ok(q);
     const api = await getApi();
     const n = await node('quick');
     assert.match(String(api.tree.getTreeItem(n).description), /Quick connections/);
     assert.match(String(api.tree.getTreeItem(n).contextValue), /\.quick/);
     assert.ok((await api.tree.getChildren(n)).some((t) => t.kind === 'table'));
-    await vscode.commands.executeCommand('datadigger.removeQuickConnection', { name: 'quick' });
+    await vscode.commands.executeCommand('ablDbManager.removeQuickConnection', { name: 'quick' });
     await waitFor(async () => !(await dbNodes()).some((x) => api.tree.getTreeItem(x).label === 'quick'), 'quick connection removed');
   });
 
   it('asks for credentials, stores them securely and reconnects', async () => {
-    await vscode.commands.executeCommand('datadigger.quickConnect', { name: 'sec', connect: `-db ${path.join(dbDir, 'sec')} -1`, target: 'workspace' });
+    await vscode.commands.executeCommand('ablDbManager.quickConnect', { name: 'sec', connect: `-db ${path.join(dbDir, 'sec')} -1`, target: 'workspace' });
     const api = await getApi();
     let n = await node('sec');
     const sessionId = n.session.id;
-    const wrong = (await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 'wrong' })) as DatabaseStatus;
+    const wrong = (await vscode.commands.executeCommand('ablDbManager.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 'wrong' })) as DatabaseStatus;
     assert.strictEqual(wrong.connected, false);
     n = await node('sec');
     const msg = (await api.tree.getChildren(n))[0];
     assert.ok(msg.kind === 'message' && /User ID and password needed/.test(msg.text));
-    const right = (await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 's3cret' })) as DatabaseStatus;
+    const right = (await vscode.commands.executeCommand('ablDbManager.setCredentials', { sessionId, db: 'sec', user: 'dd', password: 's3cret' })) as DatabaseStatus;
     assert.strictEqual(right.connected, true);
     n = await node('sec');
     assert.match(String(api.tree.getTreeItem(n).contextValue), /\.cred/);
     // the password is in no setting and no tooltip
-    assert.doesNotMatch(JSON.stringify(vscode.workspace.getConfiguration('datadigger').get('connections')), /s3cret/);
-    await vscode.commands.executeCommand('datadigger.forgetCredentials', { sessionId, db: 'sec' });
+    assert.doesNotMatch(JSON.stringify(vscode.workspace.getConfiguration('ablDbManager').get('connections')), /s3cret/);
+    await vscode.commands.executeCommand('ablDbManager.forgetCredentials', { sessionId, db: 'sec' });
     n = await node('sec');
     assert.doesNotMatch(String(api.tree.getTreeItem(n).contextValue), /\.cred/);
   });
@@ -175,15 +175,15 @@ describe('Databases outside the projects', () => {
       return (await session.request<{ userid: string }>('session.info')).userid;
     };
     // the backend first started without credentials (blank user id); now dd / s3cret are stored
-    await vscode.commands.executeCommand('datadigger.setCredentials', { sessionId: session.id, db: 'sec', user: 'dd', password: 's3cret' });
+    await vscode.commands.executeCommand('ablDbManager.setCredentials', { sessionId: session.id, db: 'sec', user: 'dd', password: 's3cret' });
     assert.strictEqual(await crashAndRestart(), 'dd', 'restarted with the stored credentials');
     // forgotten credentials are not used again by the next start
-    await vscode.commands.executeCommand('datadigger.forgetCredentials', { sessionId: session.id, db: 'sec' });
+    await vscode.commands.executeCommand('ablDbManager.forgetCredentials', { sessionId: session.id, db: 'sec' });
     assert.strictEqual(await crashAndRestart(), '', 'restarted without the forgotten password');
   });
 
   it('checks the connections again', async () => {
-    const results = (await vscode.commands.executeCommand('datadigger.checkConnections')) as { db: string; connected: boolean }[];
+    const results = (await vscode.commands.executeCommand('ablDbManager.checkConnections')) as { db: string; connected: boolean }[];
     assert.ok(Array.isArray(results));
   });
 });

@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import { escapeHtml } from '../util/html';
 import type { DbanalysRow } from './dbanalys';
 
-export const DBANALYS_VIEW_TYPE = 'datadigger.dbanalys';
+export const DBANALYS_VIEW_TYPE = 'ablDbManager.dbanalys';
 
 export type ToDbanalys = { type: 'report'; db: string; dbPath: string; rows: DbanalysRow[]; raw: string; time: string };
 export type FromDbanalys = { type: 'ready' } | { type: 'rerun' };

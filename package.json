@@ -1,6 +1,6 @@
 {
-  "name": "datadigger-reloaded",
-  "displayName": "DataDigger Reloaded",
+  "name": "openedge-abl-database-manager",
+  "displayName": "OpenEdge ABL - Database Manager",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
   "version": "0.9.0",
   "publisher": "diabolo-68",
@@ -11,21 +11,21 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In Restricted Mode, DataDigger shows the database configuration but starts no OpenEdge session, tool or PROMON: they would run code of the workspace (startup procedures, propath, hooks).",
+      "description": "In Restricted Mode, ABL Database Manager shows the database configuration but starts no OpenEdge session, tool or PROMON: they would run code of the workspace (startup procedures, propath, hooks).",
       "restrictedConfigurations": [
-        "datadigger.backend.extraParameters",
-        "datadigger.hooks.procedure",
-        "datadigger.connections",
-        "datadigger.checkConnectionsOnStartup",
-        "datadigger.tools.terminalType",
-        "datadigger.backup.folder",
-        "datadigger.dump.folder",
-        "datadigger.codegen.templateFolder"
+        "ablDbManager.backend.extraParameters",
+        "ablDbManager.hooks.procedure",
+        "ablDbManager.connections",
+        "ablDbManager.checkConnectionsOnStartup",
+        "ablDbManager.tools.terminalType",
+        "ablDbManager.backup.folder",
+        "ablDbManager.dump.folder",
+        "ablDbManager.codegen.templateFolder"
       ]
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "DataDigger starts OpenEdge with the files of the workspace (openedge-project.json, propath, databases): they must be on a file system."
+      "description": "ABL Database Manager starts OpenEdge with the files of the workspace (openedge-project.json, propath, databases): they must be on a file system."
     }
   },
   "categories": [
@@ -36,7 +36,7 @@
     "progress",
     "abl",
     "database",
-    "datadigger"
+    "ablDbManager"
   ],
   "extensionKind": [
     "workspace"
@@ -44,425 +44,425 @@
   "main": "./dist/extension.js",
   "activationEvents": [
     "workspaceContains:**/openedge-project.json",
-    "onView:datadigger.schema"
+    "onView:ablDbManager.schema"
   ],
   "contributes": {
     "commands": [
       {
-        "command": "datadigger.restartBackend",
+        "command": "ablDbManager.restartBackend",
         "title": "Restart Backend",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.showLog",
+        "command": "ablDbManager.showLog",
         "title": "Show Log",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.showBackendLog",
+        "command": "ablDbManager.showBackendLog",
         "title": "Show Backend Log",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.focus",
-        "title": "Show DataDigger",
-        "category": "DataDigger"
+        "command": "ablDbManager.focus",
+        "title": "Show Database Manager",
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.refresh",
+        "command": "ablDbManager.refresh",
         "title": "Refresh",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(refresh)"
       },
       {
-        "command": "datadigger.filterTables",
+        "command": "ablDbManager.filterTables",
         "title": "Filter Tables…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(filter)"
       },
       {
-        "command": "datadigger.clearTableFilter",
+        "command": "ablDbManager.clearTableFilter",
         "title": "Clear Table Filter",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(clear-all)"
       },
       {
-        "command": "datadigger.toggleHiddenTables",
+        "command": "ablDbManager.toggleHiddenTables",
         "title": "Toggle Hidden Tables",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(eye)"
       },
       {
-        "command": "datadigger.toggleSystemTables",
+        "command": "ablDbManager.toggleSystemTables",
         "title": "Toggle System Tables (metaschema / VST)",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(gear)"
       },
       {
-        "command": "datadigger.selectTableTypes",
+        "command": "ablDbManager.selectTableTypes",
         "title": "Table Types…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(list-filter)"
       },
       {
-        "command": "datadigger.filterFields",
+        "command": "ablDbManager.filterFields",
         "title": "Filter Fields…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(filter)"
       },
       {
-        "command": "datadigger.clearFieldFilter",
+        "command": "ablDbManager.clearFieldFilter",
         "title": "Clear Field Filter",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(clear-all)"
       },
       {
-        "command": "datadigger.connectDb",
+        "command": "ablDbManager.connectDb",
         "title": "Connect Database",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(plug)"
       },
       {
-        "command": "datadigger.disconnectDb",
+        "command": "ablDbManager.disconnectDb",
         "title": "Disconnect Database",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(debug-disconnect)"
       },
       {
-        "command": "datadigger.copyName",
+        "command": "ablDbManager.copyName",
         "title": "Copy Name",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(copy)"
       },
       {
-        "command": "datadigger.openDataDictionary",
+        "command": "ablDbManager.openDataDictionary",
         "title": "Open Data Dictionary",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(book)"
       },
       {
-        "command": "datadigger.openTable",
+        "command": "ablDbManager.openTable",
         "title": "Open Table…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(table)"
       },
       {
-        "command": "datadigger.openTableInNewPanel",
+        "command": "ablDbManager.openTableInNewPanel",
         "title": "Open Table in New Panel",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(split-horizontal)"
       },
       {
-        "command": "datadigger.insertIntoQuery",
+        "command": "ablDbManager.insertIntoQuery",
         "title": "Insert into Query",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(insert)"
       },
       {
-        "command": "datadigger.queryFromIndex",
+        "command": "ablDbManager.queryFromIndex",
         "title": "Query Using Index Fields",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(key)"
       },
       {
-        "command": "datadigger.row.edit",
+        "command": "ablDbManager.row.edit",
         "title": "Edit Selected Records",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(edit)"
       },
       {
-        "command": "datadigger.row.view",
+        "command": "ablDbManager.row.view",
         "title": "View Selected Records",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(eye)"
       },
       {
-        "command": "datadigger.row.add",
+        "command": "ablDbManager.row.add",
         "title": "Add Record",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(add)"
       },
       {
-        "command": "datadigger.row.clone",
+        "command": "ablDbManager.row.clone",
         "title": "Clone Selected Record",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(copy)"
       },
       {
-        "command": "datadigger.row.delete",
+        "command": "ablDbManager.row.delete",
         "title": "Delete Selected Records",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(trash)"
       },
       {
-        "command": "datadigger.exportData",
+        "command": "ablDbManager.exportData",
         "title": "Export / Dump Data…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(export)"
       },
       {
-        "command": "datadigger.importData",
+        "command": "ablDbManager.importData",
         "title": "Load Data from File…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(cloud-upload)"
       },
       {
-        "command": "datadigger.dumpDf",
+        "command": "ablDbManager.dumpDf",
         "title": "Dump Definitions (.df)…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(file-code)"
       },
       {
-        "command": "datadigger.row.export",
+        "command": "ablDbManager.row.export",
         "title": "Export Selected Records",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.row.import",
+        "command": "ablDbManager.row.import",
         "title": "Load Records",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.addFavourite",
+        "command": "ablDbManager.addFavourite",
         "title": "Add to Favourites",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(star-empty)"
       },
       {
-        "command": "datadigger.removeFavourite",
+        "command": "ablDbManager.removeFavourite",
         "title": "Remove from Favourites",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(star-full)"
       },
       {
-        "command": "datadigger.toggleFavourite",
+        "command": "ablDbManager.toggleFavourite",
         "title": "Toggle Favourite",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.renameFavouriteGroup",
+        "command": "ablDbManager.renameFavouriteGroup",
         "title": "Rename Favourites Group…",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.deleteFavouriteGroup",
+        "command": "ablDbManager.deleteFavouriteGroup",
         "title": "Delete Favourites Group…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(trash)"
       },
       {
-        "command": "datadigger.saveQuery",
+        "command": "ablDbManager.saveQuery",
         "title": "Save Query…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(save)"
       },
       {
-        "command": "datadigger.openSavedQuery",
+        "command": "ablDbManager.openSavedQuery",
         "title": "Saved Queries…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(bookmark)"
       },
       {
-        "command": "datadigger.deleteSavedQuery",
+        "command": "ablDbManager.deleteSavedQuery",
         "title": "Delete Saved Query…",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.saveView",
+        "command": "ablDbManager.saveView",
         "title": "Save Columns as View…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(save)"
       },
       {
-        "command": "datadigger.openView",
+        "command": "ablDbManager.openView",
         "title": "Views…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(layout)"
       },
       {
-        "command": "datadigger.deleteView",
+        "command": "ablDbManager.deleteView",
         "title": "Delete View…",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.row.views",
+        "command": "ablDbManager.row.views",
         "title": "Views",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.row.compare",
+        "command": "ablDbManager.row.compare",
         "title": "Compare Two Records",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.row.queries",
+        "command": "ablDbManager.row.queries",
         "title": "Saved Queries",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.row.favourite",
+        "command": "ablDbManager.row.favourite",
         "title": "Toggle Favourite",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.openTableAtCursor",
+        "command": "ablDbManager.openTableAtCursor",
         "title": "Dig into Table under Cursor",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(search)"
       },
       {
-        "command": "datadigger.generateCode",
+        "command": "ablDbManager.generateCode",
         "title": "Generate Code…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(symbol-snippet)"
       },
       {
-        "command": "datadigger.compileCheck",
+        "command": "ablDbManager.compileCheck",
         "title": "Compile Check with Connected Databases",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(check)"
       },
       {
-        "command": "datadigger.openTemplateFolder",
+        "command": "ablDbManager.openTemplateFolder",
         "title": "Open Code Templates Folder",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(folder-opened)"
       },
       {
-        "command": "datadigger.row.generate",
+        "command": "ablDbManager.row.generate",
         "title": "Generate Code",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.editSequence",
+        "command": "ablDbManager.editSequence",
         "title": "Set Sequence Value…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(edit)"
       },
       {
-        "command": "datadigger.setTenant",
+        "command": "ablDbManager.setTenant",
         "title": "Set Effective Tenant…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(organization)"
       },
       {
-        "command": "datadigger.openLob",
+        "command": "ablDbManager.openLob",
         "title": "Open LOB",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.openDataAdministration",
+        "command": "ablDbManager.openDataAdministration",
         "title": "Open Data Administration",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(tools)"
       },
       {
-        "command": "datadigger.openProcedureEditor",
+        "command": "ablDbManager.openProcedureEditor",
         "title": "Open Procedure Editor",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(edit)"
       },
       {
-        "command": "datadigger.monitorDatabase",
+        "command": "ablDbManager.monitorDatabase",
         "title": "Monitor Database",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(pulse)"
       },
       {
-        "command": "datadigger.openPromon",
+        "command": "ablDbManager.openPromon",
         "title": "Open PROMON",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(terminal)"
       },
       {
-        "command": "datadigger.openDatabaseLog",
+        "command": "ablDbManager.openDatabaseLog",
         "title": "Open Database Log",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(output)"
       },
       {
-        "command": "datadigger.startDatabase",
+        "command": "ablDbManager.startDatabase",
         "title": "Start Database Server",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(debug-start)"
       },
       {
-        "command": "datadigger.stopDatabase",
+        "command": "ablDbManager.stopDatabase",
         "title": "Stop Database Server",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(debug-stop)"
       },
       {
-        "command": "datadigger.databaseServerStatus",
+        "command": "ablDbManager.databaseServerStatus",
         "title": "Database Server Status",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.analyzeDatabase",
+        "command": "ablDbManager.analyzeDatabase",
         "title": "Analyze Database (dbanalys)",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(graph)"
       },
       {
-        "command": "datadigger.exportMonitorCsv",
+        "command": "ablDbManager.exportMonitorCsv",
         "title": "Export Monitor Samples (CSV)…",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.projectManagerActions",
+        "command": "ablDbManager.projectManagerActions",
         "title": "Database Actions (OpenEdge ABL - Project Manager)…",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.quickConnect",
+        "command": "ablDbManager.quickConnect",
         "title": "Quick Connect…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(plug)"
       },
       {
-        "command": "datadigger.removeQuickConnection",
+        "command": "ablDbManager.removeQuickConnection",
         "title": "Remove Quick Connection",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(trash)"
       },
       {
-        "command": "datadigger.setCredentials",
+        "command": "ablDbManager.setCredentials",
         "title": "Set User ID and Password…",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(key)"
       },
       {
-        "command": "datadigger.forgetCredentials",
+        "command": "ablDbManager.forgetCredentials",
         "title": "Forget User ID and Password",
-        "category": "DataDigger"
+        "category": "ABL Database Manager"
       },
       {
-        "command": "datadigger.checkConnections",
+        "command": "ablDbManager.checkConnections",
         "title": "Check Connections",
-        "category": "DataDigger",
+        "category": "ABL Database Manager",
         "icon": "$(debug-restart)"
       }
     ],
     "configuration": {
-      "title": "DataDigger Reloaded",
+      "title": "OpenEdge ABL - Database Manager",
       "properties": {
-        "datadigger.backend.requestTimeout": {
+        "ablDbManager.backend.requestTimeout": {
           "type": "number",
           "default": 60,
           "minimum": 1,
           "description": "Maximum time in seconds an ABL backend request (query, dump…) may run before it is stopped (STOP-AFTER)."
         },
-        "datadigger.backend.extraParameters": {
+        "ablDbManager.backend.extraParameters": {
           "type": "string",
           "default": "",
-          "description": "Extra _progres startup parameters for the DataDigger backend (added after the project's extraParameters)."
+          "description": "Extra _progres startup parameters for the ABL Database Manager backend (added after the project's extraParameters)."
         },
-        "datadigger.readOnly": {
+        "ablDbManager.readOnly": {
           "type": "boolean",
           "default": false,
           "description": "Open every database read-only (like DataReader): no add, edit or delete."
         },
-        "datadigger.tables.types": {
+        "ablDbManager.tables.types": {
           "type": "array",
           "items": {
             "type": "string",
@@ -485,39 +485,39 @@
           "default": [
             "user"
           ],
-          "markdownDescription": "Table types listed in the DataDigger tree. Also set from the view's `…` menu (*Table Types…*)."
+          "markdownDescription": "Table types listed in the ABL Database Manager tree. Also set from the view's `…` menu (*Table Types…*)."
         },
-        "datadigger.tables.showHidden": {
+        "ablDbManager.tables.showHidden": {
           "type": "boolean",
           "default": false,
           "description": "Show hidden tables in the table list.",
-          "markdownDeprecationMessage": "Use `#datadigger.tables.types#` (`hidden`)."
+          "markdownDeprecationMessage": "Use `#ablDbManager.tables.types#` (`hidden`)."
         },
-        "datadigger.tables.showSystem": {
+        "ablDbManager.tables.showSystem": {
           "type": "boolean",
           "default": false,
           "description": "Show metaschema and virtual system tables (VST) in the table list.",
-          "markdownDeprecationMessage": "Use `#datadigger.tables.types#` (`metaschema`, `vst`)."
+          "markdownDeprecationMessage": "Use `#ablDbManager.tables.types#` (`metaschema`, `vst`)."
         },
-        "datadigger.query.batchSize": {
+        "ablDbManager.query.batchSize": {
           "type": "number",
           "default": 200,
           "minimum": 10,
           "maximum": 5000,
           "description": "Number of records fetched per batch while scrolling."
         },
-        "datadigger.query.historySize": {
+        "ablDbManager.query.historySize": {
           "type": "number",
           "default": 20,
           "minimum": 1,
           "description": "Number of queries kept in the history of each table."
         },
-        "datadigger.query.autoRun": {
+        "ablDbManager.query.autoRun": {
           "type": "boolean",
           "default": true,
           "description": "Run the query as soon as a table is opened."
         },
-        "datadigger.query.dateFormat": {
+        "ablDbManager.query.dateFormat": {
           "type": "string",
           "enum": [
             "dmy",
@@ -527,78 +527,78 @@
           "default": "dmy",
           "description": "How dates typed in column filters are read (ISO yyyy-mm-dd always works)."
         },
-        "datadigger.openTableInNewPanel": {
+        "ablDbManager.openTableInNewPanel": {
           "type": "boolean",
           "default": false,
           "description": "Always open a table in a new panel instead of reusing the existing one."
         },
-        "datadigger.edit.disableTriggers": {
+        "ablDbManager.edit.disableTriggers": {
           "type": "boolean",
           "default": false,
           "description": "Disable database triggers (CREATE / WRITE / ASSIGN / DELETE) when saving or deleting. The record editor lets you change this per save."
         },
-        "datadigger.edit.inlineEditing": {
+        "ablDbManager.edit.inlineEditing": {
           "type": "boolean",
           "default": false,
           "description": "Edit cells directly in the grid with a double click (otherwise a double click opens the record editor)."
         },
-        "datadigger.backup.enabled": {
+        "ablDbManager.backup.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Write a JSON backup of records before they are updated or deleted."
         },
-        "datadigger.backup.folder": {
+        "ablDbManager.backup.folder": {
           "type": "string",
           "default": "",
           "description": "Folder for record backups (relative to the project root). Empty: the extension storage folder."
         },
-        "datadigger.dump.folder": {
+        "ablDbManager.dump.folder": {
           "type": "string",
           "default": "",
           "description": "Default folder for exports and dumps (relative to the project root). Empty: the project root."
         },
-        "datadigger.dump.fileTemplate": {
+        "ablDbManager.dump.fileTemplate": {
           "type": "string",
           "default": "<DUMPNAME>.<EXT>",
           "markdownDescription": "Default file name of exports. Tags: `<DB>` `<TABLE>` `<DUMPNAME>` `<EXT>` `<ACTION>` `<USERID>` `<TIMESTAMP>` `<DATE>` `<TIME>` `<YEAR>` `<MONTH>` `<DAY>` `<HH>` `<MM>` `<SS>` `<WEEKDAY>` `<DAYNAME>` and `${env:NAME}`. May contain sub folders."
         },
-        "datadigger.dump.csvDelimiter": {
+        "ablDbManager.dump.csvDelimiter": {
           "type": "string",
           "default": ",",
           "description": "Delimiter of CSV exports."
         },
-        "datadigger.dump.maxRows": {
+        "ablDbManager.dump.maxRows": {
           "type": "number",
           "default": 0,
           "minimum": 0,
           "description": "Maximum number of records exported (0 = no limit). Does not apply to .d dumps."
         },
-        "datadigger.codegen.abbreviateTypes": {
+        "ablDbManager.codegen.abbreviateTypes": {
           "type": "boolean",
           "default": false,
           "description": "Generate char / int / dec / log instead of character / integer / decimal / logical."
         },
-        "datadigger.codegen.qualifyDatabase": {
+        "ablDbManager.codegen.qualifyDatabase": {
           "type": "boolean",
           "default": true,
           "description": "Qualify table names with the database name in generated code."
         },
-        "datadigger.codegen.templateFolder": {
+        "ablDbManager.codegen.templateFolder": {
           "type": "string",
-          "default": ".datadigger/templates",
+          "default": ".ablDbManager/templates",
           "description": "Folder (relative to the project root) with user code templates (*.tpl)."
         },
-        "datadigger.hooks.procedure": {
+        "ablDbManager.hooks.procedure": {
           "type": "string",
           "default": "",
-          "markdownDescription": "ABL procedure with customisation hooks (relative to the project root), run persistent in the backend — the DataDigger `myDataDigger.p`. Hooks: `StartDataDigger`, `CustomQuery`, `QueryOpen`, `CustomFormat`, `CustomShowField`, `GetFilterValue`, `SaveFilterValue`, `PreSave`, `PreDelete`, `CustomDump`. See the README."
+          "markdownDescription": "ABL procedure with customisation hooks (relative to the project root), run persistent in the backend — the DataDigger `myDataDigger.p`. Hooks: `StartDatabaseManager`, `CustomQuery`, `QueryOpen`, `CustomFormat`, `CustomShowField`, `GetFilterValue`, `SaveFilterValue`, `PreSave`, `PreDelete`, `CustomDump`. See the README."
         },
-        "datadigger.panel.titleTemplate": {
+        "ablDbManager.panel.titleTemplate": {
           "type": "string",
           "default": "<TABLE> · <DB>",
           "markdownDescription": "Title of data panels. Tags: `<TABLE>` `<DB>` `<PROJECT>` `<PROFILE>` `<LABEL>`."
         },
-        "datadigger.databaseColors": {
+        "ablDbManager.databaseColors": {
           "type": "object",
           "default": {},
           "additionalProperties": {
@@ -606,29 +606,29 @@
           },
           "markdownDescription": "Accent colour per database for the data panels, e.g. `{ \"proddb\": \"#d32f2f\" }` to recognise production at a glance."
         },
-        "datadigger.query.maxLoadedRows": {
+        "ablDbManager.query.maxLoadedRows": {
           "type": "number",
           "default": 20000,
           "minimum": 0,
           "description": "Maximum number of records loaded in a data panel while scrolling (0 = no limit). Use Export for more."
         },
-        "datadigger.query.filterAsYouType": {
+        "ablDbManager.query.filterAsYouType": {
           "type": "boolean",
           "default": false,
-          "description": "Run the query while typing in the column filters (after `#datadigger.query.filterDelay#`). Enter always runs it."
+          "description": "Run the query while typing in the column filters (after `#ablDbManager.query.filterDelay#`). Enter always runs it."
         },
-        "datadigger.query.filterDelay": {
+        "ablDbManager.query.filterDelay": {
           "type": "number",
           "default": 500,
           "minimum": 100,
-          "description": "Milliseconds after the last key before a filter runs (with `#datadigger.query.filterAsYouType#`)."
+          "description": "Milliseconds after the last key before a filter runs (with `#ablDbManager.query.filterAsYouType#`)."
         },
-        "datadigger.tables.showSequences": {
+        "ablDbManager.tables.showSequences": {
           "type": "boolean",
           "default": true,
           "description": "Show a Sequences node (current values, editable) under each database."
         },
-        "datadigger.tree.groupBy": {
+        "ablDbManager.tree.groupBy": {
           "type": "string",
           "enum": [
             "database",
@@ -639,9 +639,9 @@
             "One node per database, followed by the projects that use it (a database shared by several projects appears once)",
             "One node per project with its databases"
           ],
-          "description": "How the DataDigger tree is organised when the workspace contains several OpenEdge projects."
+          "description": "How the ABL Database Manager tree is organised when the workspace contains several OpenEdge projects."
         },
-        "datadigger.tools.mode": {
+        "ablDbManager.tools.mode": {
           "type": "string",
           "enum": [
             "auto",
@@ -656,25 +656,25 @@
           ],
           "description": "How the Data Dictionary, Data Administration and Procedure Editor are started."
         },
-        "datadigger.tools.terminalType": {
+        "ablDbManager.tools.terminalType": {
           "type": "string",
           "default": "xterm",
           "markdownDescription": "Linux / Unix: terminal type (`TERM`) of the character Data Dictionary, Data Administration, Procedure Editor and PROMON. It must exist in `$DLC/protermcap`; VS Code's own `xterm-256color` may not."
         },
-        "datadigger.monitor.intervalSeconds": {
+        "ablDbManager.monitor.intervalSeconds": {
           "type": "number",
           "default": 5,
           "minimum": 1,
           "maximum": 3600,
           "description": "Database monitor: seconds between two samples of the virtual system tables, when a monitor opens. The refresh list of the monitor toolbar changes it for that monitor."
         },
-        "datadigger.monitor.historyMinutes": {
+        "ablDbManager.monitor.historyMinutes": {
           "type": "number",
           "default": 60,
           "minimum": 1,
           "description": "Database monitor: minutes of samples kept for the charts (while the monitor is open)."
         },
-        "datadigger.monitor.thresholds": {
+        "ablDbManager.monitor.thresholds": {
           "type": "object",
           "default": {
             "bufferHitMin": 90,
@@ -702,7 +702,7 @@
           },
           "markdownDescription": "Database monitor thresholds: drawn as lines on the charts and shown as a warning on the database in the tree."
         },
-        "datadigger.connections": {
+        "ablDbManager.connections": {
           "type": "array",
           "default": [],
           "items": {
@@ -728,7 +728,7 @@
           },
           "markdownDescription": "Quick connections: databases outside the projects, for workspaces without the OpenEdge ABL - Project Manager (whose workspace databases are used otherwise). Passwords are never stored here."
         },
-        "datadigger.checkConnectionsOnStartup": {
+        "ablDbManager.checkConnectionsOnStartup": {
           "type": "boolean",
           "default": false,
           "description": "Start the backends and connect every database when VS Code opens, so failed connections show in the tree before you expand them."
@@ -738,365 +738,365 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "datadigger",
-          "title": "DataDigger",
-          "icon": "media/datadigger.svg"
+          "id": "ablDbManager",
+          "title": "ABL Database Manager",
+          "icon": "media/database-manager.svg"
         }
       ]
     },
     "views": {
-      "datadigger": [
+      "ablDbManager": [
         {
-          "id": "datadigger.schema",
+          "id": "ablDbManager.schema",
           "name": "Databases",
-          "icon": "media/datadigger.svg",
-          "contextualTitle": "DataDigger"
+          "icon": "media/database-manager.svg",
+          "contextualTitle": "ABL Database Manager"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "datadigger.schema",
-        "contents": "No openedge-project.json found in this workspace.\nDataDigger uses the database connections of the OpenEdge ABL extension and the workspace databases of the OpenEdge ABL - Project Manager.\n[Quick Connect…](command:datadigger.quickConnect)\n[Learn more](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp)"
+        "view": "ablDbManager.schema",
+        "contents": "No openedge-project.json found in this workspace.\nABL Database Manager uses the database connections of the OpenEdge ABL extension and the workspace databases of the OpenEdge ABL - Project Manager.\n[Quick Connect…](command:ablDbManager.quickConnect)\n[Learn more](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "datadigger.filterTables",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.filterTables",
+          "when": "view == ablDbManager.schema",
           "group": "navigation@1"
         },
         {
-          "command": "datadigger.clearTableFilter",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.clearTableFilter",
+          "when": "view == ablDbManager.schema",
           "group": "navigation@2"
         },
         {
-          "command": "datadigger.refresh",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.refresh",
+          "when": "view == ablDbManager.schema",
           "group": "navigation@3"
         },
         {
-          "command": "datadigger.toggleHiddenTables",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.toggleHiddenTables",
+          "when": "view == ablDbManager.schema",
           "group": "1_options"
         },
         {
-          "command": "datadigger.toggleSystemTables",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.toggleSystemTables",
+          "when": "view == ablDbManager.schema",
           "group": "1_options"
         },
         {
-          "command": "datadigger.selectTableTypes",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.selectTableTypes",
+          "when": "view == ablDbManager.schema",
           "group": "1_options"
         },
         {
-          "command": "datadigger.restartBackend",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.restartBackend",
+          "when": "view == ablDbManager.schema",
           "group": "2_backend"
         },
         {
-          "command": "datadigger.showBackendLog",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.showBackendLog",
+          "when": "view == ablDbManager.schema",
           "group": "2_backend"
         },
         {
-          "command": "datadigger.openDataDictionary",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.openDataDictionary",
+          "when": "view == ablDbManager.schema",
           "group": "3_tools"
         },
         {
-          "command": "datadigger.openTemplateFolder",
-          "when": "view == datadigger.schema",
+          "command": "ablDbManager.openTemplateFolder",
+          "when": "view == ablDbManager.schema",
           "group": "3_tools"
         },
         {
-          "command": "datadigger.quickConnect",
-          "when": "view == datadigger.schema && !datadigger.projectManager",
+          "command": "ablDbManager.quickConnect",
+          "when": "view == ablDbManager.schema && !ablDbManager.projectManager",
           "group": "2_backend@0"
         }
       ],
       "view/item/context": [
         {
-          "command": "datadigger.connectDb",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.disconnected/",
+          "command": "ablDbManager.connectDb",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.disconnected/",
           "group": "inline"
         },
         {
-          "command": "datadigger.disconnectDb",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "command": "ablDbManager.disconnectDb",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.connected/",
           "group": "1_db"
         },
         {
-          "command": "datadigger.copyName",
-          "when": "view == datadigger.schema && viewItem =~ /^(table|field|sqltable)/",
+          "command": "ablDbManager.copyName",
+          "when": "view == ablDbManager.schema && viewItem =~ /^(table|field|sqltable)/",
           "group": "9_copy"
         },
         {
-          "command": "datadigger.openTable",
-          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "command": "ablDbManager.openTable",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
           "group": "inline"
         },
         {
-          "command": "datadigger.openTableInNewPanel",
-          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "command": "ablDbManager.openTableInNewPanel",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
           "group": "1_open"
         },
         {
-          "command": "datadigger.insertIntoQuery",
-          "when": "view == datadigger.schema && viewItem =~ /^(field|index)$/",
+          "command": "ablDbManager.insertIntoQuery",
+          "when": "view == ablDbManager.schema && viewItem =~ /^(field|index)$/",
           "group": "inline"
         },
         {
-          "command": "datadigger.queryFromIndex",
-          "when": "view == datadigger.schema && viewItem == index",
+          "command": "ablDbManager.queryFromIndex",
+          "when": "view == ablDbManager.schema && viewItem == index",
           "group": "1_open"
         },
         {
-          "command": "datadigger.exportData",
-          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "command": "ablDbManager.exportData",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
           "group": "2_data@1"
         },
         {
-          "command": "datadigger.importData",
-          "when": "view == datadigger.schema && viewItem =~ /^table(\\.fav|\\.starred)?$/",
+          "command": "ablDbManager.importData",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table(\\.fav|\\.starred)?$/",
           "group": "2_data@2"
         },
         {
-          "command": "datadigger.dumpDf",
-          "when": "view == datadigger.schema && viewItem =~ /^(table|db\\.connected)/",
+          "command": "ablDbManager.dumpDf",
+          "when": "view == ablDbManager.schema && viewItem =~ /^(table|db\\.connected)/",
           "group": "2_data@3"
         },
         {
-          "command": "datadigger.addFavourite",
-          "when": "view == datadigger.schema && viewItem =~ /^table(\\.system)?$/",
+          "command": "ablDbManager.addFavourite",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table(\\.system)?$/",
           "group": "3_fav"
         },
         {
-          "command": "datadigger.removeFavourite",
-          "when": "view == datadigger.schema && viewItem =~ /\\.(fav|starred)$/",
+          "command": "ablDbManager.removeFavourite",
+          "when": "view == ablDbManager.schema && viewItem =~ /\\.(fav|starred)$/",
           "group": "3_fav"
         },
         {
-          "command": "datadigger.openSavedQuery",
-          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "command": "ablDbManager.openSavedQuery",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
           "group": "1_open@3"
         },
         {
-          "command": "datadigger.renameFavouriteGroup",
-          "when": "view == datadigger.schema && viewItem == favGroup",
+          "command": "ablDbManager.renameFavouriteGroup",
+          "when": "view == ablDbManager.schema && viewItem == favGroup",
           "group": "1_group"
         },
         {
-          "command": "datadigger.deleteFavouriteGroup",
-          "when": "view == datadigger.schema && viewItem == favGroup",
+          "command": "ablDbManager.deleteFavouriteGroup",
+          "when": "view == ablDbManager.schema && viewItem == favGroup",
           "group": "1_group"
         },
         {
-          "command": "datadigger.generateCode",
-          "when": "view == datadigger.schema && viewItem =~ /^table/",
+          "command": "ablDbManager.generateCode",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
           "group": "4_code"
         },
         {
-          "command": "datadigger.editSequence",
-          "when": "view == datadigger.schema && viewItem == sequence",
+          "command": "ablDbManager.editSequence",
+          "when": "view == ablDbManager.schema && viewItem == sequence",
           "group": "inline"
         },
         {
-          "command": "datadigger.setTenant",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "command": "ablDbManager.setTenant",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.connected/",
           "group": "1_db@2"
         },
         {
-          "command": "datadigger.openDataDictionary",
-          "when": "view == datadigger.schema && viewItem =~ /^(db\\.connected|table)/",
+          "command": "ablDbManager.openDataDictionary",
+          "when": "view == ablDbManager.schema && viewItem =~ /^(db\\.connected|table)/",
           "group": "5_tools@1"
         },
         {
-          "command": "datadigger.openDataAdministration",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "command": "ablDbManager.openDataAdministration",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.connected/",
           "group": "5_tools@2"
         },
         {
-          "command": "datadigger.openProcedureEditor",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "command": "ablDbManager.openProcedureEditor",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.connected/",
           "group": "5_tools@3"
         },
         {
-          "command": "datadigger.monitorDatabase",
-          "when": "view == datadigger.schema && viewItem =~ /^db\\.connected/",
+          "command": "ablDbManager.monitorDatabase",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db\\.connected/",
           "group": "6_monitor@1"
         },
         {
-          "command": "datadigger.openPromon",
-          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "command": "ablDbManager.openPromon",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
           "group": "6_monitor@2"
         },
         {
-          "command": "datadigger.openDatabaseLog",
-          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "command": "ablDbManager.openDatabaseLog",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
           "group": "6_monitor@3"
         },
         {
-          "command": "datadigger.startDatabase",
-          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "command": "ablDbManager.startDatabase",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db.*\\.server/",
           "group": "7_server@1"
         },
         {
-          "command": "datadigger.stopDatabase",
-          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "command": "ablDbManager.stopDatabase",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db.*\\.server/",
           "group": "7_server@2"
         },
         {
-          "command": "datadigger.databaseServerStatus",
-          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.server/",
+          "command": "ablDbManager.databaseServerStatus",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db.*\\.server/",
           "group": "7_server@3"
         },
         {
-          "command": "datadigger.analyzeDatabase",
-          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "command": "ablDbManager.analyzeDatabase",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
           "group": "7_server@4"
         },
         {
-          "command": "datadigger.projectManagerActions",
-          "when": "view == datadigger.schema && viewItem =~ /^db/ && datadigger.projectManager",
+          "command": "ablDbManager.projectManagerActions",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/ && ablDbManager.projectManager",
           "group": "6_monitor@9"
         },
         {
-          "command": "datadigger.setCredentials",
-          "when": "view == datadigger.schema && viewItem =~ /^db/",
+          "command": "ablDbManager.setCredentials",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
           "group": "1_db@3"
         },
         {
-          "command": "datadigger.forgetCredentials",
-          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.cred/",
+          "command": "ablDbManager.forgetCredentials",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db.*\\.cred/",
           "group": "1_db@4"
         },
         {
-          "command": "datadigger.removeQuickConnection",
-          "when": "view == datadigger.schema && viewItem =~ /^db.*\\.quick/",
+          "command": "ablDbManager.removeQuickConnection",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db.*\\.quick/",
           "group": "1_db@5"
         },
         {
-          "command": "datadigger.filterFields",
-          "when": "view == datadigger.schema && viewItem =~ /^fields/",
+          "command": "ablDbManager.filterFields",
+          "when": "view == ablDbManager.schema && viewItem =~ /^fields/",
           "group": "inline@1"
         },
         {
-          "command": "datadigger.clearFieldFilter",
-          "when": "view == datadigger.schema && viewItem == fields.filtered",
+          "command": "ablDbManager.clearFieldFilter",
+          "when": "view == ablDbManager.schema && viewItem == fields.filtered",
           "group": "inline@2"
         },
         {
-          "command": "datadigger.filterFields",
-          "when": "view == datadigger.schema && viewItem =~ /^(table|sqltable)/",
+          "command": "ablDbManager.filterFields",
+          "when": "view == ablDbManager.schema && viewItem =~ /^(table|sqltable)/",
           "group": "1_open@4"
         }
       ],
       "commandPalette": [
         {
-          "command": "datadigger.copyName",
+          "command": "ablDbManager.copyName",
           "when": "false"
         },
         {
-          "command": "datadigger.insertIntoQuery",
+          "command": "ablDbManager.insertIntoQuery",
           "when": "false"
         },
         {
-          "command": "datadigger.queryFromIndex",
+          "command": "ablDbManager.queryFromIndex",
           "when": "false"
         },
         {
-          "command": "datadigger.row.edit",
+          "command": "ablDbManager.row.edit",
           "when": "false"
         },
         {
-          "command": "datadigger.row.view",
+          "command": "ablDbManager.row.view",
           "when": "false"
         },
         {
-          "command": "datadigger.row.add",
+          "command": "ablDbManager.row.add",
           "when": "false"
         },
         {
-          "command": "datadigger.row.clone",
+          "command": "ablDbManager.row.clone",
           "when": "false"
         },
         {
-          "command": "datadigger.row.delete",
+          "command": "ablDbManager.row.delete",
           "when": "false"
         },
         {
-          "command": "datadigger.row.export",
+          "command": "ablDbManager.row.export",
           "when": "false"
         },
         {
-          "command": "datadigger.row.import",
+          "command": "ablDbManager.row.import",
           "when": "false"
         },
         {
-          "command": "datadigger.row.compare",
+          "command": "ablDbManager.row.compare",
           "when": "false"
         },
         {
-          "command": "datadigger.row.queries",
+          "command": "ablDbManager.row.queries",
           "when": "false"
         },
         {
-          "command": "datadigger.row.views",
+          "command": "ablDbManager.row.views",
           "when": "false"
         },
         {
-          "command": "datadigger.row.favourite",
+          "command": "ablDbManager.row.favourite",
           "when": "false"
         },
         {
-          "command": "datadigger.removeFavourite",
+          "command": "ablDbManager.removeFavourite",
           "when": "false"
         },
         {
-          "command": "datadigger.toggleFavourite",
+          "command": "ablDbManager.toggleFavourite",
           "when": "false"
         },
         {
-          "command": "datadigger.row.generate",
+          "command": "ablDbManager.row.generate",
           "when": "false"
         },
         {
-          "command": "datadigger.editSequence",
+          "command": "ablDbManager.editSequence",
           "when": "false"
         },
         {
-          "command": "datadigger.openLob",
+          "command": "ablDbManager.openLob",
           "when": "false"
         },
         {
-          "command": "datadigger.projectManagerActions",
-          "when": "datadigger.projectManager"
+          "command": "ablDbManager.projectManagerActions",
+          "when": "ablDbManager.projectManager"
         },
         {
-          "command": "datadigger.removeQuickConnection",
+          "command": "ablDbManager.removeQuickConnection",
           "when": "false"
         },
         {
-          "command": "datadigger.filterFields",
+          "command": "ablDbManager.filterFields",
           "when": "false"
         },
         {
-          "command": "datadigger.clearFieldFilter",
+          "command": "ablDbManager.clearFieldFilter",
           "when": "false"
         }
       ],
       "editor/context": [
         {
-          "command": "datadigger.openTableAtCursor",
+          "command": "ablDbManager.openTableAtCursor",
           "when": "editorLangId == abl || resourceExtname =~ /\\.(p|w|i|cls|t)$/",
           "group": "navigation@90"
         },
         {
-          "command": "datadigger.compileCheck",
+          "command": "ablDbManager.compileCheck",
           "when": "resourceExtname =~ /\\.(p|i|cls|w|t)$/",
           "group": "navigation@91"
         }
@@ -1104,32 +1104,32 @@
     },
     "keybindings": [
       {
-        "command": "datadigger.filterTables",
+        "command": "ablDbManager.filterTables",
         "key": "alt+t",
-        "when": "focusedView == datadigger.schema"
+        "when": "focusedView == ablDbManager.schema"
       },
       {
-        "command": "datadigger.openTableAtCursor",
+        "command": "ablDbManager.openTableAtCursor",
         "key": "ctrl+alt+d",
         "mac": "cmd+alt+d",
         "when": "editorTextFocus"
       },
       {
-        "command": "datadigger.openTable",
+        "command": "ablDbManager.openTable",
         "key": "ctrl+alt+t",
         "mac": "cmd+alt+t"
       }
     ],
     "walkthroughs": [
       {
-        "id": "datadigger.getStarted",
-        "title": "Get started with DataDigger Reloaded",
+        "id": "ablDbManager.getStarted",
+        "title": "Get started with OpenEdge ABL - Database Manager",
         "description": "Browse, query and edit OpenEdge databases with the connections of your OpenEdge ABL project.",
         "steps": [
           {
             "id": "runtime",
             "title": "Declare your OpenEdge runtime",
-            "description": "DataDigger uses the runtimes of the OpenEdge ABL extension.\n[Open settings](command:workbench.action.openSettings?%5B%22abl.configuration.runtimes%22%5D)",
+            "description": "ABL Database Manager uses the runtimes of the OpenEdge ABL extension.\n[Open settings](command:workbench.action.openSettings?%5B%22abl.configuration.runtimes%22%5D)",
             "media": {
               "markdown": "walkthrough/runtime.md"
             }
@@ -1144,8 +1144,8 @@
           },
           {
             "id": "browse",
-            "title": "Open the DataDigger view",
-            "description": "Browse tables, fields and indexes and open a table.\n[Show DataDigger](command:datadigger.focus)",
+            "title": "Open the ABL Database Manager view",
+            "description": "Browse tables, fields and indexes and open a table.\n[Show ABL Database Manager](command:ablDbManager.focus)",
             "media": {
               "markdown": "walkthrough/browse.md"
             }
@@ -1153,7 +1153,7 @@
           {
             "id": "query",
             "title": "Query, filter, edit and export",
-            "description": "Type a WHERE clause, filter columns, edit records and export data.\n[Open a table](command:datadigger.openTable)",
+            "description": "Type a WHERE clause, filter columns, edit records and export data.\n[Open a table](command:ablDbManager.openTable)",
             "media": {
               "markdown": "walkthrough/query.md"
             }

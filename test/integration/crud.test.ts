@@ -31,21 +31,21 @@ describe.skipIf(!dlc)('crud library (phase 4)', () => {
   let rowid = '';
 
   it('creates a record', async () => {
-    const r = await save({ table: 'Customer', values: { CustNum: 99001, Name: 'DataDigger Test', Country: 'Switzerland', City: 'Zürich' } });
+    const r = await save({ table: 'Customer', values: { CustNum: 99001, Name: 'ABL Database Manager Test', Country: 'Switzerland', City: 'Zürich' } });
     expect(r.rowid).toMatch(/^0x/);
     rowid = r.rowid;
-    expect(r.values.Name).toBe('DataDigger Test');
+    expect(r.values.Name).toBe('ABL Database Manager Test');
     expect(await count('Customer', 'CustNum = 99001')).toBe(1);
   });
 
   it('updates a record with optimistic locking', async () => {
-    const r = await save({ table: 'Customer', rowid, values: { Name: 'Renamed' }, original: { Name: 'DataDigger Test' } });
+    const r = await save({ table: 'Customer', rowid, values: { Name: 'Renamed' }, original: { Name: 'ABL Database Manager Test' } });
     expect(r.values.Name).toBe('Renamed');
     expect((await record('Customer', rowid)).values.City).toBe('Zürich');
   });
 
   it('refuses to overwrite a record changed since it was read', async () => {
-    const e = (await save({ table: 'Customer', rowid, values: { Name: 'Mine' }, original: { Name: 'DataDigger Test' } }).catch((x) => x)) as BackendError;
+    const e = (await save({ table: 'Customer', rowid, values: { Name: 'Mine' }, original: { Name: 'ABL Database Manager Test' } }).catch((x) => x)) as BackendError;
     expect(e.message).toMatch(/changed by another user.*Name/);
     expect((await record('Customer', rowid)).values.Name).toBe('Renamed');
   });

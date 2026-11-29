@@ -25,7 +25,7 @@ export interface ToolArg {
 
 export interface ToolLaunch {
   plan: ToolPlan;
-  /** databases disconnected from the DataDigger backend while the tool runs */
+  /** databases disconnected from the ABL Database Manager backend while the tool runs */
   released: string[];
   terminal?: vscode.Terminal;
   pid?: number;
@@ -60,7 +60,7 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     const dlc = session.dlc;
     if (!dlc) throw new Error(`No OpenEdge runtime for oeversion '${profile.oeversion ?? '?'}' (abl.configuration.runtimes)`);
     const opts = arg && !('kind' in arg) ? (arg as ToolArg) : {};
-    const cfg = vscode.workspace.getConfiguration('datadigger');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager');
     const readOnly = cfg.get<boolean>('readOnly', false);
 
     fs.mkdirSync(path.join(storage, 'tools'), { recursive: true });
@@ -85,12 +85,12 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     logger.info(`${TOOLS[tool].title} for ${db}: ${plan.reason} — ${plan.executable} ${plan.args.join(' ')}`);
     if (opts.launch === false) return { plan, released: [] };
 
-    // single-user databases are locked by the DataDigger backend: release them while the tool runs
+    // single-user databases are locked by the ABL Database Manager backend: release them while the tool runs
     const singleUser = session.databases().filter((d) => isSingleUser(d.connect) && d.status?.connected);
     if (singleUser.length && opts.confirm !== false) {
       const ok = await vscode.window.showWarningMessage(
-        `${singleUser.map((d) => d.name).join(', ')} ${singleUser.length > 1 ? 'are' : 'is'} opened in single-user mode (-1) by DataDigger.`,
-        { modal: true, detail: `DataDigger disconnects ${singleUser.length > 1 ? 'them' : 'it'} while the ${TOOLS[tool].title} runs, and reconnects when the tool is closed.` },
+        `${singleUser.map((d) => d.name).join(', ')} ${singleUser.length > 1 ? 'are' : 'is'} opened in single-user mode (-1) by ABL Database Manager.`,
+        { modal: true, detail: `ABL Database Manager disconnects ${singleUser.length > 1 ? 'them' : 'it'} while the ${TOOLS[tool].title} runs, and reconnects when the tool is closed.` },
         'Continue',
       );
       if (ok !== 'Continue') return undefined;
@@ -150,7 +150,7 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
         // e.g. EACCES: without a listener the error event is unhandled and the databases stay released
         child.on('error', (e) => {
           logger.error(`${TOOLS[tool].title}: ${e.message}`);
-          void vscode.window.showErrorMessage(`DataDigger: cannot start the ${TOOLS[tool].title}: ${e.message}`);
+          void vscode.window.showErrorMessage(`ABL Database Manager: cannot start the ${TOOLS[tool].title}: ${e.message}`);
           end();
         });
       });
@@ -188,15 +188,15 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
       try {
         return await open(tool, arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         logger.error(e as Error);
         return undefined;
       }
     };
 
   return [
-    vscode.commands.registerCommand('datadigger.openDataDictionary', wrap('dictionary')),
-    vscode.commands.registerCommand('datadigger.openDataAdministration', wrap('administration')),
-    vscode.commands.registerCommand('datadigger.openProcedureEditor', wrap('editor')),
+    vscode.commands.registerCommand('ablDbManager.openDataDictionary', wrap('dictionary')),
+    vscode.commands.registerCommand('ablDbManager.openDataAdministration', wrap('administration')),
+    vscode.commands.registerCommand('ablDbManager.openProcedureEditor', wrap('editor')),
   ];
 }

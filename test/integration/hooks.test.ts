@@ -21,7 +21,7 @@ describe.skipIf(!dlc)('customisation hooks (phase 8)', () => {
 
   const log = () => (fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '');
 
-  it('loads the hooks procedure and runs StartDataDigger', async () => {
+  it('loads the hooks procedure and runs StartDatabaseManager', async () => {
     const info = await b.request<{ loaded: boolean; hooks: string[]; error: string }>('hooks.info');
     expect(info.error).toBe('');
     expect(info.loaded).toBe(true);

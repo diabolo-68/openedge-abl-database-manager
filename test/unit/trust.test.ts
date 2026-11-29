@@ -37,7 +37,7 @@ describe('workspace trust', () => {
     expect(u?.supported).toBe('limited');
     expect(u?.description).toMatch(/Restricted Mode/);
     // the settings that choose code, files or connections are ignored from an untrusted workspace
-    expect(u?.restrictedConfigurations).toEqual(expect.arrayContaining(['datadigger.backend.extraParameters', 'datadigger.hooks.procedure']));
+    expect(u?.restrictedConfigurations).toEqual(expect.arrayContaining(['ablDbManager.backend.extraParameters', 'ablDbManager.hooks.procedure']));
     for (const key of u?.restrictedConfigurations ?? []) expect(pkg.contributes.configuration.properties, key).toHaveProperty([key]);
   });
 

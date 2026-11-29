@@ -8,9 +8,9 @@ export interface Credentials {
 
 /** User id / password per database, kept in VS Code SecretStorage (never in settings or project files) */
 export class CredentialStore {
-  private static readonly PREFIX = 'datadigger.credentials:';
+  private static readonly PREFIX = 'ablDbManager.credentials:';
   /** globalState key of the list of keys with stored credentials (the secrets themselves stay in SecretStorage) */
-  private static readonly KEYS = 'datadigger.credentialKeys';
+  private static readonly KEYS = 'ablDbManager.credentialKeys';
   /** keys with stored credentials, for synchronous lookups (menus, tree) */
   private readonly known: Set<string>;
 
@@ -31,7 +31,7 @@ export class CredentialStore {
   async get(key: string): Promise<Credentials | undefined> {
     const raw = await this.secrets.get(CredentialStore.PREFIX + key);
     if (!raw) {
-      // removed outside DataDigger (or a list written by another machine): forget the key too
+      // removed outside ABL Database Manager (or a list written by another machine): forget the key too
       if (this.known.has(key)) await this.remember(key, false);
       return undefined;
     }

@@ -1,7 +1,7 @@
 /*------------------------------------------------------------------------
   dd/hooks.p — customisation hooks (the DataDigger "myDataDigger.p").
 
-  The hooks procedure (setting datadigger.hooks.procedure) is run
+  The hooks procedure (setting ablDbManager.hooks.procedure) is run
   persistent. It may implement any of these internal procedures, all with
   the same signature (like the OpenEdge ABL extension compile hooks):
 
@@ -12,7 +12,7 @@
 
   Hook             context                         result (optional)
   ---------------  ------------------------------  ------------------------
-  StartDataDigger  { databases }                   -
+  StartDatabaseManager  { databases }                   -
   CustomQuery      { db, table, query }            { query }   rewritten query
   QueryOpen        { db, table, query }            -
   CustomFormat     { db, table, field, format }    { format }
@@ -94,7 +94,7 @@ procedure init:
     oDbs:Add(ldbname(i)).
   end.
   oStart:Add("databases", oDbs).
-  callHook("StartDataDigger", oStart).
+  callHook("StartDatabaseManager", oStart).
 end procedure.
 
 /* ---------------------------------------------------------------------- */

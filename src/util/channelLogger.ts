@@ -3,7 +3,7 @@ import type { Logger } from './logger';
 
 export class ChannelLogger implements Logger, vscode.Disposable {
   readonly channel: vscode.LogOutputChannel;
-  constructor(name = 'DataDigger') {
+  constructor(name = 'ABL Database Manager') {
     this.channel = vscode.window.createOutputChannel(name, { log: true });
   }
   info(msg: string): void {

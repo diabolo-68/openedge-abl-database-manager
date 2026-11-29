@@ -11,7 +11,7 @@ const ws = process.env.DD_E2E_WORKSPACE!;
 describe('Database monitor (PROMON) with charts', () => {
   let panel: MonitorPanel;
   let sessionId: string;
-  const cfg = () => vscode.workspace.getConfiguration('datadigger.monitor');
+  const cfg = () => vscode.workspace.getConfiguration('ablDbManager.monitor');
 
   before(async () => {
     await cfg().update('intervalSeconds', 1, vscode.ConfigurationTarget.Workspace);
@@ -27,7 +27,7 @@ describe('Database monitor (PROMON) with charts', () => {
   });
 
   it('opens the monitor and samples the VSTs regularly (from the real webview)', async () => {
-    panel = (await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId, db: 's2k' })) as MonitorPanel;
+    panel = (await vscode.commands.executeCommand('ablDbManager.monitorDatabase', { sessionId, db: 's2k' })) as MonitorPanel;
     assert.ok(panel);
     await waitFor(() => panel.posted.find((m) => m.type === 'init'), 'init (webview ready)');
     const s = (await getApi()).sessions.get(sessionId)!;
@@ -42,7 +42,7 @@ describe('Database monitor (PROMON) with charts', () => {
   });
 
   it('reuses the panel for the same database', async () => {
-    const again = await vscode.commands.executeCommand('datadigger.monitorDatabase', { sessionId, db: 's2k' });
+    const again = await vscode.commands.executeCommand('ablDbManager.monitorDatabase', { sessionId, db: 's2k' });
     assert.strictEqual(again, panel);
   });
 
@@ -60,7 +60,7 @@ describe('Database monitor (PROMON) with charts', () => {
 
   it('exports the samples as CSV', async () => {
     const file = path.join(ws, 'dump', 'monitor.csv');
-    const out = await vscode.commands.executeCommand('datadigger.exportMonitorCsv', { sessionId, db: 's2k', file });
+    const out = await vscode.commands.executeCommand('ablDbManager.exportMonitorCsv', { sessionId, db: 's2k', file });
     assert.strictEqual(out, file);
     const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
     assert.ok(lines.length >= 4);
@@ -95,7 +95,7 @@ describe('Database monitor (PROMON) with charts', () => {
   });
 
   it('plans PROMON on the local database', async () => {
-    const r = (await vscode.commands.executeCommand('datadigger.openPromon', { sessionId, db: 's2k', launch: false })) as { plan: PromonPlan };
+    const r = (await vscode.commands.executeCommand('ablDbManager.openPromon', { sessionId, db: 's2k', launch: false })) as { plan: PromonPlan };
     assert.match(r.plan.dbPath.replace(/\\/g, '/'), /db\/s2k$/);
     assert.ok(r.plan.args.some((a) => /promon(\.bat)?$/.test(a)) || /promon$/.test(r.plan.executable));
   });

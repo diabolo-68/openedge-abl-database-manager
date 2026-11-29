@@ -10,7 +10,7 @@ import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv
 import type { MonitorSample } from './types';
 import { escapeHtml } from '../util/html';
 
-export const MONITOR_VIEW_TYPE = 'datadigger.monitor';
+export const MONITOR_VIEW_TYPE = 'ablDbManager.monitor';
 
 const TAB_SECTIONS: Record<MonitorTab, string> = {
   charts: 'transactions,areas',
@@ -53,7 +53,7 @@ export class MonitorPanel implements vscode.Disposable {
     private readonly logger: Logger,
     private readonly onWarnings: (db: string, warnings: string[]) => void,
   ) {
-    const cfg = vscode.workspace.getConfiguration('datadigger.monitor');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager.monitor');
     this.history = new MetricHistory(cfg.get<number>('historyMinutes', 60));
     this.panel = vscode.window.createWebviewPanel(MONITOR_VIEW_TYPE, `Monitor · ${db}`, vscode.ViewColumn.Active, {
       enableScripts: true,
@@ -73,7 +73,7 @@ export class MonitorPanel implements vscode.Disposable {
   /** Seconds between two samples */
   get interval(): number {
     if (this.chosenInterval) return this.chosenInterval;
-    const setting = vscode.workspace.getConfiguration('datadigger.monitor').get<number>('intervalSeconds', 5);
+    const setting = vscode.workspace.getConfiguration('ablDbManager.monitor').get<number>('intervalSeconds', 5);
     // clamped to 1 s – 1 h; a value that is not a number falls back to the default
     return refreshSeconds(Math.min(MAX_REFRESH_SECONDS, Math.max(1, Math.round(Number(setting))))) ?? 5;
   }
@@ -91,7 +91,7 @@ export class MonitorPanel implements vscode.Disposable {
   }
 
   private get thresholds(): Thresholds {
-    return { ...DEFAULT_THRESHOLDS, ...vscode.workspace.getConfiguration('datadigger.monitor').get<Thresholds>('thresholds', {}) };
+    return { ...DEFAULT_THRESHOLDS, ...vscode.workspace.getConfiguration('ablDbManager.monitor').get<Thresholds>('thresholds', {}) };
   }
 
   private html(): string {
@@ -138,7 +138,7 @@ export class MonitorPanel implements vscode.Disposable {
     } catch (e) {
       // e.g. the CSV file cannot be written: the webview button has no other way to report it
       this.logger.error(e as Error);
-      void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+      void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
     }
   }
 

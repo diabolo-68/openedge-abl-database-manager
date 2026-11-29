@@ -9,7 +9,7 @@ type ResultMsg = Extract<ToWebview, { type: 'result' }>;
 export async function openPanel(table: string): Promise<TablePanel> {
   const api = await getApi();
   const s = api.sessions.list()[0];
-  const panel = (await vscode.commands.executeCommand('datadigger.openTable', { sessionId: s.id, db: 's2k', table })) as TablePanel;
+  const panel = (await vscode.commands.executeCommand('ablDbManager.openTable', { sessionId: s.id, db: 's2k', table })) as TablePanel;
   assert.ok(panel, 'panel opened');
   return panel;
 }
@@ -87,10 +87,10 @@ describe('Phase 3 — data browsing & querying', () => {
     const api = await getApi();
     const s = api.sessions.list()[0];
     const fieldNode = { kind: 'field', session: s, db: 's2k', table: 'Customer', field: { name: 'Balance' } };
-    await vscode.commands.executeCommand('datadigger.insertIntoQuery', fieldNode);
+    await vscode.commands.executeCommand('ablDbManager.insertIntoQuery', fieldNode);
     assert.deepStrictEqual(lastOf(panel, 'insert'), { type: 'insert', text: 'Balance' });
     const idx = (await s.schema.indexes('s2k', 'Customer')).find((x) => x.name === 'Name')!;
-    await vscode.commands.executeCommand('datadigger.insertIntoQuery', { kind: 'index', session: s, db: 's2k', table: 'Customer', index: idx });
+    await vscode.commands.executeCommand('ablDbManager.insertIntoQuery', { kind: 'index', session: s, db: 's2k', table: 'Customer', index: idx });
     assert.deepStrictEqual(lastOf(panel, 'insert'), { type: 'insert', text: 'use-index Name' });
   });
 

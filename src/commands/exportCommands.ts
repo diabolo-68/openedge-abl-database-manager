@@ -40,7 +40,7 @@ interface Target {
 }
 
 function dumpConfig() {
-  const cfg = vscode.workspace.getConfiguration('datadigger.dump');
+  const cfg = vscode.workspace.getConfiguration('ablDbManager.dump');
   return {
     folder: cfg.get<string>('folder', ''),
     template: cfg.get<string>('fileTemplate', '<DUMPNAME>.<EXT>'),
@@ -70,12 +70,12 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
     }
     const p = panels.active();
     if (p) return { session: p.session, db: p.ref.db, table: p.ref.table, panel: p };
-    throw new Error('Open a table first (or run the command from a table in the DataDigger tree)');
+    throw new Error('Open a table first (or run the command from a table in the ABL Database Manager tree)');
   };
 
   const reportDone = async (r: ExportResult, what: string) => {
-    const extra = r.truncated ? ' (limited by datadigger.dump.maxRows)' : r.cancelled ? ' (cancelled)' : '';
-    const choice = await vscode.window.showInformationMessage(`DataDigger: ${r.records} record(s) ${what} to ${path.basename(r.file)}${extra}`, 'Open', 'Reveal');
+    const extra = r.truncated ? ' (limited by ablDbManager.dump.maxRows)' : r.cancelled ? ' (cancelled)' : '';
+    const choice = await vscode.window.showInformationMessage(`ABL Database Manager: ${r.records} record(s) ${what} to ${path.basename(r.file)}${extra}`, 'Open', 'Reveal');
     if (choice === 'Open') await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(r.file));
     if (choice === 'Reveal') await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(r.file));
   };
@@ -129,7 +129,7 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
           delimiter: c.delimiter,
           isCancelled: () => token.isCancellationRequested,
           onProgress: (n) => progress.report({ message: `${n} records` }),
-          timeoutSeconds: Math.max(600, vscode.workspace.getConfiguration('datadigger.backend').get<number>('requestTimeout', 60)),
+          timeoutSeconds: Math.max(600, vscode.workspace.getConfiguration('ablDbManager.backend').get<number>('requestTimeout', 60)),
         }),
     );
     logger.info(`exported ${result.records} record(s) of ${t.db}.${t.table} to ${result.file}`);
@@ -153,8 +153,8 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
     }
     const fields = await t.session.schema.fields(t.db, t.table);
     const prepared = prepareImport(file, fields, undefined);
-    const disableTriggers = arg?.disableTriggers ?? vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('disableTriggers', false);
-    const timeoutSeconds = Math.max(600, vscode.workspace.getConfiguration('datadigger.backend').get<number>('requestTimeout', 60));
+    const disableTriggers = arg?.disableTriggers ?? vscode.workspace.getConfiguration('ablDbManager.edit').get<boolean>('disableTriggers', false);
+    const timeoutSeconds = Math.max(600, vscode.workspace.getConfiguration('ablDbManager.backend').get<number>('requestTimeout', 60));
     const run = (dryRun: boolean) =>
       vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `${dryRun ? 'Checking' : 'Loading'} ${path.basename(file!)}` }, (progress) =>
         importData(t.session, t.db, t.table, file!, prepared, { dryRun, disableTriggers, timeoutSeconds, onProgress: (n) => progress.report({ message: `${n} records` }) }),
@@ -176,7 +176,7 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
     logger.info(`loaded ${report.loaded} record(s) into ${t.db}.${t.table} from ${file} (${report.problems.length} problem(s))`);
     if (t.panel && report.rowids.length) await t.panel.applyChanges([], report.rowids.slice(0, 1000));
     else if (t.panel && report.loaded) await t.panel.handle({ type: 'run', where: t.panel.lastQuery?.userWhere ?? '', filters: {}, sort: t.panel.lastQuery?.sort ?? [] });
-    if (!arg?.mode) void vscode.window.showInformationMessage(`DataDigger: ${report.loaded} record(s) loaded into ${t.table}${report.problems.length ? `, ${report.problems.length} problem(s)` : ''}`);
+    if (!arg?.mode) void vscode.window.showInformationMessage(`ABL Database Manager: ${report.loaded} record(s) loaded into ${t.table}${report.problems.length ? `, ${report.problems.length} problem(s)` : ''}`);
     return report;
   };
 
@@ -216,7 +216,7 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
     }
     await session.request('dump.dumpDf', { db, tables, file }, { timeoutSeconds: 600 });
     if (!(arg && 'file' in arg && arg.file)) {
-      const choice = await vscode.window.showInformationMessage(`DataDigger: definitions written to ${path.basename(file)}`, 'Open');
+      const choice = await vscode.window.showInformationMessage(`ABL Database Manager: definitions written to ${path.basename(file)}`, 'Open');
       if (choice === 'Open') await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
     }
     return file;
@@ -228,17 +228,17 @@ export function registerExportCommands(sessions: SessionManager, panels: TablePa
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         logger.error(e as Error);
         return undefined;
       }
     };
 
   return [
-    vscode.commands.registerCommand('datadigger.exportData', wrap(doExport)),
-    vscode.commands.registerCommand('datadigger.importData', wrap(doImport)),
-    vscode.commands.registerCommand('datadigger.dumpDf', wrap(doDumpDf)),
-    vscode.commands.registerCommand('datadigger.row.export', wrap(doExport)),
-    vscode.commands.registerCommand('datadigger.row.import', wrap((a?: ImportArg) => doImport(a))),
+    vscode.commands.registerCommand('ablDbManager.exportData', wrap(doExport)),
+    vscode.commands.registerCommand('ablDbManager.importData', wrap(doImport)),
+    vscode.commands.registerCommand('ablDbManager.dumpDf', wrap(doDumpDf)),
+    vscode.commands.registerCommand('ablDbManager.row.export', wrap(doExport)),
+    vscode.commands.registerCommand('ablDbManager.row.import', wrap((a?: ImportArg) => doImport(a))),
   ];
 }

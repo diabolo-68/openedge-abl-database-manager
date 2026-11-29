@@ -38,14 +38,14 @@ export function registerDataCommands(sessions: SessionManager, panels: TablePane
         return await open(arg, forceNew);
       } catch (e) {
         // e.g. no OpenEdge runtime, Restricted Mode, the backend cannot start
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
   return [
-    vscode.commands.registerCommand('datadigger.openTable', wrap(false)),
-    vscode.commands.registerCommand('datadigger.openTableInNewPanel', wrap(true)),
-    vscode.commands.registerCommand('datadigger.insertIntoQuery', async (arg?: SchemaNode) => {
+    vscode.commands.registerCommand('ablDbManager.openTable', wrap(false)),
+    vscode.commands.registerCommand('ablDbManager.openTableInNewPanel', wrap(true)),
+    vscode.commands.registerCommand('ablDbManager.insertIntoQuery', async (arg?: SchemaNode) => {
       if (!arg || (arg.kind !== 'field' && arg.kind !== 'index')) return;
       const ref = asTableRef(arg)!;
       const panel = panels.find(TablePanel.key(ref)) ?? (await open(ref));
@@ -53,7 +53,7 @@ export function registerDataCommands(sessions: SessionManager, panels: TablePane
       panel.reveal();
       panel.insert(arg.kind === 'field' ? arg.field.name : useIndexPhrase(arg.index.name));
     }),
-    vscode.commands.registerCommand('datadigger.queryFromIndex', async (arg?: SchemaNode) => {
+    vscode.commands.registerCommand('ablDbManager.queryFromIndex', async (arg?: SchemaNode) => {
       if (!arg || arg.kind !== 'index') return;
       const ref = asTableRef(arg)!;
       const panel = panels.find(TablePanel.key(ref)) ?? (await open(ref));

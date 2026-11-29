@@ -14,7 +14,7 @@ test.afterAll(async () => {
 });
 
 test('restricted mode', async () => {
-  await command(s, 'DataDigger: Show DataDigger');
+  await command(s, 'ABL Database Manager: Show Database Manager');
   const rows = s.page.locator('.part.sidebar .monaco-list-row', { hasText: 'Restricted Mode: trust the workspace' });
   const hint = rows.first();
   await hint.waitFor({ timeout: 30_000 });
@@ -24,7 +24,7 @@ test('restricted mode', async () => {
   await expect(rows).toHaveCount(2);
   await shot(s, 'restricted-mode', await unionBox(s, [s.page.locator('.part.sidebar .composite.title'), hint, rows.nth(1)], 6));
   // no backend process was started: the log has no "starting backend" line
-  await command(s, 'DataDigger: Show Log');
+  await command(s, 'ABL Database Manager: Show Log');
   await s.page.waitForTimeout(1000);
   await expect(s.page.locator('.part.panel')).not.toContainText('starting backend');
 });

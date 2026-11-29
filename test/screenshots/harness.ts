@@ -15,7 +15,7 @@ import { repoRoot } from '../support/oe';
 export const WIDTH = 1440;
 export const HEIGHT = 900;
 /** Shared pictures repository (one folder per extension), next to this repository */
-export const OUT_DIR = process.env.SCREENSHOT_DIR ?? path.resolve(repoRoot, '..', 'vscode-extension-pictures', 'datadigger-reloaded');
+export const OUT_DIR = process.env.SCREENSHOT_DIR ?? path.resolve(repoRoot, '..', 'vscode-extension-pictures', 'openedge-abl-database-manager');
 
 export interface Session {
   app: ElectronApplication;
@@ -203,7 +203,7 @@ export async function webview(s: Session, selector: string, timeoutMs = 30_000):
   throw new Error(`No webview contains ${selector}`);
 }
 
-/** Tree row of the DataDigger view with the given label */
+/** Tree row of the ABL Database Manager view with the given label */
 export function treeItem(s: Session, label: string): Locator {
   return s.page.locator(`.monaco-list-row[aria-label^="${label}"]`).first();
 }

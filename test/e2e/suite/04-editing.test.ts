@@ -32,7 +32,7 @@ describe('Phase 4 — editing data', () => {
   const record = (rowid: string) => panel.session.request<RecordValues>('query.getRecord', { db: 's2k', table: 'Customer', rowid });
 
   it('adds a record through the editor and shows it in the grid', async () => {
-    const editor = await editorFor('datadigger.row.add', []);
+    const editor = await editorFor('ablDbManager.row.add', []);
     assert.strictEqual(editor.mode, 'create');
     const init = editor.posted.find((m) => m.type === 'editorInit')!;
     assert.ok(init.type === 'editorInit' && init.records[0].values.Country === 'USA', 'initial values');
@@ -44,7 +44,7 @@ describe('Phase 4 — editing data', () => {
   });
 
   it('edits a record, writes a backup and refreshes the row', async () => {
-    const editor = await editorFor('datadigger.row.edit', [created]);
+    const editor = await editorFor('ablDbManager.row.edit', [created]);
     assert.strictEqual(editor.mode, 'edit');
     const outcome = await editor.save({ Name: 'E2E Edited' }, true);
     assert.deepStrictEqual(outcome?.updated, [created]);
@@ -56,7 +56,7 @@ describe('Phase 4 — editing data', () => {
   });
 
   it('refuses to overwrite a record changed by someone else', async () => {
-    const editor = await editorFor('datadigger.row.edit', [created]);
+    const editor = await editorFor('ablDbManager.row.edit', [created]);
     await panel.session.request('crud.save', { db: 's2k', table: 'Customer', rowid: created, values: { Name: 'Changed elsewhere' }, disableTriggers: true });
     const outcome = await editor.save({ Name: 'Mine' }, true);
     assert.strictEqual(outcome, undefined);
@@ -67,7 +67,7 @@ describe('Phase 4 — editing data', () => {
   });
 
   it('clones a record', async () => {
-    const editor = await editorFor('datadigger.row.clone', [created]);
+    const editor = await editorFor('ablDbManager.row.clone', [created]);
     const outcome = await editor.save({ CustNum: 99101 }, true);
     assert.ok(outcome && outcome.added.length === 1);
     cloned = outcome.added[0];
@@ -85,7 +85,7 @@ describe('Phase 4 — editing data', () => {
   });
 
   it('views records read-only', async () => {
-    const editor = await editorFor('datadigger.row.view', [created, cloned]);
+    const editor = await editorFor('ablDbManager.row.view', [created, cloned]);
     const init = editor.posted.find((m) => m.type === 'editorInit')!;
     assert.ok(init.type === 'editorInit' && init.readOnly && init.records.length === 2);
     assert.strictEqual(await editor.save({ Name: 'x' }, true), undefined);
@@ -93,7 +93,7 @@ describe('Phase 4 — editing data', () => {
   });
 
   it('deletes records with a backup', async () => {
-    const r = (await vscode.commands.executeCommand('datadigger.row.delete', { panelKey: panel.key, rowids: [created, cloned], confirm: false })) as {
+    const r = (await vscode.commands.executeCommand('ablDbManager.row.delete', { panelKey: panel.key, rowids: [created, cloned], confirm: false })) as {
       deleted: number;
       backup: string;
     };
@@ -115,7 +115,7 @@ describe('Phase 4 — editing data', () => {
       await waitFor(() => lastOf(ro, 'init'), 'init');
       assert.strictEqual(ro.isReadOnly, true);
       assert.strictEqual(lastOf(ro, 'init')!.readOnly, true);
-      assert.strictEqual(await vscode.commands.executeCommand('datadigger.row.add', { panelKey: ro.key, rowids: [] }), undefined);
+      assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.row.add', { panelKey: ro.key, rowids: [] }), undefined);
       const err = (await s.request('crud.save', { db: 's2k', table: 'Customer', values: { CustNum: 99200 } }).catch((e) => e)) as Error;
       assert.match(err.message, /read-only/);
       ro.dispose();

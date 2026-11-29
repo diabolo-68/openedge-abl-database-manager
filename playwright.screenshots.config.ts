@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * README screenshots (`npm run screenshots`, one shot: `npm run screenshots -- -g "data panel"`).
- * Not part of the test suites. Output: ../vscode-extension-pictures/datadigger-reloaded (SCREENSHOT_DIR).
+ * Not part of the test suites. Output: ../vscode-extension-pictures/openedge-abl-database-manager (SCREENSHOT_DIR).
  */
 export default defineConfig({
   testDir: './test/screenshots',

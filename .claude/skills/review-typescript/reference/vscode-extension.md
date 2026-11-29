@@ -65,7 +65,7 @@ lists it. `test/unit/manifest.test.ts` checks part of this.
 anchored (`viewItem =~ /^table/`). Mind items whose names share a prefix (`table` vs `tables`).
 
 **V3. Settings read when used.** Read configuration at the time of use, or listen to
-`onDidChangeConfiguration(e => e.affectsConfiguration('datadigger.x'))`. Do not cache it forever at activation.
+`onDidChangeConfiguration(e => e.affectsConfiguration('ablDbManager.x'))`. Do not cache it forever at activation.
 
 **V4. `Uri`, not strings, for workspace files.** Use `vscode.Uri.file` / `joinPath` and `asWebviewUri`. Open documents
 with `vscode.open` or `showTextDocument`. Never assume `file:` for workspace folders (virtual workspaces) unless the
@@ -74,7 +74,7 @@ extension declares that it needs them.
 **V5. State stores.** Use `globalState` / `workspaceState` through `CachedStore` (VS Code can return a stale value right
 after an update). Values are JSON-serialisable and small. Large data goes in `globalStorageUri` files.
 
-**V6. User-facing text.** Messages start with the extension name (`DataDigger: …`), say what to do next, and use
+**V6. User-facing text.** Messages start with the extension name (`ABL Database Manager: …`), say what to do next, and use
 modal dialogs only for confirmations. Progress uses `withProgress`. Quick picks and input boxes have a `title` or
 `placeHolder` and validate their input.
 

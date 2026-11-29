@@ -16,7 +16,7 @@ export function holderState(code: number | null): ServerState {
   return 'unknown';
 }
 
-/** true for a client-server connection to a database on this machine (one that DataDigger can start / stop) */
+/** true for a client-server connection to a database on this machine (one that ABL Database Manager can start / stop) */
 export function isServerConnection(connect: string): boolean {
   return !!connectOption(connect, 'S') && isLocalHost(connectOption(connect, 'H')) && !/(^|\s)-1(\s|$)/.test(connect);
 }

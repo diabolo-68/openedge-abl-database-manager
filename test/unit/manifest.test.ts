@@ -23,9 +23,9 @@ describe('package.json manifest', () => {
     }
   });
 
-  it('uses the datadigger. prefix for commands and settings', () => {
-    for (const c of pkg.contributes.commands) expect(c.command).toMatch(/^datadigger\./);
-    for (const key of Object.keys(pkg.contributes.configuration.properties)) expect(key).toMatch(/^datadigger\./);
+  it('uses the ablDbManager. prefix for commands and settings', () => {
+    for (const c of pkg.contributes.commands) expect(c.command).toMatch(/^ablDbManager\./);
+    for (const key of Object.keys(pkg.contributes.configuration.properties)) expect(key).toMatch(/^ablDbManager\./);
   });
 
   it('ships the ABL backend sources', () => {

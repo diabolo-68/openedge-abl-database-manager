@@ -7,7 +7,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   // the character tools are what a dev container / Linux user sees
-  s = await launch({ 'datadigger.tools.mode': 'terminal', 'datadigger.monitor.intervalSeconds': 1 });
+  s = await launch({ 'ablDbManager.tools.mode': 'terminal', 'ablDbManager.monitor.intervalSeconds': 1 });
 });
 
 test.afterAll(async () => {
@@ -15,7 +15,7 @@ test.afterAll(async () => {
 });
 
 test('database tree', async () => {
-  await command(s, 'DataDigger: Show DataDigger');
+  await command(s, 'ABL Database Manager: Show Database Manager');
   await expand(s, 's2k');
   await expand(s, 'Customer');
   await expand(s, 'Fields');
@@ -153,7 +153,7 @@ test('schema and fields', async () => {
   await fieldsRow.locator('.action-label[aria-label^="Clear Field Filter"]').click();
 
   // table types
-  await command(s, 'DataDigger: Table Types…');
+  await command(s, 'ABL Database Manager: Table Types…');
   await s.page.locator('.quick-input-widget:visible').waitFor();
   await s.page.waitForTimeout(400);
   await shot(s, 'table-types', await unionBox(s, [s.page.locator('.quick-input-widget')], 8));
@@ -175,7 +175,7 @@ test('database log', async () => {
   ];
   // focus the workbench: a webview with the focus keeps F1 for itself
   await s.page.locator('.part.sidebar .composite.title').click();
-  await command(s, 'DataDigger: Open Database Log');
+  await command(s, 'ABL Database Manager: Open Database Log');
   const log = await webview(s, '#logRows .log-row');
   // highlight rules: logins in green (matched text), lock table problems on the whole line
   await log.locator('#highlights').click();
@@ -214,8 +214,8 @@ test('database log', async () => {
 
 test('database analysis', async () => {
   await s.page.locator('.part.sidebar .composite.title').click();
-  await command(s, 'DataDigger: Analyze Database (dbanalys)');
-  // single-user database: DataDigger releases it while proutil runs
+  await command(s, 'ABL Database Manager: Analyze Database (dbanalys)');
+  // single-user database: ABL Database Manager releases it while proutil runs
   const go = s.page.getByRole('dialog').getByRole('button', { name: 'Continue' });
   await go.waitFor({ timeout: 15000 });
   await go.click();
@@ -229,7 +229,7 @@ test('database analysis', async () => {
 
 test('tools menu and data dictionary', async () => {
   await command(s, 'View: Close All Editors');
-  await command(s, 'DataDigger: Show DataDigger');
+  await command(s, 'ABL Database Manager: Show Database Manager');
   await expand(s, 's2k'); // starts the backend: the tools are offered on connected databases
   await treeItem(s, 'Customer').waitFor();
   const db = treeItem(s, 's2k');
@@ -238,8 +238,8 @@ test('tools menu and data dictionary', async () => {
   await menu.waitFor();
   await shot(s, 'tools-menu', await unionBox(s, [db, menu]));
   await s.page.keyboard.press('Escape');
-  await command(s, 'DataDigger: Open Data Dictionary');
-  // single-user database: confirm that DataDigger releases it while the tool runs
+  await command(s, 'ABL Database Manager: Open Data Dictionary');
+  // single-user database: confirm that ABL Database Manager releases it while the tool runs
   const confirm = s.page.getByRole('dialog').getByRole('button', { name: 'Continue' });
   await confirm.waitFor({ timeout: 15000 });
   await confirm.click();
@@ -254,7 +254,7 @@ test('tools menu and data dictionary', async () => {
 
 test('database monitor', async () => {
   await command(s, 'View: Close All Editors');
-  await command(s, 'DataDigger: Show DataDigger');
+  await command(s, 'ABL Database Manager: Show Database Manager');
   await expand(s, 's2k');
   // data panel on OrderLine (left) to generate activity, monitor (right)
   await treeItem(s, 'OrderLine').click();
@@ -310,12 +310,12 @@ test('connections outside the projects', async () => {
     );
     const settingsFile = path.join(s.workspace, '.vscode', 'settings.json');
     const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
-    settings['datadigger.connections'] = [{ name: 'legacy', connect: `-db ${path.join(dir, 'legacy')} -1` }];
+    settings['ablDbManager.connections'] = [{ name: 'legacy', connect: `-db ${path.join(dir, 'legacy')} -1` }];
     fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
-    await command(s, 'DataDigger: Show DataDigger');
+    await command(s, 'ABL Database Manager: Show Database Manager');
     await treeItem(s, 'legacy').waitFor({ timeout: 30000 });
     await command(s, 'View: Collapse All');
-    await command(s, 'DataDigger: Check Connections');
+    await command(s, 'ABL Database Manager: Check Connections');
     await s.page.waitForTimeout(3000);
     await shot(s, 'connections-tree', await unionBox(s, [s.page.locator('.part.sidebar .composite.title'), treeItem(s, 'extra'), treeItem(s, 'legacy'), treeItem(s, 's2k')], 6));
     // start / stop the server of a database on this machine

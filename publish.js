@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// publish.js — Package and publish DataDigger Reloaded to the VS Code Marketplace and OpenVSX
+// publish.js — Package and publish OpenEdge ABL - Database Manager to the VS Code Marketplace and OpenVSX
 //
 // This is the only publish logic: publish.sh and publish.ps1 are wrappers around it.
 //

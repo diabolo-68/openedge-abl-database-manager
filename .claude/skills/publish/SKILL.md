@@ -1,6 +1,6 @@
 ---
 name: publish
-description: Publish a new release of the DataDigger Reloaded extension - propose and confirm the version number, bump package.json, turn the Unreleased section of CHANGELOG.md into the release, make sure the unit, integration (OpenEdge) and e2e tests passed, then run publish.ps1 (Windows) or publish.sh (Linux).
+description: Publish a new release of the OpenEdge ABL - Database Manager extension - propose and confirm the version number, bump package.json, turn the Unreleased section of CHANGELOG.md into the release, make sure the unit, integration (OpenEdge) and e2e tests passed, then run publish.ps1 (Windows) or publish.sh (Linux).
 disable-model-invocation: true
 ---
 
@@ -69,7 +69,7 @@ Add the user-facing changes from step 1 that are not listed yet, using Keep a Ch
 
 Rules:
 - Use only the sections that have entries (`Added`, `Changed`, `Fixed`, `Removed`, `Security`); a bold title per bullet,
-  written for users (no file names, class names or internal refactorings; setting names like `datadigger.query.batchSize`
+  written for users (no file names, class names or internal refactorings; setting names like `ablDbManager.query.batchSize`
   and command names are fine). Older entries grouped by roadmap phase stay as they are.
 - One bullet per feature/fix; group related small changes. CI / test / tooling-only changes do not go in.
 - If a new command, setting or UI element was added, check that `README.md` describes it (including the settings table)
@@ -126,7 +126,7 @@ Then run (timeout 600000 ms):
 host-spawn bash -lc './publish.sh [--force] [--dry-run]'    # Linux
 ```
 Add `-Force` / `--force` when there are uncommitted changes. Never echo, log or pass the tokens on the command line
-yourself. The package is written to `dist-vsix/datadigger-reloaded-<version>.vsix`; `vscode:prepublish` runs the
+yourself. The package is written to `dist-vsix/openedge-abl-database-manager-<version>.vsix`; `vscode:prepublish` runs the
 production build. If packaging fails with `Permission denied` on a `node_modules/.bin` file, `node_modules` was
 installed from Windows: make the shims executable (`chmod u+x` on the files in `node_modules/.bin` without `.cmd`/`.ps1`).
 

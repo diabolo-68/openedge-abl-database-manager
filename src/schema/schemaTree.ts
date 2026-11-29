@@ -69,11 +69,11 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
     private readonly state: vscode.Memento,
     private readonly favourites?: FavouritesStore,
   ) {
-    this._filter = state.get<string>('datadigger.tableFilter', '');
+    this._filter = state.get<string>('ablDbManager.tableFilter', '');
     this.subs.push(sessions.onDidChange(() => this.refresh()));
     this.subs.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('datadigger.tables') || e.affectsConfiguration('datadigger.tree')) this.refresh();
+        if (e.affectsConfiguration('ablDbManager.tables') || e.affectsConfiguration('ablDbManager.tree')) this.refresh();
       }),
     );
   }
@@ -84,7 +84,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
 
   setFilter(text: string): void {
     this._filter = text.trim();
-    void this.state.update('datadigger.tableFilter', this._filter);
+    void this.state.update('ablDbManager.tableFilter', this._filter);
     this.refresh();
   }
 
@@ -112,7 +112,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
   }
 
   private options() {
-    const cfg = vscode.workspace.getConfiguration('datadigger.tables');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager.tables');
     const types = effectiveTableTypes(cfg.get<string[]>('types'), cfg.get<boolean>('showHidden', false), cfg.get<boolean>('showSystem', false));
     return { types, includeSystem: needsSystemTables(types) };
   }
@@ -215,7 +215,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
           return item;
         }
         item.contextValue = (t.system ? 'table.system' : 'table') + (node.favGroup ? '.fav' : this.favourites?.isFavourite(t.name) ? '.starred' : '');
-        item.command = { command: 'datadigger.openTable', title: 'Open table', arguments: [tableRef(node)] };
+        item.command = { command: 'ablDbManager.openTable', title: 'Open table', arguments: [tableRef(node)] };
         item.iconPath = new vscode.ThemeIcon(t.vst ? 'pulse' : t.system ? 'gear' : 'table');
         return item;
       }
@@ -310,7 +310,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const trust: SchemaNode = {
           kind: 'message',
           text: RESTRICTED_MODE_HINT,
-          tooltip: 'DataDigger runs the startup procedures, propath and hooks of the workspace in OpenEdge sessions. Click to manage workspace trust.',
+          tooltip: 'ABL Database Manager runs the startup procedures, propath and hooks of the workspace in OpenEdge sessions. Click to manage workspace trust.',
           icon: 'shield',
           command: { command: 'workbench.trust.manage', title: 'Manage Workspace Trust' },
         };
@@ -380,7 +380,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
       const list = this.sessions.list();
       const favs: SchemaNode[] = this.favourites?.groups().some((g) => this.favourites!.tables(g).length) ? [{ kind: 'favRoot' }] : [];
       if (list.length === 1) return [...favs, ...this.dbNodes(list[0])];
-      if (vscode.workspace.getConfiguration('datadigger.tree').get<string>('groupBy', 'database') === 'project') {
+      if (vscode.workspace.getConfiguration('ablDbManager.tree').get<string>('groupBy', 'database') === 'project') {
         return [...favs, ...list.map((session): SchemaNode => ({ kind: 'project', session }))];
       }
       return [...favs, ...this.groupedDbNodes(list)];
@@ -406,7 +406,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
               text: 'User ID and password needed — click to enter them',
               tooltip: db.status?.error,
               icon: 'key',
-              command: { command: 'datadigger.setCredentials', title: 'Enter credentials', arguments: [{ sessionId: s.id, db: db.name }] },
+              command: { command: 'ablDbManager.setCredentials', title: 'Enter credentials', arguments: [{ sessionId: s.id, db: db.name }] },
             },
           ];
         }
@@ -417,7 +417,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
               text: db.status?.error ? `Not connected: ${db.status.error.split('\n')[0]}` : 'Not connected',
               tooltip: db.status?.error,
               icon: 'plug',
-              command: { command: 'datadigger.connectDb', title: 'Connect', arguments: [{ sessionId: s.id, db: db.name }] },
+              command: { command: 'ablDbManager.connectDb', title: 'Connect', arguments: [{ sessionId: s.id, db: db.name }] },
             },
           ];
         }
@@ -427,7 +427,7 @@ export class SchemaTreeProvider implements vscode.TreeDataProvider<SchemaNode>, 
         const tables = filterTables(all, this._filter, { types: opts.types, fieldsByTable });
         // the Sequences node is not a table: shown after the tables, hidden while filtering
         const seqNode: SchemaNode[] =
-          !this._filter && vscode.workspace.getConfiguration('datadigger.tables').get<boolean>('showSequences', true) ? [{ kind: 'sequences', session: s, db: db.name }] : [];
+          !this._filter && vscode.workspace.getConfiguration('ablDbManager.tables').get<boolean>('showSequences', true) ? [{ kind: 'sequences', session: s, db: db.name }] : [];
         if (!tables.length) return [{ kind: 'message', text: this._filter ? `No table matches "${this._filter}"` : 'No tables', icon: 'filter' }, ...seqNode];
         return [...tables.map((table): SchemaNode => ({ kind: 'table', session: s, db: db.name, table })), ...seqNode];
       }

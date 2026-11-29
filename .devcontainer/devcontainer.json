@@ -1,5 +1,5 @@
 {
-  "name": "DataDigger Reloaded (OpenEdge + Node)",
+  "name": "OpenEdge ABL - Database Manager (OpenEdge + Node)",
   "build": {
     "dockerfile": "Dockerfile",
     "args": {

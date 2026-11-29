@@ -43,7 +43,7 @@ describe('stored credentials', () => {
     const state = new MemoryStore();
     const store = new CredentialStore(s, state);
     await store.set('db1', { user: 'dd', password: 'x' });
-    await (s as unknown as FakeSecrets).delete('datadigger.credentials:db1');
+    await (s as unknown as FakeSecrets).delete('ablDbManager.credentials:db1');
     expect(await store.get('db1')).toBeUndefined();
     expect(store.has('db1')).toBe(false);
     expect(new CredentialStore(s, state).has('db1')).toBe(false);

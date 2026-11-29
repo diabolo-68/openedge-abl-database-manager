@@ -1,4 +1,4 @@
-# DataDigger Reloaded
+# OpenEdge ABL - Database Manager
 
 Browse, query and edit **Progress OpenEdge** databases from VS Code. This is a VS Code port of
 [DataDigger](https://github.com/patrickTingen/DataDigger), written from scratch.
@@ -17,19 +17,19 @@ It runs on the *workspace* side, so it works the same locally, in **Dev Containe
   - `abl.configuration.runtimes` / `abl.configuration.defaultRuntime` in your settings,
   - an `openedge-project.json` at the project root, with `dbConnections`.
 
-DataDigger Reloaded has **no connection manager of its own**. It uses the database connections, profiles, propath
+OpenEdge ABL - Database Manager has **no connection manager of its own**. It uses the database connections, profiles, propath
 and runtimes already defined for the ABL extension.
 
 ### Restricted Mode (workspace trust)
 
-DataDigger starts OpenEdge sessions that run code chosen by the workspace: the startup procedures and propath of
-`openedge-project.json`, the hooks procedure (`datadigger.hooks.procedure`) and extra startup parameters. In an
+ABL Database Manager starts OpenEdge sessions that run code chosen by the workspace: the startup procedures and propath of
+`openedge-project.json`, the hooks procedure (`ablDbManager.hooks.procedure`) and extra startup parameters. In an
 untrusted workspace (Restricted Mode), the tree shows the databases but starts no OpenEdge session, tool or PROMON.
 Click *Restricted Mode: trust the workspace* to manage trust; the tree comes alive as soon as the workspace is trusted.
 VS Code also ignores the workspace values of the settings that name programs, folders or connections (for example
-`datadigger.hooks.procedure`, `datadigger.backend.extraParameters`, `datadigger.connections`) until then.
+`ablDbManager.hooks.procedure`, `ablDbManager.backend.extraParameters`, `ablDbManager.connections`) until then.
 
-![Restricted Mode](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/restricted-mode.png)
+![Restricted Mode](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/restricted-mode.png)
 
 Virtual workspaces (e.g. a GitHub repository opened without a clone) are not supported: OpenEdge needs the files on a
 file system.
@@ -42,7 +42,7 @@ on Windows or Linux, inside a dev container, on WSL or on an SSH remote. On Linu
 - the backend runs `$DLC/bin/_progres`. Set `abl.configuration.runtimes` to the Linux installation
   (e.g. `/usr/dlc`), or set `DLC`;
 - the Data Dictionary, Data Administration, Procedure Editor and PROMON are the character versions, in a VS Code
-  terminal, with `TERM=xterm` (`datadigger.tools.terminalType`). VS Code's own `xterm-256color` may be missing from
+  terminal, with `TERM=xterm` (`ablDbManager.tools.terminalType`). VS Code's own `xterm-256color` may be missing from
   `$DLC/protermcap`;
 - paths written on Windows in `openedge-project.json` or in the Project Manager's workspace databases (`src\abl`) are
   read as `src/abl`. File names are case-sensitive.
@@ -51,7 +51,7 @@ on Windows or Linux, inside a dev container, on WSL or on an SSH remote. On Linu
 
 | Extension | Why |
 |---|---|
-| [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) (Riverside Software) | ABL language support; its runtimes (`abl.configuration.runtimes`) and `openedge-project.json` are the configuration DataDigger Reloaded uses |
+| [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) (Riverside Software) | ABL language support; its runtimes (`abl.configuration.runtimes`) and `openedge-project.json` are the configuration OpenEdge ABL - Database Manager uses |
 | [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties) | edits the workspace databases, the `dbConnections` and the propath of the projects, starts / stops / backs up databases, PROMON |
 | [OpenEdge ABL - PASOE Manager GUI](https://marketplace.visualstudio.com/items?itemName=diabolo-68.oemanagergui) | manages the agents and sessions of PAS for OpenEdge instances |
 
@@ -65,10 +65,10 @@ on Windows or Linux, inside a dev container, on WSL or on an SSH remote. On Linu
 ## Features
 
 ### Database tree
-Open the **DataDigger** view in the activity bar. Each database from `dbConnections` shows its tables, and each table its
+Open the **ABL Database Manager** view in the activity bar. Each database from `dbConnections` shows its tables, and each table its
 fields and indexes. Use the filter button to filter tables:
 
-![Database tree](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/tree.png)
+![Database tree](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/tree.png)
 
 | Filter | Shows |
 |---|---|
@@ -80,55 +80,55 @@ fields and indexes. Use the filter button to filter tables:
 metaschema (`_File`, `_User`, …), virtual system tables (VST) and the SQL catalog (`SYSPROGRESS.SYSTABLES`, …). SQL
 catalog tables show their fields and indexes, but have no data panel: ABL cannot read them, only SQL can.
 
-![Table types](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/table-types.png)
+![Table types](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/table-types.png)
 
 **Field filter**: the filter button on a table's *Fields* node (or *Filter Fields…* on the table) shows only the fields
 whose name or label matches (same syntax as the table filter). With `field:xxx` in the table filter, the Fields nodes
 of the matching tables open on the matching fields.
 
-![Fields of Customer filtered](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/field-filter.png)
+![Fields of Customer filtered](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/field-filter.png)
 
 With several OpenEdge projects in the workspace, the tree lists each **database once**, sorted by name, followed by the
 projects that use it (e.g. `FrameworkDB  devops, OSIV3G, osiv3g-unittests`). Two connections are the same database
 when they point to the same file (local, `-db` resolved from each project root) or to the same host and port
 (`-H`/`-S`). The database is browsed through one of its projects, preferably one whose backend is already connected.
-Set `datadigger.tree.groupBy` to `project` for one node per project instead.
+Set `ablDbManager.tree.groupBy` to `project` for one node per project instead.
 
 ### Databases outside the projects
-DataDigger Reloaded keeps no connection list of its own:
+OpenEdge ABL - Database Manager keeps no connection list of its own:
 
 - **Workspace databases** of the [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties)
   (`openedge-abl-properties.workspaceDatabasesFile`, default `.vscode/openedge-workspace-databases.json`) that no project
   uses appear in the tree, followed by *Workspace databases*. They use the runtime of their `dlc` entry and are browsed
   like any project database.
-- **Quick connections**: *DataDigger: Quick Connect…* asks for ABL connection parameters (e.g. `-db C:/db/sports -1` or
-  `-db sports -H dbserver -S 20000`) and a logical name, and stores them in the `datadigger.connections` setting.
+- **Quick connections**: *ABL Database Manager: Quick Connect…* asks for ABL connection parameters (e.g. `-db C:/db/sports -1` or
+  `-db sports -H dbserver -S 20000`) and a logical name, and stores them in the `ablDbManager.connections` setting.
   *Remove Quick Connection* (context menu) deletes one.
 
-![Workspace database and quick connection](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/connections-tree.png)
+![Workspace database and quick connection](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/connections-tree.png)
 
 **User ID and password**: when a connection fails because it needs credentials (errors 710, 1640, …), the database
 shows *User ID and password needed*. *Set User ID and Password…* (context menu) asks for them, stores the password in
 VS Code's SecretStorage (never in a setting, a file or a log) and connects again. *Forget User ID and Password* removes
 them. Tooltips show the connect string with the password masked.
 
-![Password prompt](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/credentials-prompt.png)
+![Password prompt](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/credentials-prompt.png)
 
-**Connection check**: with `datadigger.checkConnectionsOnStartup`, the databases are connected when VS Code starts, so a
-failing connection is marked in the tree before you expand it. *Refresh* and *DataDigger: Check Connections* retry the
+**Connection check**: with `ablDbManager.checkConnectionsOnStartup`, the databases are connected when VS Code starts, so a
+failing connection is marked in the tree before you expand it. *Refresh* and *ABL Database Manager: Check Connections* retry the
 databases that are not connected.
 
 ### Data panel
-Click a table (or run **DataDigger: Open Table…**) to open its records. The query runs immediately.
+Click a table (or run **ABL Database Manager: Open Table…**) to open its records. The query runs immediately.
 
-![Data panel: query, column filter, sort and selection with aggregates](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/data-panel.png)
+![Data panel: query, column filter, sort and selection with aggregates](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/data-panel.png)
 
 - **Query editor**: type an ABL `WHERE` clause, optionally followed by `USE-INDEX x` and/or `BY field [DESCENDING]`.
   Enter runs it; Ctrl+↓ / Ctrl+↑ expands or collapses the editor; ↑/↓ browse the history.
 - **Completion**: Ctrl+Space in the query editor lists the fields of the table (names that begin with what you typed
   first, then the ones that contain it), then ABL keywords and operators. ↑/↓ choose, Enter or Tab insert, Esc closes.
 
-  ![Field completion in the query editor, then Raw values](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/query-completion.gif)
+  ![Field completion in the query editor, then Raw values](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/query-completion.gif)
 - **Sort**: click a column header (none → ascending → descending), Shift+click to add a sort column.
 - **Filter row**: one filter per column, combined with the query:
 
@@ -141,19 +141,19 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
   | `?` | unknown value |
   | `10..20`, `2024-01-01..2024-12-31` | range |
 
-  With `datadigger.query.filterAsYouType` the query runs while you type in a filter, `datadigger.query.filterDelay`
+  With `ablDbManager.query.filterAsYouType` the query runs while you type in a filter, `ablDbManager.query.filterDelay`
   (500 ms) after the last key. Enter always runs it at once.
 
 - **Columns**: show or hide fields, reorder them, set display formats. Drag a header border to resize. The layout is saved per table.
 - **Columns panel filter**: type in the box at the top of the *Columns* panel to find a field by name or label;
   *Hide all* / *Show all* then apply to the matching fields only.
 
-  ![Columns panel filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/columns-filter.png)
+  ![Columns panel filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/columns-filter.png)
 - **Views**: save the current columns (visible fields, order, formats, widths) under a name and switch between views
   from the *Views* button; *Default columns* goes back to all fields in schema order. A view with other formats re-runs
   the query. Changing the columns afterwards leaves the view (the button shows *Views* again); save it again to keep the change.
 
-  ![Named views](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/named-views.png)
+  ![Named views](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/named-views.png)
 - **Formatted / Raw**: the *Raw* button shows the values as they are stored (numbers without format, ISO dates,
   `true`/`false`, `?` for unknown) instead of the ABL-formatted ones.
 - **Selection**: click / Ctrl+click / Shift+click, Ctrl+A selects all, Ctrl+C copies as TSV. The footer shows the selected count and Σ/min/max/avg of the first numeric column.
@@ -161,7 +161,7 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 
 ### Editing
 
-![Record editor](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/record-editor.png)
+![Record editor](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/record-editor.png)
 | Key | Action |
 |---|---|
 | Enter / double click | edit the selected record(s) — view when read-only |
@@ -170,15 +170,15 @@ Click a table (or run **DataDigger: Open Table…**) to open its records. The qu
 | Del | delete the selected record(s) after confirmation |
 
 The record editor saves only the fields you changed. It refuses to overwrite a record that someone else changed
-since you read it. Each update or delete first writes a JSON backup of the records (see `datadigger.backup.*`).
-Tables are read-only when the connection uses `-RO`, the database is read-only, `datadigger.readOnly` is set, or the table is a
+since you read it. Each update or delete first writes a JSON backup of the records (see `ablDbManager.backup.*`).
+Tables are read-only when the connection uses `-RO`, the database is read-only, `ablDbManager.readOnly` is set, or the table is a
 metaschema/VST table.
 
 ### Export, dump & load
 - **Export** (Ctrl+S in the grid, or right-click a table): selected records or the whole current query to
   CSV, Excel, JSON, XML, HTML, an ABL program or a Progress `.d` dump. The default file name comes from
-  `datadigger.dump.fileTemplate` (e.g. `<DB>/<DUMPNAME>.<TIMESTAMP>.<EXT>`).
-- **Load** (Ctrl+L): CSV, JSON or `.d`. DataDigger first checks the file inside a transaction that is undone and reports any
+  `ablDbManager.dump.fileTemplate` (e.g. `<DB>/<DUMPNAME>.<TIMESTAMP>.<EXT>`).
+- **Load** (Ctrl+L): CSV, JSON or `.d`. ABL Database Manager first checks the file inside a transaction that is undone and reports any
   problems. It loads only after you confirm.
 - **Dump definitions**: right-click a table or a database → *Dump Definitions (.df)…*.
 - In a dev container or a remote, files are written in the remote workspace. Use *Download…* in the Explorer to copy them to your machine.
@@ -193,7 +193,7 @@ metaschema/VST table.
 
 | Shortcut | Where | Action |
 |---|---|---|
-| Alt+T | DataDigger view | filter tables |
+| Alt+T | ABL Database Manager view | filter tables |
 | Ctrl+Alt+T | anywhere | open a table |
 | Ctrl+Alt+D | ABL editor | dig into the table under the cursor |
 | Alt+W / Alt+F / Alt+G | data panel | focus query / filter row / grid |
@@ -211,20 +211,20 @@ The tools are started with the project's runtime, connections, aliases, propath 
 | locally on Linux | character version in a VS Code terminal |
 | dev container, WSL, Remote-SSH, Codespaces | character version from the OpenEdge **inside** the container / remote host, in a VS Code terminal |
 
-- A single-user database (`-1`) is released by DataDigger while the tool runs (the tree shows *in use by the Data
+- A single-user database (`-1`) is released by ABL Database Manager while the tool runs (the tree shows *in use by the Data
   Dictionary*) and reconnected when the tool is closed.
-- Read-only connections stay read-only (`datadigger.readOnly` adds `-RO`).
+- Read-only connections stay read-only (`ablDbManager.readOnly` adds `-RO`).
 - The character client cannot run with UTF-8 unless it is the double-byte enabled client (error 3624): it gets a
   single-byte code page — the project's `charset`, else the database's, else `iso8859-1`.
-- `datadigger.tools.mode` = `gui` / `terminal` forces one version.
+- `ablDbManager.tools.mode` = `gui` / `terminal` forces one version.
 
-![Database menu](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/tools-menu.png)
+![Database menu](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/tools-menu.png)
 
-![Character Data Dictionary in a VS Code terminal](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/data-dictionary-terminal.png)
+![Character Data Dictionary in a VS Code terminal](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/data-dictionary-terminal.png)
 
 ### Database monitor (PROMON)
 Right-click a database → *Monitor Database*. The monitor samples the virtual system tables every
-`datadigger.monitor.intervalSeconds` (5 s) and shows:
+`ablDbManager.monitor.intervalSeconds` (5 s) and shows:
 
 - **tiles**: commits / s, record reads / s, buffer hits, users, open transactions, lock table use;
 - **charts** of the last 5 min / 15 min / 1 h / all samples: transactions, record activity, database I/O, buffer pool,
@@ -234,16 +234,16 @@ Right-click a database → *Monitor Database*. The monitor samples the virtual s
   extent), startup parameters.
 
 The refresh list of the toolbar (1 s to 1 min) changes the interval of that monitor while it runs. *Pause* stops the
-sampling, *Export CSV* writes the samples. Thresholds (`datadigger.monitor.thresholds`: buffer hits,
+sampling, *Export CSV* writes the samples. Thresholds (`ablDbManager.monitor.thresholds`: buffer hits,
 lock table, area use, transaction age) show a warning on the database in the tree. A multi-user database is sampled
 from its own backend session, so the monitor never waits behind a query of a data panel (one extra connection); a
 single-user database is sampled through the project session. Open several monitors side by side to compare databases.
 *Open PROMON* starts the real PROMON in a terminal for a database on the machine (or container) where VS Code works.
 With the OpenEdge ABL - Project Manager installed, its database actions are offered on the database too.
 
-![Database monitor charts](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/monitor-charts.gif)
+![Database monitor charts](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-charts.gif)
 
-![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/monitor-areas.png)
+![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-areas.png)
 
 ### Database log
 
@@ -264,9 +264,9 @@ database whose files are on the machine or container where VS Code works:
 - **Columns** (show, hide, reorder, resize), **Compact** and **Font**. Rules and layout are remembered.
 - The toolbar switches between the logs of the workspace's databases. A database shared by several projects appears once.
 
-![Database log: follow mode, highlights and a level filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-log.gif)
+![Database log: follow mode, highlights and a level filter](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/database-log.gif)
 
-![Highlight rules](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-log-highlights.png)
+![Highlight rules](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/database-log-highlights.png)
 
 The viewer comes from the [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties),
 which also gives the `.lg` files syntax colouring and warns about new errors in the logs.
@@ -277,12 +277,12 @@ which also gives the `.lg` files syntax colouring and warns about new errors in 
 of a client-server database on the machine or container where VS Code works (`-H localhost -S <port>`).
 Single-user (`-1`) connections are not served, so they don't get these entries.
 
-![Server actions of a database](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-server-menu.png)
+![Server actions of a database](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/database-server-menu.png)
 
 - **Start**: `_mprosrv <db> -H <host> -S <port>` plus the broker parameters of the Project Manager's workspace database.
   The broker keeps running after VS Code closes. When it is up (`proutil -C holder`), the projects that use the
   database connect again.
-- **Stop**: asks first, disconnects DataDigger's own sessions, then runs `_mprshut <db> -by`. Every user of the
+- **Stop**: asks first, disconnects ABL Database Manager's own sessions, then runs `_mprshut <db> -by`. Every user of the
   database is disconnected.
 - **Database file**: the connected database, the `-db` path when the `.db` is there, or the workspace database of the
   OpenEdge ABL - Project Manager with the same port.
@@ -295,10 +295,10 @@ online or offline. The record block summary of every area is shown as a sortable
 mean and maximum record size, fragments, and the fragment and scatter factors. Factors above 1.5, worth a dump and
 load or a reorganisation, are highlighted. The raw report is below the table, and *Analyze again* refreshes it.
 
-A single-user database opened by DataDigger is released while `proutil` runs (after a confirmation), then connected
+A single-user database opened by ABL Database Manager is released while `proutil` runs (after a confirmation), then connected
 again.
 
-![Database analysis](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/datadigger-reloaded/database-analysis.png)
+![Database analysis](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/database-analysis.png)
 
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
@@ -312,7 +312,7 @@ Right-click a table → *Generate Code…* (or the *Code* button in the data pan
 | Dump / load procedure | `EXPORT` / `IMPORT` program |
 | Active record class | properties + `Find` / `Save` / `Delete` on the primary key |
 
-**Your own templates**: put `*.tpl` files in `.datadigger/templates` (*Open Code Templates Folder* creates an example).
+**Your own templates**: put `*.tpl` files in `.ablDbManager/templates` (*Open Code Templates Folder* creates an example).
 The output extension comes from the name (`dataset.i.tpl` → `.i`). Syntax: `{{tableName}}`, `{{db}}`, `{{where}}`,
 `{{#fields}}…{{/fields}}` with `name`, `ablType`, `shortType`, `format`, `label`, `extent`, `isExtent`, `isLob`,
 `initialLiteral`, `{{#elements}}{{element}}{{/elements}}`; `{{#indexes}}` with `name`, `primary`, `unique`, `fields`;
@@ -323,7 +323,7 @@ databases and reports errors as diagnostics. The ABL extension compiles without 
 *Open Code Templates Folder* opens the template in a VS Code editor (it creates an example when the folder is empty).
 
 ### Customisation hooks (myDataDigger.p)
-Set `datadigger.hooks.procedure` to an ABL procedure of your project (e.g. `hooks/myHooks.p`). It is run persistent
+Set `ablDbManager.hooks.procedure` to an ABL procedure of your project (e.g. `hooks/myHooks.p`). It is run persistent
 in the backend session. Implement only the hooks you need. They all have the same signature:
 
 ```abl
@@ -351,7 +351,7 @@ end procedure.
 
 | Hook | Context | Result |
 |---|---|---|
-| `StartDataDigger` | `databases` | — |
+| `StartDatabaseManager` | `databases` | — |
 | `CustomQuery` | `db`, `table`, `query` | `query` (rewritten) |
 | `QueryOpen` | `db`, `table`, `query` | — |
 | `CustomFormat` | `db`, `table`, `field`, `format` | `format` |
@@ -372,48 +372,48 @@ complete example.
 
 ### Screenshots
 The screenshots are generated from the real extension: `npm run screenshots` starts the VS Code test build on the
-fixture workspace and writes them to `../vscode-extension-pictures/datadigger-reloaded` (`SCREENSHOT_DIR` overrides it).
+fixture workspace and writes them to `../vscode-extension-pictures/openedge-abl-database-manager` (`SCREENSHOT_DIR` overrides it).
 
 ### Settings
 
 | Setting | Default | Description |
 |---|---|---|
-| `datadigger.backend.requestTimeout` | `60` | Seconds before a backend request is stopped (`STOP-AFTER`) |
-| `datadigger.backend.extraParameters` | `""` | Extra `_progres` parameters for the backend |
-| `datadigger.readOnly` | `false` | Open every database read-only |
-| `datadigger.tables.types` | `["user"]` | Tables listed: `user`, `hidden`, `metaschema`, `vst`, `sql` |
-| `datadigger.tables.showHidden` / `showSystem` | `false` | Deprecated: use `datadigger.tables.types` (still honoured) |
-| `datadigger.query.batchSize` | `200` | Records fetched per batch while scrolling |
-| `datadigger.query.historySize` | `20` | Queries kept per table |
-| `datadigger.query.autoRun` | `true` | Run the query when a table opens |
-| `datadigger.query.dateFormat` | `dmy` | How dates in filters are read (ISO always works) |
-| `datadigger.openTableInNewPanel` | `false` | Always open tables in a new panel |
-| `datadigger.edit.disableTriggers` | `false` | Default for disabling triggers on save / delete |
-| `datadigger.edit.inlineEditing` | `false` | Double click edits the cell in the grid |
-| `datadigger.backup.enabled` | `true` | JSON backup before update / delete |
-| `datadigger.backup.folder` | `""` | Backup folder (relative to the project); empty = extension storage |
-| `datadigger.dump.folder` | `""` | Default export folder (relative to the project) |
-| `datadigger.dump.fileTemplate` | `<DUMPNAME>.<EXT>` | Default export file name |
-| `datadigger.dump.csvDelimiter` | `,` | CSV delimiter |
-| `datadigger.dump.maxRows` | `0` | Maximum records per export (0 = all) |
-| `datadigger.codegen.abbreviateTypes` | `false` | `char`/`int`/`dec`/`log` in generated code |
-| `datadigger.codegen.qualifyDatabase` | `true` | Qualify tables with the database name |
-| `datadigger.codegen.templateFolder` | `.datadigger/templates` | Folder of user templates |
-| `datadigger.hooks.procedure` | `""` | Customisation hooks procedure (relative to the project) |
-| `datadigger.panel.titleTemplate` | `<TABLE> · <DB>` | Data panel title |
-| `datadigger.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
-| `datadigger.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
-| `datadigger.query.filterAsYouType` | `false` | Run the query while typing in the column filters |
-| `datadigger.query.filterDelay` | `500` | Milliseconds after the last key before a filter runs |
-| `datadigger.tables.showSequences` | `true` | Show the Sequences node |
-| `datadigger.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
-| `datadigger.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
-| `datadigger.monitor.intervalSeconds` | `5` | Seconds between two monitor samples when a monitor opens (1 – 3600) |
-| `datadigger.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
-| `datadigger.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
-| `datadigger.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
-| `datadigger.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |
-| `datadigger.checkConnectionsOnStartup` | `false` | Connect the databases when VS Code starts |
+| `ablDbManager.backend.requestTimeout` | `60` | Seconds before a backend request is stopped (`STOP-AFTER`) |
+| `ablDbManager.backend.extraParameters` | `""` | Extra `_progres` parameters for the backend |
+| `ablDbManager.readOnly` | `false` | Open every database read-only |
+| `ablDbManager.tables.types` | `["user"]` | Tables listed: `user`, `hidden`, `metaschema`, `vst`, `sql` |
+| `ablDbManager.tables.showHidden` / `showSystem` | `false` | Deprecated: use `ablDbManager.tables.types` (still honoured) |
+| `ablDbManager.query.batchSize` | `200` | Records fetched per batch while scrolling |
+| `ablDbManager.query.historySize` | `20` | Queries kept per table |
+| `ablDbManager.query.autoRun` | `true` | Run the query when a table opens |
+| `ablDbManager.query.dateFormat` | `dmy` | How dates in filters are read (ISO always works) |
+| `ablDbManager.openTableInNewPanel` | `false` | Always open tables in a new panel |
+| `ablDbManager.edit.disableTriggers` | `false` | Default for disabling triggers on save / delete |
+| `ablDbManager.edit.inlineEditing` | `false` | Double click edits the cell in the grid |
+| `ablDbManager.backup.enabled` | `true` | JSON backup before update / delete |
+| `ablDbManager.backup.folder` | `""` | Backup folder (relative to the project); empty = extension storage |
+| `ablDbManager.dump.folder` | `""` | Default export folder (relative to the project) |
+| `ablDbManager.dump.fileTemplate` | `<DUMPNAME>.<EXT>` | Default export file name |
+| `ablDbManager.dump.csvDelimiter` | `,` | CSV delimiter |
+| `ablDbManager.dump.maxRows` | `0` | Maximum records per export (0 = all) |
+| `ablDbManager.codegen.abbreviateTypes` | `false` | `char`/`int`/`dec`/`log` in generated code |
+| `ablDbManager.codegen.qualifyDatabase` | `true` | Qualify tables with the database name |
+| `ablDbManager.codegen.templateFolder` | `.ablDbManager/templates` | Folder of user templates |
+| `ablDbManager.hooks.procedure` | `""` | Customisation hooks procedure (relative to the project) |
+| `ablDbManager.panel.titleTemplate` | `<TABLE> · <DB>` | Data panel title |
+| `ablDbManager.databaseColors` | `{}` | Accent colour per database, e.g. `{ "prod": "#d32f2f" }` |
+| `ablDbManager.query.maxLoadedRows` | `20000` | Rows kept in a data panel (0 = no limit) |
+| `ablDbManager.query.filterAsYouType` | `false` | Run the query while typing in the column filters |
+| `ablDbManager.query.filterDelay` | `500` | Milliseconds after the last key before a filter runs |
+| `ablDbManager.tables.showSequences` | `true` | Show the Sequences node |
+| `ablDbManager.tools.mode` | `auto` | Data Dictionary / Administration / Procedure Editor: `auto`, `gui` or `terminal` |
+| `ablDbManager.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
+| `ablDbManager.monitor.intervalSeconds` | `5` | Seconds between two monitor samples when a monitor opens (1 – 3600) |
+| `ablDbManager.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
+| `ablDbManager.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
+| `ablDbManager.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
+| `ablDbManager.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |
+| `ablDbManager.checkConnectionsOnStartup` | `false` | Connect the databases when VS Code starts |
 
 ## Development
 
@@ -456,7 +456,7 @@ Node is pinned in `.node-version` (26) and the VS Code tasks run it through `fnm
 
 Breakpoints work in `src/` and `webview/` (source maps in `dist/`). To debug the webviews, use
 *Developer: Open Webview Developer Tools* in the development host. The ABL backend log is opened with
-*DataDigger: Show Backend Log*.
+*ABL Database Manager: Show Backend Log*.
 
 ### Publishing
 
@@ -496,17 +496,17 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
 - [DataDigger](https://github.com/patrickTingen/DataDigger) by Patrick Tingen: the original OpenEdge GUI tool this
   extension brings to VS Code.
 - [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) by Riverside
-  Software: the ABL language support whose runtimes, `openedge-project.json` and profiles DataDigger Reloaded uses.
+  Software: the ABL language support whose runtimes, `openedge-project.json` and profiles OpenEdge ABL - Database Manager uses.
 - [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties): manages the workspace
   databases and the `dbConnections` of the projects, starts and stops databases and opens PROMON. Together with
-  DataDigger Reloaded it covers the whole database workflow in VS Code.
+  OpenEdge ABL - Database Manager it covers the whole database workflow in VS Code.
 - [OpenEdge ABL - PASOE Manager GUI](https://marketplace.visualstudio.com/items?itemName=diabolo-68.oemanagergui): manages the agents and sessions of PAS for
   OpenEdge, the application-server side of the same projects.
 
 ## Known limitations
 
 - One ABL session per project. A long request blocks the other panels of the project until it ends or is stopped by
-  `datadigger.backend.requestTimeout` (`STOP-AFTER`). *Restart Backend* stops a session that hangs.
+  `ablDbManager.backend.requestTimeout` (`STOP-AFTER`). *Restart Backend* stops a session that hangs.
 - Dumps (`.d`) and loads, `.df` dumps and compile checks compile small programs on the fly, so the OpenEdge licence of the
   session must allow compiling (any development licence).
 - `.d` files are written without the PSC trailer. The Data Administration tool loads them anyway.
@@ -514,6 +514,6 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
 
 ## Licence
 
-MIT. DataDigger Reloaded reimplements the behaviour of the original DataDigger; it contains no code from it so far.
+MIT. OpenEdge ABL - Database Manager reimplements the behaviour of the original DataDigger; it contains no code from it so far.
 DataDigger itself is MIT licensed (© 2021 Patrick Tingen): code reused from it keeps his copyright and permission notice,
 listed in `THIRD-PARTY-NOTICES.md`.

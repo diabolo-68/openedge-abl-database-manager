@@ -36,7 +36,7 @@ export class ExtraConnections implements vscode.Disposable {
     this.subs.push(watcher, watcher.onDidChange(again), watcher.onDidCreate(again), watcher.onDidDelete(again));
     this.subs.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('datadigger.connections') || e.affectsConfiguration('openedge-abl-properties.workspaceDatabasesFile')) again();
+        if (e.affectsConfiguration('ablDbManager.connections') || e.affectsConfiguration('openedge-abl-properties.workspaceDatabasesFile')) again();
       }),
       registry.onDidChange(() => again()),
     );
@@ -68,7 +68,7 @@ export class ExtraConnections implements vscode.Disposable {
           this.logger.warn(`cannot read ${pmFile}: ${(e as Error).message}`);
         }
       }
-      const quick = vscode.workspace.getConfiguration('datadigger').get<QuickConnection[]>('connections', []);
+      const quick = vscode.workspace.getConfiguration('ablDbManager').get<QuickConnection[]>('connections', []);
       sources.push(...quickConnectionSources(quick, root, used));
       const entries: ProjectEntry[] = sources.map((src) => ({ id: src.id, project: syntheticProject(src), synthetic: true }));
       this.registry.setExtras(entries);

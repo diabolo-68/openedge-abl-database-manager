@@ -20,7 +20,7 @@ export interface DatabaseInfo extends DbConnection {
 
 /** Signature of everything that requires a backend restart when it changes */
 function launchSignature(project: OpenEdgeProject, profile: ResolvedProfile, dlc: string | undefined): string {
-  const cfg = vscode.workspace.getConfiguration('datadigger');
+  const cfg = vscode.workspace.getConfiguration('ablDbManager');
   return JSON.stringify([
     project.charset,
     profile.name,
@@ -102,7 +102,7 @@ export class ProjectSession implements vscode.Disposable {
 
   /** State of the customisation hooks of this session (cached per backend process) */
   async hooks(): Promise<HooksInfo> {
-    if (!vscode.workspace.getConfiguration('datadigger').get<string>('hooks.procedure')) {
+    if (!vscode.workspace.getConfiguration('ablDbManager').get<string>('hooks.procedure')) {
       return { configured: false, loaded: false, file: '', error: '', hooks: [] };
     }
     const backend = await this.ensureStarted();
@@ -160,7 +160,7 @@ export class ProjectSession implements vscode.Disposable {
     this.emitter.fire(this);
   }
 
-  /** Effective tenant set from DataDigger (undefined: not multi-tenant / never set) */
+  /** Effective tenant set from ABL Database Manager (undefined: not multi-tenant / never set) */
   tenantOf(db: string): string | undefined {
     return this.tenants.get(db.toLowerCase());
   }
@@ -190,7 +190,7 @@ export class ProjectSession implements vscode.Disposable {
 
   /** Read-only: global setting, -RO connection, or read-only database restriction */
   isReadOnly(db: string): boolean {
-    if (vscode.workspace.getConfiguration('datadigger').get<boolean>('readOnly')) return true;
+    if (vscode.workspace.getConfiguration('ablDbManager').get<boolean>('readOnly')) return true;
     const d = this.database(db);
     return !!(d?.readOnly || d?.status?.readOnly);
   }
@@ -243,7 +243,7 @@ export class ProjectSession implements vscode.Disposable {
       await old.stop().catch(() => undefined);
     }
     if (!this.backend) {
-      const cfg = vscode.workspace.getConfiguration('datadigger');
+      const cfg = vscode.workspace.getConfiguration('ablDbManager');
       const hooks = cfg.get<string>('hooks.procedure') || undefined;
       this.backend = new AblBackend({
         dlc,
@@ -290,7 +290,7 @@ export class ProjectSession implements vscode.Disposable {
     if (!project || !profile || !dlc) throw new Error(this.entry.error ?? 'the project has no OpenEdge runtime');
     const conn = profile.dbConnections.find((d) => d.name.toLowerCase() === db.toLowerCase());
     if (!conn) throw new Error(`unknown database ${db}`);
-    const cfg = vscode.workspace.getConfiguration('datadigger');
+    const cfg = vscode.workspace.getConfiguration('ablDbManager');
     const backend = new AblBackend({
       dlc,
       cwd: project.rootDir,

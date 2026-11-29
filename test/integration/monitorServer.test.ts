@@ -50,7 +50,7 @@ describe.skipIf(!dlc)('monitor of a multi-user database from its own session', (
 
   it('sees the connected users of the served database', async () => {
     const s = await monitor.request<MonitorSample>('monitor.sample', { db: 'srv', sections: 'users' });
-    // the two DataDigger sessions (+ the server / broker processes)
+    // the two ABL Database Manager sessions (+ the server / broker processes)
     expect(s.status.users).toBeGreaterThanOrEqual(2);
     expect(s.users!.some((u) => u.type === 'REMC' || u.type === 'SERV' || u.type === 'BROK')).toBe(true);
   });

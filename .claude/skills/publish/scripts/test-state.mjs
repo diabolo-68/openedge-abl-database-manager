@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tracks whether the tests passed for the current source state of DataDigger Reloaded (Windows, Linux, macOS).
+ * Tracks whether the tests passed for the current source state of OpenEdge ABL - Database Manager (Windows, Linux, macOS).
  *
  * A fingerprint is computed over the extension, webview, ABL backend, test and build configuration files (the
  * "version" field of package.json / package-lock.json is ignored, so a version bump alone does not invalidate a test

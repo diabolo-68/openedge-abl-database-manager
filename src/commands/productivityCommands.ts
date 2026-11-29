@@ -10,7 +10,7 @@ import type { ViewStore } from '../state/stores';
 import type { Logger } from '../util/logger';
 import { asTableRef } from './schemaCommands';
 
-export const RECORD_SCHEME = 'datadigger-record';
+export const RECORD_SCHEME = 'abldbmanager-record';
 
 /** Read-only documents holding record JSON for the diff editor */
 export class RecordDocuments implements vscode.TextDocumentContentProvider {
@@ -48,7 +48,7 @@ export function registerProductivityCommands(
 
   const panelOf = (arg?: PanelArg): TablePanel => {
     const p = arg?.panelKey ? panels.find(arg.panelKey) : panels.active();
-    if (!p) throw new Error('No DataDigger table panel is active');
+    if (!p) throw new Error('No ABL Database Manager table panel is active');
     return p;
   };
 
@@ -80,7 +80,7 @@ export function registerProductivityCommands(
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
@@ -96,7 +96,7 @@ export function registerProductivityCommands(
 
     // ---------------------------------------------------------------- favourites
     vscode.commands.registerCommand(
-      'datadigger.addFavourite',
+      'ablDbManager.addFavourite',
       wrap(async (arg?: unknown) => {
         const t = tableName(arg);
         if (!t) throw new Error('No table selected');
@@ -108,7 +108,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.removeFavourite',
+      'ablDbManager.removeFavourite',
       wrap(async (arg?: unknown) => {
         const node = arg as SchemaNode | undefined;
         const t = tableName(arg);
@@ -118,7 +118,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.toggleFavourite',
+      'ablDbManager.toggleFavourite',
       wrap(async (arg?: PanelArg) => {
         const t = tableName(arg);
         if (!t) throw new Error('No table selected');
@@ -131,7 +131,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.renameFavouriteGroup',
+      'ablDbManager.renameFavouriteGroup',
       wrap(async (arg?: SchemaNode | { group: string; name: string }) => {
         const from = arg && 'group' in arg ? arg.group : await pickGroup(false);
         if (!from) return;
@@ -142,7 +142,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.deleteFavouriteGroup',
+      'ablDbManager.deleteFavouriteGroup',
       wrap(async (arg?: SchemaNode | { group: string; confirm?: boolean }) => {
         const group = arg && 'group' in arg ? arg.group : await pickGroup(false);
         if (!group) return;
@@ -157,7 +157,7 @@ export function registerProductivityCommands(
 
     // ---------------------------------------------------------------- saved queries
     vscode.commands.registerCommand(
-      'datadigger.saveQuery',
+      'ablDbManager.saveQuery',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const last = panel.lastQuery;
@@ -179,7 +179,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.openSavedQuery',
+      'ablDbManager.openSavedQuery',
       wrap(async (arg?: PanelArg | SchemaNode) => {
         let panel = (arg as PanelArg)?.panelKey ? panels.find((arg as PanelArg).panelKey!) : undefined;
         if (!panel) {
@@ -217,7 +217,7 @@ export function registerProductivityCommands(
           });
           qp.dispose();
           if (!picked) return undefined;
-          if (picked.save) return vscode.commands.executeCommand('datadigger.saveQuery', { panelKey: panel.key });
+          if (picked.save) return vscode.commands.executeCommand('ablDbManager.saveQuery', { panelKey: panel.key });
           q = picked.q;
         }
         if (!q) throw new Error('Saved query not found');
@@ -227,7 +227,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.deleteSavedQuery',
+      'ablDbManager.deleteSavedQuery',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const name = arg?.name ?? (await vscode.window.showQuickPick(queries.list(panel.ref.db, panel.ref.table).map((q) => q.name), { placeHolder: 'Delete saved query' }));
@@ -238,7 +238,7 @@ export function registerProductivityCommands(
 
     // ---------------------------------------------------------------- named views
     vscode.commands.registerCommand(
-      'datadigger.saveView',
+      'ablDbManager.saveView',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const { db, table } = panel.ref;
@@ -258,7 +258,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.openView',
+      'ablDbManager.openView',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const { db, table } = panel.ref;
@@ -291,7 +291,7 @@ export function registerProductivityCommands(
           });
           qp.dispose();
           if (!picked) return undefined;
-          if (picked.save) return vscode.commands.executeCommand('datadigger.saveView', { panelKey: panel.key });
+          if (picked.save) return vscode.commands.executeCommand('ablDbManager.saveView', { panelKey: panel.key });
           if (picked.reset) {
             await panel.applyView(undefined, { ...EMPTY_LAYOUT });
             return '';
@@ -310,7 +310,7 @@ export function registerProductivityCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.deleteView',
+      'ablDbManager.deleteView',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const { db, table } = panel.ref;
@@ -320,11 +320,11 @@ export function registerProductivityCommands(
         return name;
       }),
     ),
-    vscode.commands.registerCommand('datadigger.row.views', (arg?: PanelArg) => vscode.commands.executeCommand('datadigger.openView', { panelKey: arg?.panelKey })),
+    vscode.commands.registerCommand('ablDbManager.row.views', (arg?: PanelArg) => vscode.commands.executeCommand('ablDbManager.openView', { panelKey: arg?.panelKey })),
 
     // ---------------------------------------------------------------- compare
     vscode.commands.registerCommand(
-      'datadigger.row.compare',
+      'ablDbManager.row.compare',
       wrap(async (arg?: PanelArg) => {
         const panel = panelOf(arg);
         const rowids = arg?.rowids ?? [];
@@ -341,12 +341,12 @@ export function registerProductivityCommands(
         return diff;
       }),
     ),
-    vscode.commands.registerCommand('datadigger.row.queries', (arg?: PanelArg) => vscode.commands.executeCommand('datadigger.openSavedQuery', arg)),
-    vscode.commands.registerCommand('datadigger.row.favourite', (arg?: PanelArg) => vscode.commands.executeCommand('datadigger.toggleFavourite', arg)),
+    vscode.commands.registerCommand('ablDbManager.row.queries', (arg?: PanelArg) => vscode.commands.executeCommand('ablDbManager.openSavedQuery', arg)),
+    vscode.commands.registerCommand('ablDbManager.row.favourite', (arg?: PanelArg) => vscode.commands.executeCommand('ablDbManager.toggleFavourite', arg)),
 
     // ---------------------------------------------------------------- dig into table under the cursor
     vscode.commands.registerCommand(
-      'datadigger.openTableAtCursor',
+      'ablDbManager.openTableAtCursor',
       wrap(async (arg?: { word?: string }) => {
         let word = arg?.word;
         if (!word) {
@@ -371,7 +371,7 @@ export function registerProductivityCommands(
         const hit = (await collect(all.filter((s) => s.state === 'ready'))) ?? (await collect(all.filter((s) => s.state !== 'ready')));
         if (!hit) throw new Error(`'${word}' is not a table of a connected database`);
         logger.info(`dig into ${hit.db}.${hit.table}`);
-        return vscode.commands.executeCommand('datadigger.openTable', { sessionId: hit.sessionId, db: hit.db, table: hit.table });
+        return vscode.commands.executeCommand('ablDbManager.openTable', { sessionId: hit.sessionId, db: hit.db, table: hit.table });
       }),
     ),
   ];

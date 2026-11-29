@@ -10,7 +10,7 @@ import { cloneValues, originalFor } from './editLogic';
 import type { EditorMode, EditorRecord, FromEditor, ToEditor } from './messages';
 import { escapeHtml } from '../util/html';
 
-export const EDITOR_VIEW_TYPE = 'datadigger.editor';
+export const EDITOR_VIEW_TYPE = 'ablDbManager.editor';
 
 export interface EditorServices {
   /** shown after the title, e.g. the primary key values */
@@ -92,7 +92,7 @@ export class RecordEditor implements vscode.Disposable {
           fields: this.fields,
           records: this.records,
           readOnly: this.readOnly,
-          disableTriggers: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('disableTriggers', false),
+          disableTriggers: vscode.workspace.getConfiguration('ablDbManager.edit').get<boolean>('disableTriggers', false),
         });
         break;
       case 'save':
@@ -105,7 +105,7 @@ export class RecordEditor implements vscode.Disposable {
         await vscode.env.clipboard.writeText(msg.text);
         break;
       case 'openLob':
-        await vscode.commands.executeCommand('datadigger.openLob', { sessionId: this.session.id, db: this.ref.db, table: this.ref.table, rowid: this.records[0]?.rowid, field: msg.field });
+        await vscode.commands.executeCommand('ablDbManager.openLob', { sessionId: this.session.id, db: this.ref.db, table: this.ref.table, rowid: this.records[0]?.rowid, field: msg.field });
         break;
     }
   }

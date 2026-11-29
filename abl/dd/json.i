@@ -1,5 +1,5 @@
 /*------------------------------------------------------------------------
-  json.i — shared helpers for the DataDigger Reloaded backend libraries.
+  json.i — shared helpers for the OpenEdge ABL - Database Manager backend libraries.
 ------------------------------------------------------------------------*/
 using Progress.Json.ObjectModel.JsonArray.
 using Progress.Json.ObjectModel.JsonObject.

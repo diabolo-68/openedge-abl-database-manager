@@ -5,7 +5,7 @@ export function panelTitle(template: string, v: { table: string; db: string; pro
   return t || v.table;
 }
 
-/** Accent colour of a database from datadigger.databaseColors (case-insensitive keys, CSS colours only) */
+/** Accent colour of a database from ablDbManager.databaseColors (case-insensitive keys, CSS colours only) */
 export function databaseColor(colors: Record<string, string> | undefined, db: string): string | undefined {
   if (!colors) return undefined;
   const hit = Object.entries(colors).find(([k]) => k.toLowerCase() === db.toLowerCase())?.[1];

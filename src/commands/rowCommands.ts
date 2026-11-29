@@ -40,9 +40,9 @@ export class EditorRegistry implements vscode.Disposable {
   }
 }
 
-/** Backup folder: datadigger.backup.folder (relative to the project) or the extension storage */
+/** Backup folder: ablDbManager.backup.folder (relative to the project) or the extension storage */
 export function backupFolderFor(panel: TablePanel | undefined, storage: string): string | undefined {
-  const cfg = vscode.workspace.getConfiguration('datadigger.backup');
+  const cfg = vscode.workspace.getConfiguration('ablDbManager.backup');
   if (!cfg.get<boolean>('enabled', true)) return undefined;
   const folder = cfg.get<string>('folder', '');
   if (!folder) return path.join(storage, 'backup');
@@ -58,7 +58,7 @@ export function registerRowCommands(
 ): vscode.Disposable[] {
   const panelOf = (arg?: RowArg): TablePanel => {
     const p = arg?.panelKey ? panels.find(arg.panelKey) : panels.active();
-    if (!p) throw new Error('No DataDigger table panel is active');
+    if (!p) throw new Error('No ABL Database Manager table panel is active');
     return p;
   };
 
@@ -107,28 +107,28 @@ export function registerRowCommands(
       try {
         return await fn(arg);
       } catch (e) {
-        void vscode.window.showErrorMessage(`DataDigger: ${(e as Error).message}`);
+        void vscode.window.showErrorMessage(`ABL Database Manager: ${(e as Error).message}`);
         return undefined;
       }
     };
 
   return [
     vscode.commands.registerCommand(
-      'datadigger.row.edit',
+      'ablDbManager.row.edit',
       wrap(async (arg) => {
         const panel = panelOf(arg);
         return openEditor(panel, panel.isReadOnly ? 'view' : 'edit', await readForEditor(panel, requireRows(arg)));
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.row.view',
+      'ablDbManager.row.view',
       wrap(async (arg) => {
         const panel = panelOf(arg);
         return openEditor(panel, 'view', await readForEditor(panel, requireRows(arg)));
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.row.add',
+      'ablDbManager.row.add',
       wrap(async (arg) => {
         const panel = panelOf(arg);
         if (panel.isReadOnly) throw new Error(`${panel.ref.table} is read-only`);
@@ -137,7 +137,7 @@ export function registerRowCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.row.clone',
+      'ablDbManager.row.clone',
       wrap(async (arg) => {
         const panel = panelOf(arg);
         if (panel.isReadOnly) throw new Error(`${panel.ref.table} is read-only`);
@@ -147,7 +147,7 @@ export function registerRowCommands(
       }),
     ),
     vscode.commands.registerCommand(
-      'datadigger.row.delete',
+      'ablDbManager.row.delete',
       wrap(async (arg) => {
         const panel = panelOf(arg);
         if (panel.isReadOnly) throw new Error(`${panel.ref.table} is read-only`);
@@ -167,7 +167,7 @@ export function registerRowCommands(
           db: panel.ref.db,
           table: panel.ref.table,
           rowids,
-          disableTriggers: vscode.workspace.getConfiguration('datadigger.edit').get<boolean>('disableTriggers', false),
+          disableTriggers: vscode.workspace.getConfiguration('ablDbManager.edit').get<boolean>('disableTriggers', false),
         });
         await panel.applyChanges([], [], rowids);
         logger.info(`deleted ${r.deleted} record(s) from ${panel.ref.db}.${panel.ref.table}${backup ? `, backup ${backup}` : ''}`);

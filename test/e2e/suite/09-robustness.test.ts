@@ -8,12 +8,12 @@ import { lastOf, openPanel } from './03-data.test';
 import { EXTENSION_ID, getApi, waitFor } from './helpers';
 
 describe('Phase 9 — robustness & multi-environment', () => {
-  it('reports an Open Table failure as a DataDigger error instead of rejecting the command', async () => {
-    const r = await vscode.commands.executeCommand('datadigger.openTable', { sessionId: 'no-such-project', db: 's2k', table: 'Customer' });
+  it('reports an Open Table failure as an ABL Database Manager error instead of rejecting the command', async () => {
+    const r = await vscode.commands.executeCommand('ablDbManager.openTable', { sessionId: 'no-such-project', db: 's2k', table: 'Customer' });
     assert.strictEqual(r, undefined);
   });
 
-  it('ignores row actions from the webview that are not DataDigger row actions', async () => {
+  it('ignores row actions from the webview that are not ABL Database Manager row actions', async () => {
     const panel = await openPanel('Customer');
     try {
       await waitFor(() => lastOf(panel, 'result'), 'result');
@@ -26,7 +26,7 @@ describe('Phase 9 — robustness & multi-environment', () => {
 
   it('shows the sequences of a database and edits one', async () => {
     const api = await getApi();
-    await vscode.commands.executeCommand('datadigger.clearTableFilter');
+    await vscode.commands.executeCommand('ablDbManager.clearTableFilter');
     const db = (await api.tree.getChildren()).find((n) => n.kind === 'db')!;
     const children = await api.tree.getChildren(db);
     const seqNode = children.find((n) => n.kind === 'sequences')!;
@@ -35,14 +35,14 @@ describe('Phase 9 — robustness & multi-environment', () => {
     const next = seqs.find((n) => n.kind === 'sequence' && n.sequence.name === 'NextInvNum') as Extract<SchemaNode, { kind: 'sequence' }>;
     assert.ok(next);
     const before = next.sequence.current!;
-    const after = await vscode.commands.executeCommand('datadigger.editSequence', { sessionId: next.session.id, db: 's2k', name: 'NextInvNum', value: before + 7 });
+    const after = await vscode.commands.executeCommand('ablDbManager.editSequence', { sessionId: next.session.id, db: 's2k', name: 'NextInvNum', value: before + 7 });
     assert.strictEqual(after, before + 7);
-    await vscode.commands.executeCommand('datadigger.editSequence', { sessionId: next.session.id, db: 's2k', name: 'NextInvNum', value: before });
+    await vscode.commands.executeCommand('ablDbManager.editSequence', { sessionId: next.session.id, db: 's2k', name: 'NextInvNum', value: before });
   });
 
   it('refuses to set a tenant on a database that is not multi-tenant', async () => {
     const s = (await getApi()).sessions.list()[0];
-    const r = await vscode.commands.executeCommand('datadigger.setTenant', { sessionId: s.id, db: 's2k', tenant: 'x' });
+    const r = await vscode.commands.executeCommand('ablDbManager.setTenant', { sessionId: s.id, db: 's2k', tenant: 'x' });
     assert.strictEqual(r, undefined);
   });
 
@@ -53,20 +53,20 @@ describe('Phase 9 — robustness & multi-environment', () => {
     for (const row of items.rows) {
       const lob = await s.request<{ size: number }>('query.getLob', { db: 's2k', table: 'Item', rowid: row.r, field: 'ItemImage' });
       if (lob.size > 0) {
-        file = (await vscode.commands.executeCommand('datadigger.openLob', { sessionId: s.id, db: 's2k', table: 'Item', rowid: row.r, field: 'ItemImage', show: false })) as string;
+        file = (await vscode.commands.executeCommand('ablDbManager.openLob', { sessionId: s.id, db: 's2k', table: 'Item', rowid: row.r, field: 'ItemImage', show: false })) as string;
         assert.strictEqual(fs.statSync(file).size, lob.size);
         break;
       }
     }
     if (!file) {
       // no picture in this database: an unknown LOB is reported, nothing is written
-      const r = await vscode.commands.executeCommand('datadigger.openLob', { sessionId: s.id, db: 's2k', table: 'Item', rowid: items.rows[0].r, field: 'ItemImage', show: false });
+      const r = await vscode.commands.executeCommand('ablDbManager.openLob', { sessionId: s.id, db: 's2k', table: 'Item', rowid: items.rows[0].r, field: 'ItemImage', show: false });
       assert.strictEqual(r, undefined);
     }
   });
 
-  it('stops loading at datadigger.query.maxLoadedRows', async () => {
-    const cfg = vscode.workspace.getConfiguration('datadigger.query');
+  it('stops loading at ablDbManager.query.maxLoadedRows', async () => {
+    const cfg = vscode.workspace.getConfiguration('ablDbManager.query');
     await cfg.update('maxLoadedRows', 50, vscode.ConfigurationTarget.Workspace);
     await cfg.update('batchSize', 20, vscode.ConfigurationTarget.Workspace);
     let panel: TablePanel | undefined;
