@@ -360,3 +360,67 @@ test('connections outside the projects', async () => {
     execFileSync(bin('proshut'), ['extra', '-by'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
   }
 });
+
+test('SQL workbench', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { createTestDb, findDlc } = await import('../support/oe');
+  const dlc = findDlc()!;
+  const dir = path.join(s.workspace, 'sqldbs');
+  createTestDb(dlc, dir, 'sales');
+  const port = 22000 + Math.floor(Math.random() * 8000);
+  const bin = (n: string) => path.join(dlc, 'bin', process.platform === 'win32' ? `${n}.bat` : n);
+  execFileSync(bin('proserve'), ['sales', '-S', String(port), '-n', '10'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
+  try {
+    await command(s, 'View: Close All Editors');
+    const settingsFile = path.join(s.workspace, '.vscode', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    settings['ablDbManager.connections'] = [{ name: 'sales', connect: `-db ${path.join(dir, 'sales')} -H localhost -S ${port}` }];
+    fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+    // workspace queries (SQL Queries view)
+    const queries = path.join(s.workspace, '.vscode', 'sql');
+    fs.mkdirSync(path.join(queries, 'reports'), { recursive: true });
+    fs.writeFileSync(path.join(queries, 'reports', 'orders per month.sql'), '-- @db sales\nSELECT MONTH("OrderDate"), COUNT(*) FROM PUB."Order" GROUP BY MONTH("OrderDate");\n');
+    fs.writeFileSync(path.join(queries, 'open invoices.sql'), '-- @db sales\nSELECT * FROM PUB."Invoice" WHERE "Amount" > "TotalPaid";\n');
+    fs.writeFileSync(
+      path.join(queries, 'balance-by-country.sql'),
+      [
+        '-- @db sales',
+        '-- customers and open balance per country',
+        'SELECT "Country", COUNT(*) AS "Customers", SUM("Balance") AS "Balance", MAX("CreditLimit") AS "Max credit"',
+        'FROM PUB."Customer"',
+        'WHERE "Balance" > :minimum',
+        'GROUP BY "Country"',
+        'ORDER BY 3 DESC;',
+        '',
+        'UPDATE PUB."Customer" SET "Comments" = \'checked\' WHERE "Country" = \'Finland\';',
+        '',
+      ].join('\n'),
+    );
+    await command(s, 'ABL Database Manager: Show Database Manager');
+    await treeItem(s, 'sales').waitFor({ timeout: 30000 });
+    await treeItem(s, 'balance-by-country').click();
+    const editor = s.page.locator('.monaco-editor .view-lines');
+    await editor.waitFor();
+    await s.page.locator('.monaco-editor .view-line', { hasText: 'FROM PUB' }).click();
+    await s.page.keyboard.press('Control+Enter');
+    // the :minimum parameter
+    const input = s.page.locator('.quick-input-widget:visible input');
+    await input.waitFor();
+    await input.fill('100');
+    await shot(s, 'sql-parameter', await unionBox(s, [s.page.locator('.quick-input-widget')], 12));
+    await s.page.keyboard.press('Enter');
+    const results = await webview(s, 'table.sql-grid', 60_000);
+    await results.locator('th[data-col="1"]').waitFor();
+    await s.page.waitForTimeout(1500);
+    await shot(s, 'sql-workbench');
+    await expand(s, 'reports');
+    await expand(s, 'History');
+    await s.page.waitForTimeout(800);
+    await shot(s, 'sql-queries', s.page.locator('.part.sidebar'));
+  } finally {
+    await command(s, 'View: Close All Editors').catch(() => undefined);
+    execFileSync(bin('proshut'), ['sales', '-by'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
+  }
+});

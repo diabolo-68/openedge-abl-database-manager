@@ -188,3 +188,27 @@ button[aria-pressed=true] { background: var(--vscode-button-background); color: 
 #dbaTable td.high { color: var(--vscode-editorWarning-foreground, #cca700); font-weight: 600; }
 #dbaTable tbody tr:hover { background: var(--vscode-list-hoverBackground); }
 #app[data-view=dbanalys] pre.raw { background: var(--vscode-textCodeBlock-background); font-family: var(--vscode-editor-font-family); padding: 8px; max-height: 60vh; overflow: auto; }
+/* SQL results */
+#app[data-view=sql] { display: flex; flex-direction: column; height: 100vh; }
+#app[data-view=sql] .conn { color: var(--vscode-descriptionForeground); font-size: 11px; }
+#app[data-view=sql] .badge { font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+#app[data-view=sql] .badge.warn { background: var(--vscode-editorWarning-foreground); color: var(--vscode-editor-background); }
+#app[data-view=sql] label.check { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+#app[data-view=sql] .tabs button.error { color: var(--vscode-errorForeground); }
+.sql-content { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sql-scroll { flex: 1; overflow: auto; min-height: 0; }
+.sql-grid td.null { color: var(--vscode-descriptionForeground); font-style: italic; }
+.sql-grid td, .sql-grid th { white-space: pre; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
+.sql-grid th { cursor: pointer; position: sticky; top: 0; }
+.sql-grid .rownum { color: var(--vscode-descriptionForeground); text-align: right; }
+.result-actions { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+.result-actions .count { font-size: 12px; color: var(--vscode-descriptionForeground); }
+.stmt-footer { font-family: var(--vscode-editor-font-family); font-size: 11px; color: var(--vscode-descriptionForeground); padding: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.messages { overflow: auto; }
+.messages .message { padding: 4px 6px; border-bottom: 1px solid var(--dd-border); }
+.messages .message code { font-family: var(--vscode-editor-font-family); }
+.messages .message.error .what { color: var(--vscode-errorForeground); }
+.messages .hint { font-size: 12px; color: var(--vscode-descriptionForeground); padding-left: 16px; }
+#app[data-view=sql] #toolbar { align-items: center; }
+#app[data-view=sql] .spacer, .result-actions .spacer { flex: 1; }
+#app[data-view=sql] #content { padding: 0 6px; }

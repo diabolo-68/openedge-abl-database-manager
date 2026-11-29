@@ -7,12 +7,18 @@ import { LogHost, LogView } from './logView';
 import { DbanalysHost, DbanalysView } from './dbanalysView';
 import type { ToDbanalys } from '../src/dbadmin/dbanalysPanel';
 import type { ToLog } from '../src/logs/messages';
+import { SqlHost, SqlResultsView } from './sqlResultsView';
+import type { ToSql } from '../src/sql/messages';
 
-declare function acquireVsCodeApi(): HostApi & EditorHost & MonitorHost & LogHost & DbanalysHost;
+declare function acquireVsCodeApi(): HostApi & EditorHost & MonitorHost & LogHost & DbanalysHost & SqlHost;
 
 const host = acquireVsCodeApi();
 const root = document.getElementById('app')!;
-if (root.dataset.view === 'dbanalys') {
+if (root.dataset.view === 'sql') {
+  const view = new SqlResultsView(root, host);
+  (window as unknown as { ddView: SqlResultsView }).ddView = view;
+  window.addEventListener('message', (e: MessageEvent<ToSql>) => view.receive(e.data));
+} else if (root.dataset.view === 'dbanalys') {
   const view = new DbanalysView(root, host);
   (window as unknown as { ddView: DbanalysView }).ddView = view;
   window.addEventListener('message', (e: MessageEvent<ToDbanalys>) => view.receive(e.data));

@@ -20,7 +20,9 @@
         "ablDbManager.tools.terminalType",
         "ablDbManager.backup.folder",
         "ablDbManager.dump.folder",
-        "ablDbManager.codegen.templateFolder"
+        "ablDbManager.codegen.templateFolder",
+        "ablDbManager.sql.javaHome",
+        "ablDbManager.sql.connections"
       ]
     },
     "virtualWorkspaces": {
@@ -441,6 +443,146 @@
         "title": "Check Connections",
         "category": "ABL Database Manager",
         "icon": "$(debug-restart)"
+      },
+      {
+        "command": "ablDbManager.sql.newQuery",
+        "title": "New SQL Query",
+        "category": "ABL Database Manager",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "ablDbManager.sql.run",
+        "title": "Run SQL Statement",
+        "category": "ABL Database Manager",
+        "icon": "$(play)"
+      },
+      {
+        "command": "ablDbManager.sql.runAll",
+        "title": "Run All SQL Statements",
+        "category": "ABL Database Manager",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "ablDbManager.sql.selectDatabase",
+        "title": "Choose SQL Database…",
+        "category": "ABL Database Manager",
+        "icon": "$(database)"
+      },
+      {
+        "command": "ablDbManager.sql.cancel",
+        "title": "Cancel SQL Statement",
+        "category": "ABL Database Manager",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "ablDbManager.sql.commit",
+        "title": "Commit SQL Transaction",
+        "category": "ABL Database Manager",
+        "icon": "$(check)"
+      },
+      {
+        "command": "ablDbManager.sql.rollback",
+        "title": "Roll Back SQL Transaction",
+        "category": "ABL Database Manager",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "ablDbManager.sql.setAutoCommit",
+        "title": "Toggle SQL Auto-Commit",
+        "category": "ABL Database Manager"
+      },
+      {
+        "command": "ablDbManager.sql.disconnect",
+        "title": "Disconnect SQL",
+        "category": "ABL Database Manager",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "ablDbManager.sql.setCredentials",
+        "title": "Set SQL User ID and Password…",
+        "category": "ABL Database Manager",
+        "icon": "$(key)"
+      },
+      {
+        "command": "ablDbManager.sql.forgetCredentials",
+        "title": "Forget SQL User ID and Password",
+        "category": "ABL Database Manager"
+      },
+      {
+        "command": "ablDbManager.sql.openSqlExplorer",
+        "title": "Open SQL Explorer (sqlexp)",
+        "category": "ABL Database Manager",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "ablDbManager.sql.queries.new",
+        "title": "New SQL Query File…",
+        "category": "ABL Database Manager",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "ablDbManager.sql.queries.newFolder",
+        "title": "New Folder…",
+        "category": "ABL Database Manager",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "ablDbManager.sql.queries.rename",
+        "title": "Rename…",
+        "category": "ABL Database Manager"
+      },
+      {
+        "command": "ablDbManager.sql.queries.duplicate",
+        "title": "Duplicate",
+        "category": "ABL Database Manager"
+      },
+      {
+        "command": "ablDbManager.sql.queries.delete",
+        "title": "Delete",
+        "category": "ABL Database Manager",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "ablDbManager.sql.queries.run",
+        "title": "Run Query",
+        "category": "ABL Database Manager",
+        "icon": "$(play)"
+      },
+      {
+        "command": "ablDbManager.sql.queries.refresh",
+        "title": "Refresh",
+        "category": "ABL Database Manager",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "ablDbManager.sql.openHistory",
+        "title": "Open in Editor",
+        "category": "ABL Database Manager",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "ablDbManager.sql.history.rerun",
+        "title": "Run Again",
+        "category": "ABL Database Manager",
+        "icon": "$(play)"
+      },
+      {
+        "command": "ablDbManager.sql.history.save",
+        "title": "Save as Query…",
+        "category": "ABL Database Manager",
+        "icon": "$(save)"
+      },
+      {
+        "command": "ablDbManager.sql.history.remove",
+        "title": "Remove from History",
+        "category": "ABL Database Manager",
+        "icon": "$(close)"
+      },
+      {
+        "command": "ablDbManager.sql.history.clear",
+        "title": "Clear SQL History",
+        "category": "ABL Database Manager",
+        "icon": "$(clear-all)"
       }
     ],
     "configuration": {
@@ -739,6 +881,92 @@
           "type": "boolean",
           "default": false,
           "description": "Start the backends and connect every database when VS Code opens, so failed connections show in the tree before you expand them."
+        },
+        "ablDbManager.sql.javaHome": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "SQL: folder of the Java (8 or later) that runs the SQL engine, e.g. `C:\\Java\\jdk-17` or `${env:MY_JAVA}`. Empty: `JAVA_HOME`, then the Java OpenEdge was installed with (`$DLC/properties/java.properties`), then `$DLC/jdk`."
+        },
+        "ablDbManager.sql.connections": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Host of the SQL broker (default: -H of the connection, else localhost)."
+              },
+              "port": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "Port of the SQL broker (default: -S of the connection)."
+              },
+              "databaseName": {
+                "type": "string",
+                "description": "Database name (default: the -db file name)."
+              },
+              "user": {
+                "type": "string",
+                "description": "SQL user ID (default: the stored credentials, else the operating system user)."
+              }
+            }
+          },
+          "markdownDescription": "SQL: broker per database name when it is not the one of the ABL connection (a secondary SQL broker, a service name instead of a port, a shared-memory connection), e.g. `{ \"sports\": { \"port\": 20932 } }`."
+        },
+        "ablDbManager.sql.maxRows": {
+          "type": "integer",
+          "default": 1000,
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "SQL: rows read per result before \"Fetch more\"."
+        },
+        "ablDbManager.sql.queryTimeout": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "SQL: seconds a statement may run before it is cancelled (0: no limit)."
+        },
+        "ablDbManager.sql.autoCommit": {
+          "type": "boolean",
+          "default": true,
+          "description": "SQL: commit every statement at once. Off: changes stay in a transaction until Commit / Rollback."
+        },
+        "ablDbManager.sql.isolationLevel": {
+          "type": "string",
+          "enum": [
+            "READ UNCOMMITTED",
+            "READ COMMITTED",
+            "REPEATABLE READ",
+            "SERIALIZABLE"
+          ],
+          "default": "READ COMMITTED",
+          "description": "SQL: transaction isolation level of the connections."
+        },
+        "ablDbManager.sql.defaultSchema": {
+          "type": "string",
+          "default": "PUB",
+          "description": "SQL: schema of the unqualified table names (SET SCHEMA). PUB holds the ABL tables; empty: the schema of the user."
+        },
+        "ablDbManager.sql.stopOnError": {
+          "type": "boolean",
+          "default": true,
+          "description": "SQL: Run All stops at the first statement that fails."
+        },
+        "ablDbManager.sql.queriesFolder": {
+          "type": "string",
+          "default": ".vscode/sql",
+          "description": "SQL: folder of the workspace queries (relative to the first workspace folder), shared through git."
+        },
+        "ablDbManager.sql.historySize": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "SQL: statements kept in the history of the workspace."
         }
       }
     },
@@ -756,6 +984,12 @@
         {
           "id": "ablDbManager.schema",
           "name": "Databases",
+          "icon": "media/database-manager.svg",
+          "contextualTitle": "ABL Database Manager"
+        },
+        {
+          "id": "ablDbManager.sqlQueries",
+          "name": "SQL Queries",
           "icon": "media/database-manager.svg",
           "contextualTitle": "ABL Database Manager"
         }
@@ -823,6 +1057,26 @@
           "command": "ablDbManager.quickConnect",
           "when": "view == ablDbManager.schema && !ablDbManager.projectManager",
           "group": "2_backend@0"
+        },
+        {
+          "command": "ablDbManager.sql.queries.new",
+          "when": "view == ablDbManager.sqlQueries",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.newFolder",
+          "when": "view == ablDbManager.sqlQueries",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ablDbManager.sql.queries.refresh",
+          "when": "view == ablDbManager.sqlQueries",
+          "group": "navigation@3"
+        },
+        {
+          "command": "ablDbManager.sql.history.clear",
+          "when": "view == ablDbManager.sqlQueries",
+          "group": "9_history"
         }
       ],
       "view/item/context": [
@@ -1000,6 +1254,101 @@
           "command": "ablDbManager.filterFields",
           "when": "view == ablDbManager.schema && viewItem =~ /^(table|sqltable)/",
           "group": "1_open@4"
+        },
+        {
+          "command": "ablDbManager.sql.newQuery",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
+          "group": "8_sql@1"
+        },
+        {
+          "command": "ablDbManager.sql.newQuery",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table/",
+          "group": "4_code@2"
+        },
+        {
+          "command": "ablDbManager.sql.openSqlExplorer",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
+          "group": "8_sql@2"
+        },
+        {
+          "command": "ablDbManager.sql.setCredentials",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
+          "group": "8_sql@3"
+        },
+        {
+          "command": "ablDbManager.sql.disconnect",
+          "when": "view == ablDbManager.schema && viewItem =~ /^db/",
+          "group": "8_sql@4"
+        },
+        {
+          "command": "ablDbManager.sql.queries.new",
+          "when": "view == ablDbManager.sqlQueries && viewItem =~ /^(sqlRoot|sqlFolder)/",
+          "group": "inline@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.newFolder",
+          "when": "view == ablDbManager.sqlQueries && viewItem =~ /^(sqlRoot|sqlFolder)/",
+          "group": "1_new@2"
+        },
+        {
+          "command": "ablDbManager.sql.queries.new",
+          "when": "view == ablDbManager.sqlQueries && viewItem =~ /^(sqlRoot|sqlFolder)/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.run",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlQuery",
+          "group": "inline@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.run",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlQuery",
+          "group": "1_run@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.rename",
+          "when": "view == ablDbManager.sqlQueries && viewItem =~ /^(sqlQuery|sqlFolder)$/",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "ablDbManager.sql.queries.duplicate",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlQuery",
+          "group": "2_edit@2"
+        },
+        {
+          "command": "ablDbManager.sql.queries.delete",
+          "when": "view == ablDbManager.sqlQueries && viewItem =~ /^(sqlQuery|sqlFolder)$/",
+          "group": "2_edit@9"
+        },
+        {
+          "command": "ablDbManager.sql.history.rerun",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistory",
+          "group": "inline@1"
+        },
+        {
+          "command": "ablDbManager.sql.history.rerun",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistory",
+          "group": "1_run@1"
+        },
+        {
+          "command": "ablDbManager.sql.openHistory",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistory",
+          "group": "1_run@2"
+        },
+        {
+          "command": "ablDbManager.sql.history.save",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistory",
+          "group": "2_edit@1"
+        },
+        {
+          "command": "ablDbManager.sql.history.remove",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistory",
+          "group": "2_edit@9"
+        },
+        {
+          "command": "ablDbManager.sql.history.clear",
+          "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistoryRoot",
+          "group": "2_edit@1"
         }
       ],
       "commandPalette": [
@@ -1094,6 +1443,38 @@
         {
           "command": "ablDbManager.clearFieldFilter",
           "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.queries.rename",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.queries.duplicate",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.queries.delete",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.queries.run",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.openHistory",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.history.rerun",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.history.save",
+          "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.history.remove",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -1106,6 +1487,38 @@
           "command": "ablDbManager.compileCheck",
           "when": "resourceExtname =~ /\\.(p|i|cls|w|t)$/",
           "group": "navigation@91"
+        },
+        {
+          "command": "ablDbManager.sql.run",
+          "when": "editorLangId == sql",
+          "group": "ablDbManagerSql@1"
+        },
+        {
+          "command": "ablDbManager.sql.runAll",
+          "when": "editorLangId == sql",
+          "group": "ablDbManagerSql@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "ablDbManager.sql.run",
+          "when": "editorLangId == sql && !ablDbManager.sqlRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ablDbManager.sql.cancel",
+          "when": "editorLangId == sql && ablDbManager.sqlRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ablDbManager.sql.runAll",
+          "when": "editorLangId == sql",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ablDbManager.sql.selectDatabase",
+          "when": "editorLangId == sql",
+          "group": "navigation@3"
         }
       ]
     },
@@ -1125,6 +1538,24 @@
         "command": "ablDbManager.openTable",
         "key": "ctrl+alt+t",
         "mac": "cmd+alt+t"
+      },
+      {
+        "command": "ablDbManager.sql.run",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "editorTextFocus && editorLangId == sql"
+      },
+      {
+        "command": "ablDbManager.sql.runAll",
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "when": "editorTextFocus && editorLangId == sql"
+      },
+      {
+        "command": "ablDbManager.sql.cancel",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorLangId == sql && ablDbManager.sqlRunning"
       }
     ],
     "walkthroughs": [
@@ -1185,7 +1616,8 @@
     "publish:dry": "node publish.js --dry-run",
     "publish:marketplace": "node publish.js --skip-openvsx",
     "publish:openvsx": "node publish.js --skip-marketplace",
-    "screenshots": "node esbuild.mjs && playwright test --config=playwright.screenshots.config.ts"
+    "screenshots": "node esbuild.mjs && playwright test --config=playwright.screenshots.config.ts",
+    "build:java": "node java/build.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",

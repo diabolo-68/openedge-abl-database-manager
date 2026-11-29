@@ -308,6 +308,53 @@ again.
 
 ![Database analysis](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/database-analysis.png)
 
+### SQL workbench (like sqlexp)
+
+Write and run OpenEdge SQL-92 statements in ordinary `.sql` editors. *New SQL Query* (database or table context menu,
+or the palette) opens an editor with a `SELECT` of the table and a `-- @db <name>` line that binds the file to its
+database (`-- @db <project>/<name>` when two projects have a database with that name). Without that line, the
+database chosen with *Choose SQL Database…* (status bar, editor title or CodeLens) is remembered per file.
+
+- **Run**: Ctrl+Enter (Cmd+Enter) runs the selection, or the statement under the cursor; Ctrl+Shift+Enter or
+  *▶ Run all* runs every statement of the file, one after the other (`ablDbManager.sql.stopOnError`). A *▶ Run*
+  CodeLens sits above each statement. Ctrl+Alt+C or *■ Cancel* stops the running statement.
+- **Parameters**: `:name` placeholders are asked for before the run (the last value is offered again) and sent as
+  bound parameters, never pasted into the SQL. Numbers are sent as numbers; an empty value or `?` is NULL.
+- **Results**: one tab per statement with rows (`ablDbManager.sql.maxRows`, default 1000, then *Fetch more*), a
+  *Messages* tab with rows affected, duration, warnings and errors. Columns sort on click (NULL shown as `?`, always last).
+  *Copy* puts the rows on the clipboard (tab-separated, for a spreadsheet). *CSV*, *JSON* and *XLSX* export them.
+  Errors come without the driver's prefixes, with a hint for the common ones (SQL width, login, no SQL broker, missing GRANT).
+- **Transactions**: auto-commit by default (`ablDbManager.sql.autoCommit`). Untick *Auto-commit* in the results panel
+  to keep changes in a transaction: *Commit* and *Rollback* end it, the status bar shows it is open, and closing the
+  connection rolls it back. Read-only databases (`-RO`, `ablDbManager.readOnly`) only run `SELECT`.
+- **SQL Queries view** (below *Databases*): *Workspace queries* are the `.sql` files of `.vscode/sql`
+  (`ablDbManager.sql.queriesFolder`), shared through git; *My queries* are kept in VS Code's global storage, in every
+  workspace. New query / folder, rename, duplicate, delete, drag and drop between folders, *▶ Run* from the tree.
+- **History** (same view): every statement run in the workspace (`ablDbManager.sql.historySize`, default 200) with its
+  database, time, duration, rows and status. Open it in an editor, *Run Again*, *Save as Query…*, remove, clear.
+- **SQL Explorer**: *Open SQL Explorer (sqlexp)* starts the character `sqlexp` of the runtime in a terminal, on the
+  same SQL broker (it asks for the password).
+
+How it connects: the SQL engine is a small Java program shipped with the extension (`java/sql-helper.jar`, Java 8+)
+that uses the OpenEdge JDBC driver of the project's runtime (`$DLC/java/openedge.jar`). It runs where the extension
+runs (also in dev containers and over Remote-SSH), one process per database, started on first use.
+
+- **SQL broker**: the database must be served with a SQL broker (`-ServerType SQL` or `BOTH`, the default) and the
+  connection must use `-H` / `-S` with a port number. Shared-memory and single-user (`-1`) connections cannot use SQL:
+  start the database server (*Start Database Server*), or set the broker in `ablDbManager.sql.connections`
+  (`{ "sports": { "port": 20932 } }`), also for a secondary SQL broker or a service name.
+- **Java**: `ablDbManager.sql.javaHome` (your own Java; `${env:VAR}` works), else `JAVA_HOME`, else the Java OpenEdge 12
+  was installed with (`$DLC/properties/java.properties`), else `$DLC/jdk` (OpenEdge 11). The log shows which one runs.
+- **Login**: the user of `ablDbManager.sql.connections`, else the stored SQL user ID, else the ABL user ID of the
+  database, else the operating system user (the creator of a database is its SQL DBA). A refused login asks for a user
+  ID and password and stores them in VS Code's secret storage; *Set SQL User ID and Password…* changes them.
+- Unqualified table names are the `PUB` tables (`ablDbManager.sql.defaultSchema`). Names with hyphens need double
+  quotes: `"Cust-Num"`.
+
+![SQL workbench](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/sql-workbench.png)
+
+![SQL Queries view](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/sql-queries.png)
+
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):
 
@@ -423,6 +470,16 @@ fixture workspace and writes them to `../vscode-extension-pictures/openedge-abl-
 | `ablDbManager.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 | `ablDbManager.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |
 | `ablDbManager.checkConnectionsOnStartup` | `false` | Connect the databases when VS Code starts |
+| `ablDbManager.sql.javaHome` | `""` | Java (8+) of the SQL engine; empty: `JAVA_HOME`, `$DLC/properties/java.properties`, `$DLC/jdk` |
+| `ablDbManager.sql.connections` | `{}` | SQL broker per database: `{ "<db>": { "host"?, "port"?, "databaseName"?, "user"? } }` |
+| `ablDbManager.sql.maxRows` | `1000` | Rows read per SQL result before *Fetch more* |
+| `ablDbManager.sql.queryTimeout` | `0` | Seconds a SQL statement may run (0: no limit) |
+| `ablDbManager.sql.autoCommit` | `true` | Commit every SQL statement at once |
+| `ablDbManager.sql.isolationLevel` | `READ COMMITTED` | Transaction isolation of the SQL connections |
+| `ablDbManager.sql.defaultSchema` | `PUB` | Schema of unqualified SQL table names |
+| `ablDbManager.sql.stopOnError` | `true` | *Run all* stops at the first failing statement |
+| `ablDbManager.sql.queriesFolder` | `.vscode/sql` | Folder of the workspace SQL queries |
+| `ablDbManager.sql.historySize` | `200` | SQL statements kept in the history |
 
 ## Development
 
@@ -433,7 +490,10 @@ npm run test:unit        # fast unit tests (no OpenEdge needed)
 npm run test:integration # real ABL backend against a fresh sports2020 copy (needs DLC)
 npm run test:e2e         # VS Code e2e tests with a fixture workspace (needs DLC)
 npm run package          # build a .vsix into dist-vsix/
+npm run build:java       # rebuild java/sql-helper.jar after changing java/src (needs a JDK; the jar is committed)
 ```
+
+`DD_E2E_GREP="SQL workbench" npm run test:e2e` runs only the matching e2e suites.
 
 Code reviews with Claude Code: `/review-typescript` (extension, webviews, tests) and `/review-abl` (ABL backend) check
 the changes against the project's rules (`.claude/skills/review-*/reference/`). They run the typecheck, tests and ABL
@@ -519,6 +579,7 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
 - Dumps (`.d`) and loads, `.df` dumps and compile checks compile small programs on the fly, so the OpenEdge licence of the
   session must allow compiling (any development licence).
 - `.d` files are written without the PSC trailer. The Data Administration tool loads them anyway.
+- SQL needs a database served with a SQL broker on a port; the SQL engine needs Java 8 or later.
 - DataServers and multi-tenant databases are handled, but they are only tested against the OpenEdge `sports2020` database.
 
 ## Licence

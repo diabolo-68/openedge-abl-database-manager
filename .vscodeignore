@@ -10,3 +10,4 @@
 !walkthrough/**
 !docs/**
 dist/**/*.map
+!java/sql-helper.jar

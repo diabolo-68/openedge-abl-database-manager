@@ -24,6 +24,12 @@ import { CachedStore, HistoryStore, LayoutStore, ViewStore } from './state/store
 import { SchemaNode, SchemaTreeProvider } from './schema/schemaTree';
 import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
+import { registerSqlCommands } from './commands/sqlCommands';
+import { registerSqlQueryCommands } from './commands/sqlQueryCommands';
+import { QueryNode, SqlQueriesTree } from './sql/sqlQueriesTree';
+import { SqlConnectionManager } from './sql/sqlConnections';
+import { DEFAULT_HISTORY_SIZE, SqlHistory } from './sql/sqlHistory';
+import { SqlWorkbench } from './sql/sqlWorkbench';
 
 export interface DatabaseManagerApi {
   readonly version: string;
@@ -36,6 +42,8 @@ export interface DatabaseManagerApi {
   readonly favourites: FavouritesStore;
   readonly savedQueries: SavedQueryStore;
   readonly monitors: MonitorRegistry;
+  readonly sql: SqlWorkbench;
+  readonly sqlQueries: SqlQueriesTree;
 }
 
 let sessionsRef: SessionManager | undefined;
@@ -115,6 +123,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Databa
     ...registerDbAdminCommands(sessions, tree, logger, context.extensionUri),
   );
 
+  const sqlConnections = new SqlConnectionManager(path.join(context.extensionPath, 'java', 'sql-helper.jar'), credentials, logger);
+  const sqlHistory = new SqlHistory(context.workspaceState, () => vscode.workspace.getConfiguration('ablDbManager.sql').get<number>('historySize', DEFAULT_HISTORY_SIZE));
+  const sql = new SqlWorkbench(sessions, sqlConnections, sqlHistory, context.workspaceState, context.extensionUri, logger);
+  const sqlQueries = new SqlQueriesTree(sqlHistory, path.join(context.globalStorageUri.fsPath, 'sql'));
+  const sqlQueriesView = vscode.window.createTreeView<QueryNode>('ablDbManager.sqlQueries', { treeDataProvider: sqlQueries, dragAndDropController: sqlQueries, canSelectMany: true });
+  context.subscriptions.push(sqlConnections, sql, sqlQueries, sqlQueriesView, ...registerSqlCommands(sql, logger), ...registerSqlQueryCommands(sql, sqlQueries, logger));
+
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('ablDbManager.hooks') || e.affectsConfiguration('ablDbManager.backend.extraParameters')) {
@@ -138,7 +153,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Databa
       startupCheck();
     }),
   );
-  return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries, monitors };
+  return { version, projects, sessions, statusBar, tree, panels, editors, favourites, savedQueries, monitors, sql, sqlQueries };
 }
 
 export async function deactivate(): Promise<void> {

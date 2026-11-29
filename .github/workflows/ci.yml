@@ -34,6 +34,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      # the SQL engine jar is committed: it must match its sources and compile for Java 8
+      - run: node java/build.mjs --check
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm run build:java
       - run: npm run test:unit
       - run: npm run package
       - uses: actions/upload-artifact@v4
