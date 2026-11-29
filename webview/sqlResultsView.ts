@@ -142,6 +142,7 @@ export class SqlResultsView {
   private tabLabel(o: SqlStatementOutcome): string {
     if (o.error) return `${o.index + 1} · error`;
     const r = o.result!;
+    if (o.statement.startsWith('-- plan of:')) return `${o.index + 1} · plan`;
     return r.kind === 'rows' ? `${o.index + 1} · ${rowCount(r.rows.length)}${r.more ? '+' : ''}` : `${o.index + 1} · ${r.count} affected`;
   }
 

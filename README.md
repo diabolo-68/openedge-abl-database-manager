@@ -318,6 +318,11 @@ database chosen with *Choose SQL Database…* (status bar, editor title or CodeL
 - **Run**: Ctrl+Enter (Cmd+Enter) runs the selection, or the statement under the cursor; Ctrl+Shift+Enter or
   *▶ Run all* runs every statement of the file, one after the other (`ablDbManager.sql.stopOnError`). A *▶ Run*
   CodeLens sits above each statement. Ctrl+Alt+C or *■ Cancel* stops the running statement.
+- **Completion and hovers**: Ctrl+Space (or `.` after a table or alias) completes the `PUB` tables after `FROM`,
+  `JOIN`, `UPDATE`, `INTO`, the columns of a table or alias, and keywords. Names are quoted when SQL needs it
+  (`"Cust-Num"`, `"Order"`). Hovering a table or column shows its schema (label, type, format, SQL width, description).
+- **Explain** (editor context menu): runs the statement and shows its query plan (`_Sql_Qplan`) in its own tab.
+  *Update SQL Statistics* (table context menu) refreshes the statistics the SQL optimizer uses.
 - **Parameters**: `:name` placeholders are asked for before the run (the last value is offered again) and sent as
   bound parameters, never pasted into the SQL. Numbers are sent as numbers; an empty value or `?` is NULL.
 - **Results**: one tab per statement with rows (`ablDbManager.sql.maxRows`, default 1000, then *Fetch more*), a
@@ -354,6 +359,8 @@ runs (also in dev containers and over Remote-SSH), one process per database, sta
 ![SQL workbench](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/sql-workbench.png)
 
 ![SQL Queries view](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/sql-queries.png)
+
+![SQL completion](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/sql-completion.png)
 
 ### Code generation
 Right-click a table → *Generate Code…* (or the *Code* button in the data panel):

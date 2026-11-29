@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveJava, sqlClassPath } from '../../src/sql/javaRuntime';
 import { ISOLATION_LEVELS, SqlEngine, SqlError, SqlRowsResult } from '../../src/sql/sqlEngine';
 import { sqlTarget } from '../../src/sql/sqlTarget';
-import { parameters } from '../../src/sql/statements';
+import { QPLAN_SQL, parameters, updateStatisticsSql } from '../../src/sql/statements';
 import { MemoryLogger } from '../../src/util/logger';
 import { repoRoot } from '../support/oe';
 import { TestServer, dlc, startTestServer } from './fixture';
@@ -113,6 +113,18 @@ describe.skipIf(!dlc || !java)('SQL engine (JDBC) against a SQL broker', () => {
     const r = (await engine.execute('SELECT COUNT(*) FROM PUB."Item"')) as SqlRowsResult;
     expect(Number(r.rows[0][0])).toBeGreaterThan(0);
   }, 60_000);
+
+  it('reads the query plan of the last statement (_Sql_Qplan)', async () => {
+    await engine.execute('SELECT "Name" FROM PUB."Customer" WHERE "CustNum" > 10');
+    const plan = (await engine.execute(QPLAN_SQL)) as SqlRowsResult;
+    expect(plan.rows.length).toBeGreaterThan(0);
+    expect(plan.rows.map((r) => r[0]).join('\n')).toMatch(/Customer/i);
+  });
+
+  it('updates the SQL statistics of a table', async () => {
+    const r = await engine.execute(updateStatisticsSql('Customer'));
+    expect(r.kind).toBe('count');
+  });
 
   it('explains a broker that does not listen', async () => {
     const e = new SqlEngine({ java: java!.java, classPath: classPath() });

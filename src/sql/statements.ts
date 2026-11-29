@@ -179,3 +179,11 @@ export function selectStatement(table: string, columns?: string[], top = 100): s
   const cols = columns?.length ? columns.map((c) => `  ${quoteIdentifier(c)}`).join(',\n') : '  *';
   return `SELECT TOP ${top}\n${cols}\nFROM PUB.${quoteIdentifier(table)}`;
 }
+
+/** The plan of the last statement of the connection (OpenEdge keeps the plans of the session in _Sql_Qplan) */
+export const QPLAN_SQL = 'SELECT "_Description" AS "Plan" FROM PUB."_Sql_Qplan" WHERE "_Pnumber" = (SELECT MAX("_Pnumber") FROM PUB."_Sql_Qplan" WHERE "_Ptype" > 0)';
+
+/** Refreshes the statistics the SQL optimizer uses for a table */
+export function updateStatisticsSql(table: string): string {
+  return `UPDATE TABLE STATISTICS AND INDEX STATISTICS AND ALL COLUMN STATISTICS FOR PUB.${quoteIdentifier(table)}`;
+}

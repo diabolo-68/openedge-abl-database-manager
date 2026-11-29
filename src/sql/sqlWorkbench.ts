@@ -9,7 +9,7 @@ import { SqlConnection, SqlConnectionManager, sqlConfig } from './sqlConnections
 import type { SqlStatementOutcome } from './messages';
 import { SqlHistory } from './sqlHistory';
 import { SqlResultsPanel } from './sqlResultsPanel';
-import { SqlStatement, blankComments, headerDatabase, parameterNames, parameterValue, parameters, splitStatements, sqlErrorHint, statementAt, statementKind } from './statements';
+import { QPLAN_SQL, SqlStatement, blankComments, headerDatabase, parameterNames, parameterValue, parameters, splitStatements, sqlErrorHint, statementAt, statementKind } from './statements';
 import type { SqlValue } from './sqlEngine';
 
 export interface SqlDbRef {
@@ -25,6 +25,8 @@ export interface RunRequest {
   all?: boolean;
   /** parameter values instead of asking (tests, history) */
   parameters?: Record<string, string>;
+  /** also show the query plan of each SELECT (_Sql_Qplan) */
+  explain?: boolean;
 }
 
 export function isSqlDocument(doc: vscode.TextDocument | undefined): doc is vscode.TextDocument {
@@ -217,7 +219,8 @@ export class SqlWorkbench implements vscode.Disposable {
     const c = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Connecting SQL to ${t.db}…` }, () => this.connections.get(t.session, t.db));
     if (this.running.has(c.key)) throw new Error(`A statement is still running on ${c.db}: wait or cancel it first`);
     const panel = this.panelFor(c);
-    const batch = panel.startBatch(statements.length);
+    // with Explain, the plan of each SELECT is one more outcome
+    const batch = panel.startBatch(statements.length + (req.explain ? statements.filter((s) => statementKind(s.text) === 'SELECT').length : 0));
     const outcomes: SqlStatementOutcome[] = [];
     const cfg = sqlConfig();
     const stopOnError = vscode.workspace.getConfiguration('ablDbManager.sql').get<boolean>('stopOnError', true);
@@ -236,7 +239,7 @@ export class SqlWorkbench implements vscode.Disposable {
         }
         const p = parameters(s.text);
         const bound: SqlValue[] = p.names.map((n) => parameterValue(values[n] ?? ''));
-        const outcome: SqlStatementOutcome = { index: i, statement: s.text };
+        const outcome: SqlStatementOutcome = { index: outcomes.length, statement: s.text };
         const started = Date.now();
         try {
           outcome.result = await c.engine.execute(p.sql, { params: bound, maxRows: cfg.maxRows, check: blankComments(s.text) });
@@ -252,6 +255,16 @@ export class SqlWorkbench implements vscode.Disposable {
         }
         outcomes.push(outcome);
         panel.addOutcome(batch, outcome);
+        if (req.explain && outcome.result && statementKind(s.text) === 'SELECT') {
+          const plan: SqlStatementOutcome = { index: outcomes.length, statement: `-- plan of: ${s.text}` };
+          try {
+            plan.result = await c.engine.execute(QPLAN_SQL, { maxRows: 1000 });
+          } catch (e) {
+            plan.error = { message: (e as Error).message, hint: 'The plan is read from the _Sql_Qplan virtual system table.' };
+          }
+          outcomes.push(plan);
+          panel.addOutcome(batch, plan);
+        }
         const r = outcome.result;
         await this.history.add({
           sql: s.text,

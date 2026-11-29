@@ -217,6 +217,34 @@ SELECT "Name" FROM PUB."Customer" WHERE "Name" = :name;`);
     assert.deepStrictEqual(api.sql.history.entries(), []);
   });
 
+  it('completes tables and columns from the schema, quoting names when needed', async () => {
+    const doc = await newQuery('-- @db sqldb\nSELECT c. FROM PUB."Customer" c;\nSELECT * FROM ');
+    const at = async (needle: string, delta = 0) => {
+      const list = (await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', doc.uri, doc.positionAt(doc.getText().indexOf(needle) + needle.length + delta))) as vscode.CompletionList;
+      return list.items.map((i) => ({ label: typeof i.label === 'string' ? i.label : i.label.label, insert: typeof i.insertText === 'string' ? i.insertText : undefined, kind: i.kind }));
+    };
+    const columns = await at('SELECT c.');
+    assert.ok(columns.some((i) => i.label === 'CustNum' && i.kind === vscode.CompletionItemKind.Field), `columns of the alias: ${JSON.stringify(columns.slice(0, 8))}`);
+    assert.ok(!columns.some((i) => i.kind === vscode.CompletionItemKind.Struct), 'no tables after alias.');
+    const tables = await at('SELECT * FROM ');
+    assert.ok(tables.some((i) => i.label === 'Customer' && i.insert === 'Customer'));
+    assert.ok(tables.some((i) => i.label === 'Order' && i.insert === '"Order"'), 'reserved word quoted');
+    const hover = (await vscode.commands.executeCommand('vscode.executeHoverProvider', doc.uri, doc.positionAt(doc.getText().indexOf('Customer') + 2))) as vscode.Hover[];
+    const text = hover.flatMap((h) => h.contents.map((c) => (typeof c === 'string' ? c : c.value))).join('\n');
+    assert.match(text, /PUB\.Customer/);
+    assert.match(text, /CustNum/);
+  });
+
+  it('explains a statement with its query plan and updates the SQL statistics of a table', async () => {
+    const doc = await newQuery('-- @db sqldb\nSELECT "Name" FROM PUB."Customer" WHERE "CustNum" > 10;');
+    const outcomes = (await vscode.commands.executeCommand('ablDbManager.sql.explain', { uri: doc.uri.toString(), offset: doc.getText().indexOf('SELECT') })) as SqlStatementOutcome[];
+    assert.strictEqual(outcomes.length, 2);
+    assert.match(outcomes[1].statement, /^-- plan of:/);
+    const plan = outcomes[1].result as SqlRowsResult;
+    assert.ok(plan.rows.length > 0, outcomes[1].error?.message);
+    assert.strictEqual(await vscode.commands.executeCommand('ablDbManager.sql.updateStatistics', { ...ref(), table: 'Customer' }), true);
+  });
+
   it('closes the engine on Disconnect SQL', async () => {
     const api = await getApi();
     const c = api.sql.connections.find(sessionId, db)!;

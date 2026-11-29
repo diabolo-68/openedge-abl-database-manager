@@ -172,6 +172,13 @@ describe('SQL results webview', () => {
     expect(sent.pop()).toEqual({ type: 'autoCommit', value: true });
   });
 
+  it('labels a query plan tab', () => {
+    view.receive({ type: 'batch', batch: 1, count: 2, connection: conn });
+    view.receive({ type: 'outcome', batch: 1, outcome: { index: 0, statement: 'SELECT 1', result: result() } });
+    view.receive({ type: 'outcome', batch: 1, outcome: { index: 1, statement: '-- plan of: SELECT 1', result: result() } });
+    expect([...document.querySelectorAll('.tabs button')].map((b) => b.textContent)).toEqual(['1 · 3 rows', '2 · plan', 'Messages']);
+  });
+
   it('shortens statements for the tabs and messages', () => {
     expect(shortStatement('-- note\nSELECT *\n  FROM /* x */ PUB."Customer"')).toBe('SELECT * FROM PUB."Customer"');
     expect(shortStatement('x'.repeat(100), 10)).toBe('xxxxxxxxx…');

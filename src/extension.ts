@@ -26,6 +26,7 @@ import { ChannelLogger } from './util/channelLogger';
 import { pickSession } from './util/pick';
 import { registerSqlCommands } from './commands/sqlCommands';
 import { registerSqlQueryCommands } from './commands/sqlQueryCommands';
+import { registerSqlLanguage } from './sql/sqlLanguage';
 import { QueryNode, SqlQueriesTree } from './sql/sqlQueriesTree';
 import { SqlConnectionManager } from './sql/sqlConnections';
 import { DEFAULT_HISTORY_SIZE, SqlHistory } from './sql/sqlHistory';
@@ -128,7 +129,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Databa
   const sql = new SqlWorkbench(sessions, sqlConnections, sqlHistory, context.workspaceState, context.extensionUri, logger);
   const sqlQueries = new SqlQueriesTree(sqlHistory, path.join(context.globalStorageUri.fsPath, 'sql'));
   const sqlQueriesView = vscode.window.createTreeView<QueryNode>('ablDbManager.sqlQueries', { treeDataProvider: sqlQueries, dragAndDropController: sqlQueries, canSelectMany: true });
-  context.subscriptions.push(sqlConnections, sql, sqlQueries, sqlQueriesView, ...registerSqlCommands(sql, logger), ...registerSqlQueryCommands(sql, sqlQueries, logger));
+  context.subscriptions.push(sqlConnections, sql, sqlQueries, sqlQueriesView, ...registerSqlCommands(sql, logger), ...registerSqlLanguage(sql, logger), ...registerSqlQueryCommands(sql, sqlQueries, logger));
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {

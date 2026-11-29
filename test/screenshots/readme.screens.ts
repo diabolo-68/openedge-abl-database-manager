@@ -419,6 +419,19 @@ test('SQL workbench', async () => {
     await expand(s, 'History');
     await s.page.waitForTimeout(800);
     await shot(s, 'sql-queries', s.page.locator('.part.sidebar'));
+    // completion of the tables and columns
+    await s.page.locator('.monaco-editor .view-line', { hasText: 'UPDATE' }).click();
+    await s.page.keyboard.press('End');
+    await s.page.keyboard.press('Enter');
+    await s.page.keyboard.press('Enter');
+    await s.page.keyboard.type('SELECT * FROM PUB.Customer c WHERE c', { delay: 20 });
+    await s.page.keyboard.press('Escape');
+    await s.page.keyboard.type('.');
+    const suggest = s.page.locator('.editor-widget.suggest-widget.visible');
+    await suggest.waitFor({ timeout: 30000 });
+    await s.page.waitForTimeout(1200);
+    await shot(s, 'sql-completion', await unionBox(s, [s.page.locator('.monaco-editor .view-line', { hasText: 'WHERE c.' }), suggest], 40));
+    await s.page.keyboard.press('Escape');
   } finally {
     await command(s, 'View: Close All Editors').catch(() => undefined);
     execFileSync(bin('proshut'), ['sales', '-by'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });

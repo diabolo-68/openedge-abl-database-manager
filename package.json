@@ -583,6 +583,17 @@
         "title": "Clear SQL History",
         "category": "ABL Database Manager",
         "icon": "$(clear-all)"
+      },
+      {
+        "command": "ablDbManager.sql.explain",
+        "title": "Explain SQL Statement (query plan)",
+        "category": "ABL Database Manager",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "ablDbManager.sql.updateStatistics",
+        "title": "Update SQL Statistics",
+        "category": "ABL Database Manager"
       }
     ],
     "configuration": {
@@ -1349,6 +1360,11 @@
           "command": "ablDbManager.sql.history.clear",
           "when": "view == ablDbManager.sqlQueries && viewItem == sqlHistoryRoot",
           "group": "2_edit@1"
+        },
+        {
+          "command": "ablDbManager.sql.updateStatistics",
+          "when": "view == ablDbManager.schema && viewItem =~ /^table(.fav|.starred)?$/",
+          "group": "4_code@3"
         }
       ],
       "commandPalette": [
@@ -1475,6 +1491,10 @@
         {
           "command": "ablDbManager.sql.history.remove",
           "when": "false"
+        },
+        {
+          "command": "ablDbManager.sql.updateStatistics",
+          "when": "false"
         }
       ],
       "editor/context": [
@@ -1497,6 +1517,11 @@
           "command": "ablDbManager.sql.runAll",
           "when": "editorLangId == sql",
           "group": "ablDbManagerSql@2"
+        },
+        {
+          "command": "ablDbManager.sql.explain",
+          "when": "editorLangId == sql",
+          "group": "ablDbManagerSql@3"
         }
       ],
       "editor/title": [

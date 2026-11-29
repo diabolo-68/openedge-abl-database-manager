@@ -5,7 +5,7 @@ import type { SchemaNode } from '../schema/schemaTree';
 import { sqlConfig } from '../sql/sqlConnections';
 import { RunRequest, SqlWorkbench, isSqlDocument } from '../sql/sqlWorkbench';
 import { connectionSetting, planSqlExplorer, sqlTarget } from '../sql/sqlTarget';
-import { selectStatement } from '../sql/statements';
+import { selectStatement, updateStatisticsSql } from '../sql/statements';
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
 import { requireTrust } from '../util/trust';
@@ -65,12 +65,12 @@ export function registerSqlCommands(workbench: SqlWorkbench, logger: Logger): vs
     return doc;
   };
 
-  const run = (all: boolean) =>
+  const run = (all: boolean, explain = false) =>
     wrap(async (arg?: RunRequest) => {
       const doc = await docOf(arg?.uri);
       if (!doc) return undefined;
       const editor = vscode.window.visibleTextEditors.find((e) => e.document === doc);
-      return workbench.run(doc, { ...arg, all: all || arg?.all }, arg?.offset === undefined && !all ? editor?.selection : undefined);
+      return workbench.run(doc, { ...arg, all: all || arg?.all, explain: explain || arg?.explain }, arg?.offset === undefined && !all ? editor?.selection : undefined);
     });
 
   /** The open connection of a database (commit, rollback, cancel need one) */
@@ -108,6 +108,24 @@ export function registerSqlCommands(workbench: SqlWorkbench, logger: Logger): vs
     ),
     vscode.commands.registerCommand('ablDbManager.sql.run', run(false)),
     vscode.commands.registerCommand('ablDbManager.sql.runAll', run(true)),
+    vscode.commands.registerCommand('ablDbManager.sql.explain', run(false, true)),
+    vscode.commands.registerCommand(
+      'ablDbManager.sql.updateStatistics',
+      wrap(async (arg?: SchemaNode | DbArg) => {
+        const t = await dbOf(arg);
+        if (!t?.table) throw new Error('Choose a table in the Databases view');
+        const c = await connections.get(t.session, t.db);
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Updating the SQL statistics of ${t.table}…` }, () =>
+          c.engine.execute(updateStatisticsSql(t.table!)),
+        );
+        if (!c.autoCommit) {
+          c.inTransaction = true;
+          connections.markChanged(c);
+        }
+        void vscode.window.showInformationMessage(`ABL Database Manager: SQL statistics of ${t.table} updated${c.autoCommit ? '' : ' (commit to keep them)'}`);
+        return true;
+      }),
+    ),
     vscode.commands.registerCommand(
       'ablDbManager.sql.selectDatabase',
       wrap(async (arg?: { uri?: string }) => {
