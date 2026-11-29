@@ -14,6 +14,8 @@ describe('Database monitor (PROMON) with charts', () => {
   const cfg = () => vscode.workspace.getConfiguration('ablDbManager.monitor');
 
   before(async () => {
+    // the CSV exports go there (also when this suite runs alone)
+    fs.mkdirSync(path.join(ws, 'dump'), { recursive: true });
     await cfg().update('intervalSeconds', 1, vscode.ConfigurationTarget.Workspace);
     const s = (await getApi()).sessions.list()[0];
     await s.ensureStarted();
@@ -24,6 +26,7 @@ describe('Database monitor (PROMON) with charts', () => {
     panel?.dispose();
     await cfg().update('intervalSeconds', undefined, vscode.ConfigurationTarget.Workspace);
     await cfg().update('thresholds', undefined, vscode.ConfigurationTarget.Workspace);
+    await cfg().update('topTables', undefined, vscode.ConfigurationTarget.Workspace);
   });
 
   it('opens the monitor and samples the VSTs regularly (from the real webview)', async () => {
@@ -92,6 +95,54 @@ describe('Database monitor (PROMON) with charts', () => {
     await panel.handle({ type: 'interval', seconds: '5' as unknown as number });
     assert.strictEqual(panel.interval, 2);
     await panel.handle({ type: 'interval', seconds: 1 });
+  });
+
+  it('shows the record activity per table on the Tables page', async () => {
+    const s = (await getApi()).sessions.get(sessionId)!;
+    await s.request('query.count', { db: 's2k', table: 'Customer' });
+    await panel.handle({ type: 'tab', tab: 'tables' });
+    const sample = await waitFor(async () => {
+      const p = await panel.sample();
+      return p && panel.lastSample?.tables ? panel.lastSample : undefined;
+    }, 'table statistics');
+    const customer = sample.tables!.find((t) => t.name === 'Customer');
+    assert.ok(customer && (customer.reads ?? 0) > 0, 'Customer was read');
+    assert.strictEqual(sample.tableRange?.untrackedCount, 0, 'sports2020 fits in the default -tablerangesize');
+  });
+
+  it('takes the top N from the setting and from the toolbar', async () => {
+    assert.strictEqual(panel.topTables, 15, 'default');
+    await cfg().update('topTables', 7, vscode.ConfigurationTarget.Workspace);
+    assert.strictEqual(panel.topTables, 7, 'from the setting');
+    const posted = panel.posted.length;
+    await panel.handle({ type: 'topTables', count: 20 });
+    assert.strictEqual(panel.topTables, 20);
+    assert.deepStrictEqual(panel.posted.slice(posted).find((m) => m.type === 'topTables'), { type: 'topTables', count: 20 }, 'confirmed to the webview');
+    // a value the toolbar cannot send is ignored
+    await panel.handle({ type: 'topTables', count: 0 });
+    await panel.handle({ type: 'topTables', count: 101 });
+    assert.strictEqual(panel.topTables, 20);
+    await cfg().update('topTables', undefined, vscode.ConfigurationTarget.Workspace);
+  });
+
+  it('opens a table from its bar', async () => {
+    const api = await getApi();
+    await panel.handle({ type: 'openTable', table: 'Customer' });
+    const table = await waitFor(() => api.panels.find(`${sessionId}|s2k|Customer`), 'Customer data panel');
+    // a table that is not in the statistics is refused
+    await panel.handle({ type: 'openTable', table: 'NoSuchTable' });
+    assert.strictEqual(api.panels.find(`${sessionId}|s2k|NoSuchTable`), undefined);
+    table.dispose();
+  });
+
+  it('exports the table activity as CSV from the Tables page', async () => {
+    const file = path.join(ws, 'dump', 'tables.csv');
+    const out = await vscode.commands.executeCommand('ablDbManager.exportMonitorCsv', { sessionId, db: 's2k', file });
+    assert.strictEqual(out, file);
+    const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
+    assert.strictEqual(lines[0], 'table,number,reads,creates,updates,deletes');
+    assert.ok(lines.some((l) => l.startsWith('Customer,')));
+    await panel.handle({ type: 'tab', tab: 'charts' });
   });
 
   it('plans PROMON on the local database', async () => {

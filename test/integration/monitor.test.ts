@@ -50,10 +50,28 @@ describe.skipIf(!dlc)('database monitor library (VSTs)', () => {
     expect(s.status.lockTableSize).toBeGreaterThan(0);
   });
 
+  it('reports the record activity per table since the database started (_TableStat)', async () => {
+    const a = await sample('tables');
+    const before = a.tables!.find((t) => t.name === 'Customer')?.reads ?? 0;
+    await b.request('query.count', { db, table: 'Customer' });
+    const c = await sample('tables');
+    const customer = c.tables!.find((t) => t.name === 'Customer')!;
+    expect(customer.num).toBeGreaterThan(0);
+    expect(customer.reads).toBeGreaterThan(before);
+    for (const k of ['creates', 'updates', 'deletes'] as const) expect(typeof customer[k], k).toBe('number');
+    // only user tables with a schema entry
+    expect(c.tables!.every((t) => t.num > 0 && !t.name.startsWith('_'))).toBe(true);
+    // sports2020 has fewer tables than the default -tablerangesize (50): every table is tracked
+    expect(c.tableRange).toMatchObject({ base: 1, size: 50, untrackedCount: 0, untracked: [] });
+    expect(c.tableRange!.userTables).toBeGreaterThan(20);
+    expect(c.tableRange!.highest).toBeGreaterThanOrEqual(c.tableRange!.userTables);
+  });
+
   it('only returns the sections asked for', async () => {
     const s = await sample('locks');
     expect(Array.isArray(s.locks)).toBe(true);
     expect(s.users).toBeUndefined();
     expect(s.areas).toBeUndefined();
+    expect(s.tables).toBeUndefined();
   });
 });

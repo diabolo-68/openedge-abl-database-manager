@@ -674,6 +674,13 @@
           "minimum": 1,
           "description": "Database monitor: minutes of samples kept for the charts (while the monitor is open)."
         },
+        "ablDbManager.monitor.topTables": {
+          "type": "integer",
+          "default": 15,
+          "minimum": 1,
+          "maximum": 100,
+          "markdownDescription": "Database monitor, *Tables* page: number of tables in each chart (record reads, creates, updates, deletes since the database started). The *top N* list of the monitor toolbar changes it for that monitor."
+        },
         "ablDbManager.monitor.thresholds": {
           "type": "object",
           "default": {

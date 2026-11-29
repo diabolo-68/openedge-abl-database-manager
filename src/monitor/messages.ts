@@ -1,7 +1,7 @@
 import type { MetricPoint, Thresholds } from './metrics';
 import type { MonitorSample } from './types';
 
-export const MONITOR_TABS = ['charts', 'users', 'locks', 'transactions', 'areas', 'params'] as const;
+export const MONITOR_TABS = ['charts', 'tables', 'users', 'locks', 'transactions', 'areas', 'params'] as const;
 export type MonitorTab = (typeof MONITOR_TABS)[number];
 
 export function isMonitorTab(t: unknown): t is MonitorTab {
@@ -23,10 +23,11 @@ export function refreshLabel(seconds: number): string {
 }
 
 export type ToMonitor =
-  | { type: 'init'; title: string; db: string; intervalSeconds: number; historyMinutes: number; thresholds: Thresholds; points: MetricPoint[]; paused: boolean }
+  | { type: 'init'; title: string; db: string; intervalSeconds: number; historyMinutes: number; thresholds: Thresholds; points: MetricPoint[]; paused: boolean; topTables: number }
   | { type: 'sample'; point: MetricPoint; sample: MonitorSample; warnings: string[] }
   | { type: 'paused'; paused: boolean }
   | { type: 'interval'; seconds: number }
+  | { type: 'topTables'; count: number }
   | { type: 'error'; message: string };
 
 export type FromMonitor =
@@ -34,4 +35,6 @@ export type FromMonitor =
   | { type: 'pause'; paused: boolean }
   | { type: 'interval'; seconds: number }
   | { type: 'tab'; tab: MonitorTab }
+  | { type: 'topTables'; count: number }
+  | { type: 'openTable'; table: string }
   | { type: 'export' };

@@ -256,12 +256,26 @@ test('database monitor', async () => {
   await command(s, 'View: Close All Editors');
   await command(s, 'ABL Database Manager: Show Database Manager');
   await expand(s, 's2k');
+  // read a few tables, so the table activity charts have several bars
+  for (const table of ['Customer', 'Item', 'Order', 'Invoice', 'SalesRep']) {
+    await treeItem(s, table).click();
+    await s.page.waitForTimeout(1500);
+  }
+  // the focus back on the tree (F1 does not reach the palette from a webview); a click on s2k collapses it
+  await treeItem(s, 's2k').click();
+  await command(s, 'View: Close All Editors');
+  await expand(s, 's2k');
   // data panel on OrderLine (left) to generate activity, monitor (right)
   await treeItem(s, 'OrderLine').click();
   await webview(s, 'tbody tr td');
   const db = treeItem(s, 's2k');
   await db.click({ button: 'right' });
-  await s.page.locator('.context-view .monaco-menu .action-label', { hasText: 'Monitor Database' }).click();
+  const item = s.page.locator('.context-view .monaco-menu .action-label', { hasText: 'Monitor Database' });
+  await item.hover();
+  await s.page.waitForTimeout(300);
+  await item.click();
+  // the menu can swallow a click while it opens: run the highlighted item with the keyboard
+  if (await item.isVisible().catch(() => false)) await s.page.keyboard.press('Enter');
   await webview(s, '.charts .card');
   await command(s, 'View: Move Editor into Right Group');
   await command(s, 'View: Close Primary Side Bar');
@@ -286,6 +300,11 @@ test('database monitor', async () => {
   await monitor.locator('.tabs button[data-tab="areas"]').click();
   await s.page.waitForTimeout(1500);
   await shot(s, 'monitor-areas', box);
+  // table activity (the tables read at the start of the test)
+  await monitor.locator('.tabs button[data-tab="tables"]').click();
+  await monitor.locator('.table-activity .bar-row').first().waitFor();
+  await s.page.waitForTimeout(1500);
+  await shot(s, 'monitor-tables', box);
   await command(s, 'View: Open Primary Side Bar');
 });
 

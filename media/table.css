@@ -102,6 +102,20 @@ table.vst th { position: static; padding: 3px 8px; }
 table.vst td.empty { color: var(--vscode-descriptionForeground); font-style: italic; }
 #app.paused #pause { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
 .card .note { font-size: 11px; color: var(--vscode-descriptionForeground); padding: 2px 0 4px; }
+/* monitor: table activity bar charts */
+.table-activity { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; }
+.activity-info { font-size: 11px; color: var(--vscode-descriptionForeground); margin-bottom: 8px; }
+.range-warning { margin-bottom: 8px; padding: 4px 8px; border-left: 3px solid var(--vscode-editorWarning-foreground); background: var(--vscode-inputValidation-warningBackground, transparent); font-size: 12px; }
+.bars { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.bar-row { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; align-items: center; gap: 6px; font-size: 11px; min-height: 16px; border-radius: 2px; }
+.bar-row.clickable { cursor: pointer; }
+.bar-row.clickable:hover, .bar-row:focus-visible { background: var(--vscode-list-hoverBackground); outline: none; }
+.bar-row:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.bar-track { height: 10px; }
+.bar-fill { display: block; height: 100%; border-radius: 0 2px 2px 0; }
+.bar-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--vscode-foreground); }
+@media (forced-colors: active) { .bar-fill { forced-color-adjust: none; } }
 /* query completion */
 #completions { position: fixed; z-index: 20; margin: 0; padding: 2px 0; list-style: none; min-width: 220px; max-height: 240px; overflow: auto; background: var(--vscode-editorSuggestWidget-background, var(--vscode-editorWidget-background)); color: var(--vscode-editorSuggestWidget-foreground, var(--vscode-foreground)); border: 1px solid var(--vscode-editorSuggestWidget-border, var(--dd-border)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
 #completions li { display: flex; justify-content: space-between; gap: 16px; padding: 1px 8px; cursor: pointer; }

@@ -7,6 +7,7 @@ import { isSingleUser } from '../tools/toolLauncher';
 import type { Logger } from '../util/logger';
 import { FromMonitor, MonitorTab, ToMonitor, isMonitorTab, MAX_REFRESH_SECONDS, refreshSeconds } from './messages';
 import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv, toPoint, warnings } from './metrics';
+import { DEFAULT_TOP_TABLES, parseTopTables, tablesToCsv } from './tableActivity';
 import type { MonitorSample } from './types';
 import { escapeHtml } from '../util/html';
 
@@ -14,6 +15,7 @@ export const MONITOR_VIEW_TYPE = 'ablDbManager.monitor';
 
 const TAB_SECTIONS: Record<MonitorTab, string> = {
   charts: 'transactions,areas',
+  tables: 'tables,transactions,areas',
   users: 'users,transactions,areas',
   locks: 'locks,transactions,areas',
   transactions: 'transactions,areas',
@@ -38,6 +40,8 @@ export class MonitorPanel implements vscode.Disposable {
   private disposed = false;
   /** chosen in the toolbar; the setting otherwise */
   private chosenInterval?: number;
+  /** top N of the table charts chosen in the toolbar; the setting otherwise */
+  private chosenTop?: number;
   paused = false;
   /** "dedicated session" or "shared session (single-user)" */
   mode = '';
@@ -88,6 +92,21 @@ export class MonitorPanel implements vscode.Disposable {
       this.timer = setInterval(() => void this.sample(), s * 1000);
     }
     this.post({ type: 'interval', seconds: s });
+  }
+
+  /** Number of tables in each table activity chart */
+  get topTables(): number {
+    if (this.chosenTop) return this.chosenTop;
+    const setting = vscode.workspace.getConfiguration('ablDbManager.monitor').get<number>('topTables', DEFAULT_TOP_TABLES);
+    return parseTopTables(Math.round(Number(setting))) ?? DEFAULT_TOP_TABLES;
+  }
+
+  /** Change the top N of this monitor (toolbar) */
+  setTopTables(count: unknown): void {
+    const n = parseTopTables(count);
+    if (n === undefined) return;
+    this.chosenTop = n;
+    this.post({ type: 'topTables', count: n });
   }
 
   private get thresholds(): Thresholds {
@@ -154,6 +173,7 @@ export class MonitorPanel implements vscode.Disposable {
           thresholds: this.thresholds,
           points: this.history.points,
           paused: this.paused,
+          topTables: this.topTables,
         });
         this.start();
         break;
@@ -167,6 +187,13 @@ export class MonitorPanel implements vscode.Disposable {
         if (!isMonitorTab(msg.tab)) return;
         this.tab = msg.tab;
         void this.sample();
+        break;
+      case 'topTables':
+        this.setTopTables(msg.count);
+        break;
+      case 'openTable':
+        if (typeof msg.table !== 'string' || !this.prev?.tables?.some((t) => t.name === msg.table)) return;
+        await vscode.commands.executeCommand('ablDbManager.openTable', { sessionId: this.session.id, db: this.db, table: msg.table });
         break;
       case 'export':
         await this.exportCsv();
@@ -214,17 +241,23 @@ export class MonitorPanel implements vscode.Disposable {
     }
   }
 
-  async exportCsv(file?: string): Promise<string | undefined> {
+  /** The latest sample (also used by the tests) */
+  get lastSample(): MonitorSample | undefined {
+    return this.prev;
+  }
+
+  /** CSV of the samples, or of the table activity when the Tables page is shown */
+  async exportCsv(file?: string, what: 'samples' | 'tables' = this.tab === 'tables' ? 'tables' : 'samples'): Promise<string | undefined> {
     let target = file;
     if (!target) {
       const uri = await vscode.window.showSaveDialog({
-        defaultUri: vscode.Uri.file(`${this.session.project?.rootDir ?? '.'}/${this.db}-monitor.csv`),
+        defaultUri: vscode.Uri.file(`${this.session.project?.rootDir ?? '.'}/${this.db}-${what === 'tables' ? 'tables' : 'monitor'}.csv`),
         filters: { CSV: ['csv'] },
       });
       if (!uri) return undefined;
       target = uri.fsPath;
     }
-    fs.writeFileSync(target, pointsToCsv(this.history.points), 'utf8');
+    fs.writeFileSync(target, what === 'tables' ? tablesToCsv(this.prev?.tables) : pointsToCsv(this.history.points), 'utf8');
     return target;
   }
 

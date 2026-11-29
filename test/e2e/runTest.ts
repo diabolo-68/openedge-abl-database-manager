@@ -22,7 +22,7 @@ async function main(): Promise<void> {
       // Electron refuses to run as root (CI containers) without --no-sandbox
       ...(process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox', '--disable-gpu'] : []),
     ],
-    extensionTestsEnv: { DD_E2E_WORKSPACE: ws, DD_E2E_DLC: dlc },
+    extensionTestsEnv: { DD_E2E_WORKSPACE: ws, DD_E2E_DLC: dlc, DD_E2E_GREP: process.env.DD_E2E_GREP ?? '' },
   });
 }
 

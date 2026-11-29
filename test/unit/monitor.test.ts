@@ -154,7 +154,7 @@ describe('monitor webview', () => {
     sent = [];
     document.body.innerHTML = '<div id="app" data-view="monitor"></div>';
     view = new MonitorView(document.getElementById('app')!, { postMessage: (m) => sent.push(m) });
-    view.receive({ type: 'init', title: 's2k — e2e', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false });
+    view.receive({ type: 'init', title: 's2k — e2e', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15 });
   });
   const feed = () => {
     const a = sample(0);
@@ -220,7 +220,7 @@ describe('monitor webview', () => {
   });
 
   it('offers the interval of the settings when it is not one of the choices', () => {
-    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 7, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false });
+    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 7, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15 });
     const select = document.getElementById('refresh') as HTMLSelectElement;
     expect(select.value).toBe('7');
     expect([...select.options].map((o) => o.value)).toEqual(['1', '2', '5', '7', '10', '15', '30', '60']);

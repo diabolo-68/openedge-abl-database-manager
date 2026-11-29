@@ -1,6 +1,8 @@
 import { CHARTS, DEFAULT_THRESHOLDS, METRICS, MetricHistory, MetricId, Thresholds, formatDuration } from '../src/monitor/metrics';
 import { REFRESH_CHOICES, refreshLabel, type FromMonitor, type MonitorTab, type ToMonitor } from '../src/monitor/messages';
+import { TABLE_COUNTERS, TABLE_COUNTER_LABELS, TOP_TABLES_CHOICES, DEFAULT_TOP_TABLES, rangeAdvice, rankTables } from '../src/monitor/tableActivity';
 import type { MonitorSample } from '../src/monitor/types';
+import { renderBarChart } from './barChart';
 import { SERIES_COLORS, formatValue, renderChart } from './chart';
 import { h } from './tableView';
 
@@ -17,6 +19,7 @@ const WINDOWS: [string, number][] = [
 
 const TABS: [MonitorTab, string][] = [
   ['charts', 'Charts'],
+  ['tables', 'Tables'],
   ['users', 'Users'],
   ['locks', 'Locks'],
   ['transactions', 'Transactions'],
@@ -33,6 +36,7 @@ export class MonitorView {
   thresholds: Thresholds = DEFAULT_THRESHOLDS;
   last?: MonitorSample;
   warnings: string[] = [];
+  topTables = DEFAULT_TOP_TABLES;
   private title = '';
   private interval = 5;
   private content!: HTMLElement;
@@ -52,6 +56,7 @@ export class MonitorView {
         for (const p of msg.points) this.history.add(p);
         this.thresholds = msg.thresholds;
         this.paused = msg.paused;
+        this.topTables = msg.topTables;
         this.renderFrame();
         this.render();
         break;
@@ -71,6 +76,14 @@ export class MonitorView {
         // keep the toolbar (and the keyboard focus on the list); rebuild it only for a value the list does not offer
         const select = this.header?.querySelector<HTMLSelectElement>('#refresh');
         if (select && [...select.options].some((o) => o.value === String(msg.seconds))) select.value = String(msg.seconds);
+        else this.renderFrame();
+        this.render();
+        break;
+      }
+      case 'topTables': {
+        this.topTables = msg.count;
+        const select = this.header?.querySelector<HTMLSelectElement>('#top');
+        if (select && [...select.options].some((o) => o.value === String(msg.count))) select.value = String(msg.count);
         else this.renderFrame();
         this.render();
         break;
@@ -102,6 +115,15 @@ export class MonitorView {
     });
     for (const s of choices) refreshSelect.append(h('option', { value: s, text: `every ${refreshLabel(s)}` }));
     refreshSelect.value = String(this.interval);
+    const tops = [...new Set([...TOP_TABLES_CHOICES, this.topTables])].sort((a, b) => a - b);
+    const topSelect = h('select', {
+      id: 'top',
+      'aria-label': 'Tables per chart',
+      title: 'Number of tables in each chart',
+      onchange: (e: Event) => this.host.postMessage({ type: 'topTables', count: Number((e.target as HTMLSelectElement).value) }),
+    });
+    for (const n of tops) topSelect.append(h('option', { value: n, text: `top ${n}` }));
+    topSelect.value = String(this.topTables);
     this.header = h(
       'div',
       { id: 'toolbar' },
@@ -109,6 +131,7 @@ export class MonitorView {
       h('span', { className: 'status', 'aria-live': 'polite' }),
       h('span', { className: 'spacer' }),
       windowSelect,
+      topSelect,
       refreshSelect,
       h('button', { id: 'pause', onclick: () => this.host.postMessage({ type: 'pause', paused: !this.paused }) }, this.paused ? '▶ Resume' : '❚❚ Pause'),
       h('button', { id: 'export', title: 'Export the samples as CSV', onclick: () => this.host.postMessage({ type: 'export' }) }, 'Export CSV'),
@@ -116,6 +139,15 @@ export class MonitorView {
     this.content = h('div', { id: 'content' });
     this.root.replaceChildren(this.header, tabs, this.content);
     this.root.classList.toggle('paused', this.paused);
+    this.toolbarForTab();
+  }
+
+  /** The time window only applies to the charts, the top N only to the table activity */
+  private toolbarForTab(): void {
+    const win = this.header?.querySelector<HTMLElement>('#window');
+    const top = this.header?.querySelector<HTMLElement>('#top');
+    if (win) win.hidden = this.tab !== 'charts';
+    if (top) top.hidden = this.tab !== 'tables';
   }
 
   setTab(tab: MonitorTab): void {
@@ -125,6 +157,7 @@ export class MonitorView {
       b.classList.toggle('active', b.dataset.tab === tab);
       b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     }
+    this.toolbarForTab();
     this.render();
   }
 
@@ -143,6 +176,7 @@ export class MonitorView {
       .join(' · ');
     status.classList.toggle('warning', this.warnings.length > 0);
     if (this.tab === 'charts') this.renderCharts();
+    else if (this.tab === 'tables') this.renderTableActivity();
     else this.renderTable(this.tab);
     void st;
   }
@@ -206,16 +240,46 @@ export class MonitorView {
     return h('section', { className: 'card', 'data-chart': id }, h('h3', { text: title }), legend, chart);
   }
 
+  /** Top N tables per counter since the database started, one bar chart each */
+  renderTableActivity(): void {
+    const s = this.last;
+    if (!s?.tables) {
+      this.content.replaceChildren(h('div', { className: 'note', text: s && !s.tableRange ? 'Waiting for the table statistics…' : 'Waiting for the first sample…' }));
+      return;
+    }
+    const start = s.status.startTime ? String(s.status.startTime) : undefined;
+    const info = h('div', {
+      className: 'activity-info',
+      text: `Totals since the database started${start ? ` (${start})` : ''} · top ${this.topTables} tables per chart · click a bar to open the table`,
+    });
+    const advice = rangeAdvice(s.tableRange);
+    const grid = h('div', { className: 'table-activity' });
+    TABLE_COUNTERS.forEach((c, i) => {
+      const bars = rankTables(s.tables, c, this.topTables).map((t) => ({ label: t.name, value: t.value }));
+      const total = (s.tables ?? []).reduce((sum, t) => sum + Number(t[c] ?? 0), 0);
+      const chart = renderBarChart(bars, {
+        color: SERIES_COLORS[i],
+        label: TABLE_COUNTER_LABELS[c],
+        empty: `No ${TABLE_COUNTER_LABELS[c].toLowerCase()} since the database started`,
+        onSelect: (table) => this.host.postMessage({ type: 'openTable', table }),
+      });
+      grid.append(
+        h('section', { className: 'card', 'data-chart': `tables-${c}` }, h('h3', { text: TABLE_COUNTER_LABELS[c] }), h('div', { className: 'legend' }, 'total ', h('b', { text: formatValue(total) })), chart),
+      );
+    });
+    this.content.replaceChildren(info, ...(advice ? [h('div', { className: 'range-warning', role: 'status', text: `⚠ ${advice}` })] : []), grid);
+  }
+
   renderTable(tab: MonitorTab): void {
     const s = this.last;
-    const columns: Record<Exclude<MonitorTab, 'charts'>, [string, string][]> = {
+    const columns: Record<Exclude<MonitorTab, 'charts' | 'tables'>, [string, string][]> = {
       users: [['usr', 'Usr'], ['name', 'Name'], ['type', 'Type'], ['clientType', 'Client'], ['pid', 'PID'], ['device', 'Device'], ['ip', 'IP'], ['loginTime', 'Login'], ['wait', 'Wait'], ['transactions', 'Trans']],
       locks: [['usr', 'Usr'], ['name', 'Name'], ['tableName', 'Table'], ['recid', 'RECID'], ['type', 'Type'], ['flags', 'Flags']],
       transactions: [['id', 'Trans'], ['usr', 'Usr'], ['state', 'State'], ['startTime', 'Started'], ['duration', 'Duration (s)']],
       areas: [['num', '#'], ['name', 'Area'], ['type', 'Type'], ['extents', 'Extents'], ['totalBlocks', 'Blocks'], ['hiWater', 'High water'], ['used', 'Used %'], ['grows', 'Grows']],
       params: [['name', 'Parameter'], ['value', 'Value'], ['description', 'Description']],
     };
-    const cols = columns[tab as Exclude<MonitorTab, 'charts'>];
+    const cols = columns[tab as Exclude<MonitorTab, 'charts' | 'tables'>];
     let rows = ((s?.[tab as keyof MonitorSample] as Record<string, unknown>[] | undefined) ?? []).map((r) => ({ ...r }));
     if (tab === 'areas')
       rows = rows.map((r) => ({ ...r, used: Number(r.totalBlocks) ? Math.round((Number(r.hiWater) / Number(r.totalBlocks)) * 1000) / 10 : 0, grows: r.variable ? 'variable extent' : 'fixed' }));

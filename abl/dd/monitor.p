@@ -1,8 +1,9 @@
 /*------------------------------------------------------------------------
   dd/monitor.p — PROMON-like statistics from the virtual system tables.
 
-  sample { db, sections: "summary,users,locks,transactions,areas,params", maxRows }
-    -> { time, counters:{...}, status:{...}, users:[...], locks:[...], transactions:[...], areas:[...], params:[...] }
+  sample { db, sections: "summary,users,locks,transactions,areas,tables,params", maxRows }
+    -> { time, counters:{...}, status:{...}, users:[...], locks:[...], transactions:[...], areas:[...], params:[...],
+         tables:[{num,name,reads,creates,updates,deletes}], tableRange:{base,size,userTables,highest,untrackedCount,untracked} }
 
   Counters are cumulative (the extension computes rates per second). A
   section whose VST does not exist (DataServers, old versions) is omitted.
@@ -156,6 +157,98 @@ function tableName returns character (pcDb as character, piNum as integer):
   end finally.
 end function.
 
+/* Integer value of a startup parameter (_DbParams), ? when unknown */
+function startupParam returns integer (pcDb as character, pcName as character):
+  define variable oList as JsonArray no-undo.
+  define variable iVal  as integer   no-undo initial ?.
+  oList = rows(pcDb, "_DbParams", substitute("where _DbParams._DbParams-Name = '&1'", pcName), "value=_DbParams-Value", 1).
+  if valid-object(oList) and oList:Length > 0 and not oList:GetJsonObject(1):IsNull("value") then
+    iVal = integer(replace(oList:GetJsonObject(1):GetCharacter("value"), ",", "")) no-error.
+  return iVal.
+end function.
+
+/* Record activity per table since the database started (_TableStat), and which user tables it covers.
+   _TableStat only has the tables -basetable .. -basetable + -tablerangesize - 1. */
+procedure tableActivity:
+  define input parameter pcDb  as character  no-undo.
+  define input parameter poRes as JsonObject no-undo.
+
+  define variable hQuery as handle     no-undo.
+  define variable hBuf   as handle     no-undo.
+  define variable hFile  as handle     no-undo.
+  define variable hFQ    as handle     no-undo.
+  define variable oList  as JsonArray  no-undo.
+  define variable oRow   as JsonObject no-undo.
+  define variable oRange as JsonObject no-undo.
+  define variable oOut   as JsonArray  no-undo.
+  define variable iBase  as integer    no-undo.
+  define variable iSize  as integer    no-undo.
+  define variable iNum   as integer    no-undo.
+  define variable iHigh  as integer    no-undo.
+  define variable iUser  as integer    no-undo.
+  define variable iOut   as integer    no-undo.
+
+  hQuery = openVst(pcDb, "_TableStat", "").
+  if not valid-handle(hQuery) then return.
+  oList = new JsonArray().
+  hBuf = hQuery:get-buffer-handle(1).
+  hQuery:get-first().
+  do while not hQuery:query-off-end:
+    iNum = hBuf::_TableStat-Id.
+    /* the range can be larger than the schema: ids without a table are left out */
+    if iNum > 0 and tableName(pcDb, iNum) <> string(iNum) then do:
+      oRow = new JsonObject().
+      oRow:Add("num", iNum).
+      oRow:Add("name", tableName(pcDb, iNum)).
+      run addField(oRow, "reads", hBuf, "_TableStat-Read").
+      run addField(oRow, "creates", hBuf, "_TableStat-Create").
+      run addField(oRow, "updates", hBuf, "_TableStat-Update").
+      run addField(oRow, "deletes", hBuf, "_TableStat-Delete").
+      oList:Add(oRow).
+    end.
+    hQuery:get-next().
+  end.
+  poRes:Add("tables", oList).
+
+  /* coverage: user tables outside the statistics range */
+  assign
+    iBase = startupParam(pcDb, "-basetable")
+    iSize = startupParam(pcDb, "-tablerangesize").
+  if iBase = ? then iBase = 1.
+  if iSize = ? then iSize = 50.
+  oOut = new JsonArray().
+  create buffer hFile for table pcDb + "._File".
+  create query hFQ.
+  hFQ:set-buffers(hFile).
+  hFQ:query-prepare("for each _File no-lock where _File._File-Number > 0 and _File._File-Number < 32768").
+  hFQ:query-open().
+  hFQ:get-first().
+  do while not hFQ:query-off-end:
+    assign
+      iUser = iUser + 1
+      iNum  = hFile::_File-Number
+      iHigh = max(iHigh, iNum).
+    if iNum < iBase or iNum >= iBase + iSize then do:
+      iOut = iOut + 1.
+      if oOut:Length < 100 then oOut:Add(string(hFile::_File-Name)).
+    end.
+    hFQ:get-next().
+  end.
+  oRange = new JsonObject().
+  oRange:Add("base", iBase).
+  oRange:Add("size", iSize).
+  oRange:Add("userTables", iUser).
+  oRange:Add("highest", iHigh).
+  oRange:Add("untrackedCount", iOut).
+  oRange:Add("untracked", oOut).
+  poRes:Add("tableRange", oRange).
+  finally:
+    run closeVst(hQuery).
+    if valid-handle(hFQ) then delete object hFQ.
+    if valid-handle(hFile) then delete object hFile.
+  end finally.
+end procedure.
+
 procedure sample:
   define input  parameter poParams as JsonObject no-undo.
   define output parameter poResult as JsonConstruct no-undo.
@@ -243,6 +336,7 @@ procedure sample:
       oRes:Add("areas", oList).
     end.
   end.
+  if lookup("tables", cSections) > 0 then run tableActivity(cDb, oRes).
   if lookup("params", cSections) > 0 then do:
     oList = rows(cDb, "_DbParams", "", "name=_DbParams-Name,value=_DbParams-Value,description=_DbParams-Desc,isDefault=_DbParams-Is-Default", iMax).
     if valid-object(oList) then oRes:Add("params", oList).

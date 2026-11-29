@@ -230,11 +230,17 @@ Right-click a database → *Monitor Database*. The monitor samples the virtual s
 - **charts** of the last 5 min / 15 min / 1 h / all samples: transactions, record activity, database I/O, buffer pool,
   BI / AI writes, users and transactions, locks, storage areas made of fixed extents — with the thresholds drawn as lines
   and the values under the mouse;
+- **table activity** (*Tables* page): four bar charts, *Record reads*, *Records created*, *Records updated* and
+  *Records deleted*, with the busiest tables at the top. The values are the totals since the database started
+  (`_TableStat`). The *top N* list of the toolbar sets the number of tables per chart (`ablDbManager.monitor.topTables`,
+  default 15). Click a bar to open the table. `_TableStat` only covers the tables from `-basetable` to `-basetable` +
+  `-tablerangesize` − 1 (default 1 – 50): the page names the tables that are not tracked and the startup parameter
+  that tracks them;
 - **tables** like PROMON: users, locks, transactions, storage areas (*Grows* tells whether an area has a variable
   extent), startup parameters.
 
 The refresh list of the toolbar (1 s to 1 min) changes the interval of that monitor while it runs. *Pause* stops the
-sampling, *Export CSV* writes the samples. Thresholds (`ablDbManager.monitor.thresholds`: buffer hits,
+sampling, *Export CSV* writes the samples (on the *Tables* page: the activity per table). Thresholds (`ablDbManager.monitor.thresholds`: buffer hits,
 lock table, area use, transaction age) show a warning on the database in the tree. A multi-user database is sampled
 from its own backend session, so the monitor never waits behind a query of a data panel (one extra connection); a
 single-user database is sampled through the project session. Open several monitors side by side to compare databases.
@@ -244,6 +250,8 @@ With the OpenEdge ABL - Project Manager installed, its database actions are offe
 ![Database monitor charts](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-charts.gif)
 
 ![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-areas.png)
+
+![Table activity](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-tables.png)
 
 ### Database log
 
@@ -410,6 +418,7 @@ fixture workspace and writes them to `../vscode-extension-pictures/openedge-abl-
 | `ablDbManager.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
 | `ablDbManager.monitor.intervalSeconds` | `5` | Seconds between two monitor samples when a monitor opens (1 – 3600) |
 | `ablDbManager.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
+| `ablDbManager.monitor.topTables` | `15` | Tables per chart on the monitor's *Tables* page (1 – 100) |
 | `ablDbManager.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
 | `ablDbManager.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 | `ablDbManager.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |
