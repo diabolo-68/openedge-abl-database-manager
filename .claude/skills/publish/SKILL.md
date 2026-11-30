@@ -101,8 +101,7 @@ node .claude/skills/publish/scripts/test-state.mjs --check
 Show `git status --short` and ask with `AskUserQuestion` whether to commit before publishing:
 - **Commit "Release <version>" and tag v<version> (Recommended)**: stage the release changes, commit with message
   `Release <version>` (with the commit attribution lines) and create the tag `v<version>`. Show the list of files first;
-  do not stage unrelated or unknown files without asking. If the current branch is `main`, ask whether to commit there
-  or on `develop` and merge.
+  do not stage unrelated or unknown files without asking. The project works on `main` only (no `develop` branch).
 - **Publish without committing**: the publish script will be run with `-Force` / `--force`, which skips its uncommitted-changes prompt.
 
 Never push unless the user asks.
