@@ -5,8 +5,7 @@ Browse, query and edit **Progress OpenEdge** databases from VS Code. This is a V
 
 It runs on the *workspace* side, so it works the same locally, in **Dev Containers**, over Remote-SSH, in WSL and in Codespaces.
 
-> Status: phases 0–9 of `ROADMAP.md` are implemented (v0.9.0). See `CHANGELOG.md` for the details and
-> `docs/MIGRATING.md` if you come from DataDigger.
+> See `CHANGELOG.md` for the changes of each version and `docs/MIGRATING.md` if you come from DataDigger.
 
 ## Requirements
 

@@ -12,3 +12,5 @@ test/.work/
 coverage/
 node_modules
 .claude/skills/publish/.test-stamp
+# kept locally, not published
+ROADMAP.md
