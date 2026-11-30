@@ -832,7 +832,12 @@
           "default": 15,
           "minimum": 1,
           "maximum": 100,
-          "markdownDescription": "Database monitor, *Tables* page: number of tables in each chart (record reads, creates, updates, deletes since the database started). The *top N* list of the monitor toolbar changes it for that monitor."
+          "markdownDescription": "Database monitor, *Tables* and *User activity* pages: number of bars in each chart (record reads, creates, updates, deletes…). The *top N* list of the monitor toolbar changes it for that monitor."
+        },
+        "ablDbManager.monitor.userSnapshots": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Database monitor, *User activity* page: also show the **Locks held now** and **Oldest open transaction** charts per user. The *Locks & transactions* box of the monitor toolbar changes it for that monitor."
         },
         "ablDbManager.monitor.thresholds": {
           "type": "object",

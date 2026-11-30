@@ -182,6 +182,15 @@ export async function unionBox(s: Session, locators: Locator[], pad = 8): Promis
 export async function command(s: Session, title: string): Promise<void> {
   await s.page.keyboard.press('F1');
   const input = s.page.locator('.quick-input-widget input');
+  const opened = await input
+    .waitFor({ state: 'visible', timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!opened) {
+    // a focused webview keeps F1: take the focus back to the workbench and try again
+    await s.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await s.page.keyboard.press('F1');
+  }
   await input.waitFor({ state: 'visible' });
   await input.fill(`>${title}`);
   await s.page.waitForTimeout(400);

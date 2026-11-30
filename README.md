@@ -235,12 +235,20 @@ Right-click a database → *Monitor Database*. The monitor samples the virtual s
   (`_TableStat`). The *top N* list of the toolbar sets the number of tables per chart (`ablDbManager.monitor.topTables`,
   default 15). Click a bar to open the table. `_TableStat` only covers the tables from `-basetable` to `-basetable` +
   `-tablerangesize` − 1 (default 1 – 50): the page names the tables that are not tracked and the startup parameter
-  that tracks them;
+  that tracks them; the *users* button of a bar shows who uses that table;
+- **user activity** (*User activity* page): the same bar charts per client connection: *Record reads*, *Records
+  created*, *Records updated*, *Records deleted* (`_UserTableStat`), *Database accesses* and *Disk reads* (`_UserIO`,
+  the buffer hit rate in the tooltip: a user with many disk reads is often scanning a table). OpenEdge counts from
+  when each connection started, so the values are the totals since the connection (or, with *per second*, the rates
+  between the last two samples). *by connection* / *user name* / *machine* / *client type* adds up the connections
+  per group. Click a bar to see the tables of that user, then a table to open it. *Locks & transactions*
+  (`ablDbManager.monitor.userSnapshots`, off by default) adds *Locks held now* and *Oldest open transaction*.
+  AppServer / PASOE agents all connect under one user name: there, a bar is an agent, not the end user;
 - **tables** like PROMON: users, locks, transactions, storage areas (*Grows* tells whether an area has a variable
   extent), startup parameters.
 
 The refresh list of the toolbar (1 s to 1 min) changes the interval of that monitor while it runs. *Pause* stops the
-sampling, *Export CSV* writes the samples (on the *Tables* page: the activity per table). Thresholds (`ablDbManager.monitor.thresholds`: buffer hits,
+sampling, *Export CSV* writes the samples (on the *Tables* page: the activity per table; on the *User activity* page: the activity per connection). Thresholds (`ablDbManager.monitor.thresholds`: buffer hits,
 lock table, area use, transaction age) show a warning on the database in the tree. A multi-user database is sampled
 from its own backend session, so the monitor never waits behind a query of a data panel (one extra connection); a
 single-user database is sampled through the project session. Open several monitors side by side to compare databases.
@@ -252,6 +260,10 @@ With the OpenEdge ABL - Project Manager installed, its database actions are offe
 ![Storage areas](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-areas.png)
 
 ![Table activity](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-tables.png)
+
+![User activity](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-users.png)
+
+![Tables of a user](https://raw.githubusercontent.com/diabolo-68/vscode-extension-pictures/master/openedge-abl-database-manager/monitor-user-tables.png)
 
 ### Database log
 
@@ -472,7 +484,8 @@ fixture workspace and writes them to `../vscode-extension-pictures/openedge-abl-
 | `ablDbManager.tools.terminalType` | `xterm` | Linux / Unix: `TERM` of the character tools and PROMON (must exist in `$DLC/protermcap`) |
 | `ablDbManager.monitor.intervalSeconds` | `5` | Seconds between two monitor samples when a monitor opens (1 – 3600) |
 | `ablDbManager.monitor.historyMinutes` | `60` | Minutes of samples kept for the charts |
-| `ablDbManager.monitor.topTables` | `15` | Tables per chart on the monitor's *Tables* page (1 – 100) |
+| `ablDbManager.monitor.topTables` | `15` | Bars per chart on the monitor's *Tables* and *User activity* pages (1 – 100) |
+| `ablDbManager.monitor.userSnapshots` | `false` | *User activity* page: also chart the locks held and the oldest open transaction per user |
 | `ablDbManager.monitor.thresholds` | buffer hits 90 %, lock table 80 %, area 90 %, transaction 600 s | Monitor warnings |
 | `ablDbManager.tree.groupBy` | `database` | Several projects: one node per database (with its projects) or per project |
 | `ablDbManager.connections` | `[]` | Quick connections: `{ "name", "connect", "oeversion"? }` (no password) |

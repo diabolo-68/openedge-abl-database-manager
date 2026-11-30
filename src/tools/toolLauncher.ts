@@ -131,3 +131,24 @@ export function toolConnections<T extends { connect: string }>(dbs: T[], forceRe
 export function isSingleUser(connect: string): boolean {
   return /(^|\s)-1(\s|$)/.test(connect);
 }
+
+/** "The database … is in use in single-user mode. (263)": the tool that had it is still ending */
+export function isInUseError(message: string): boolean {
+  return /\(263\)|in use in single-user mode/i.test(message);
+}
+
+/**
+ * Reconnects a database a tool had: a killed tool process can hold a single-user database for a moment after its
+ * terminal closed, so "in use" (263) is retried; any other error is not.
+ */
+export async function reconnectWhenFree(connect: () => Promise<unknown>, tries = 10, delayMs = 1000): Promise<void> {
+  for (let i = 1; ; i++) {
+    try {
+      await connect();
+      return;
+    } catch (e) {
+      if (i >= tries || !isInUseError((e as Error).message)) throw e;
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { planPromon } from '../../src/monitor/promon';
 import type { MonitorSample } from '../../src/monitor/types';
 import { formatValue, niceMax, renderChart, seriesPath } from '../../webview/chart';
 import { MonitorView } from '../../webview/monitorView';
+import { DEFAULT_USER_OPTIONS } from '../../src/monitor/userActivity';
 
 const T0 = Date.parse('2026-11-28T10:00:00.000Z');
 
@@ -154,7 +155,7 @@ describe('monitor webview', () => {
     sent = [];
     document.body.innerHTML = '<div id="app" data-view="monitor"></div>';
     view = new MonitorView(document.getElementById('app')!, { postMessage: (m) => sent.push(m) });
-    view.receive({ type: 'init', title: 's2k — e2e', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15 });
+    view.receive({ type: 'init', title: 's2k — e2e', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15, userOptions: DEFAULT_USER_OPTIONS });
   });
   const feed = () => {
     const a = sample(0);
@@ -220,7 +221,7 @@ describe('monitor webview', () => {
   });
 
   it('offers the interval of the settings when it is not one of the choices', () => {
-    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 7, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15 });
+    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 7, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 15, userOptions: DEFAULT_USER_OPTIONS });
     const select = document.getElementById('refresh') as HTMLSelectElement;
     expect(select.value).toBe('7');
     expect([...select.options].map((o) => o.value)).toEqual(['1', '2', '5', '7', '10', '15', '30', '60']);

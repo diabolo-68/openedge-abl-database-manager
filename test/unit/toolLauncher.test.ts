@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ToolEnvironment, isSingleUser, planTool, toolConnections } from '../../src/tools/toolLauncher';
+import { ToolEnvironment, isInUseError, isSingleUser, planTool, reconnectWhenFree, toolConnections } from '../../src/tools/toolLauncher';
 
 const winDlc = 'C:\\Progress\\OpenEdge128';
 const env = (e: Partial<ToolEnvironment>): ToolEnvironment => ({
@@ -91,5 +91,31 @@ describe('tool connections', () => {
     expect(isSingleUser('-db a -1 -RO')).toBe(true);
     expect(isSingleUser('-db a -H h -S -10')).toBe(false);
     expect(isSingleUser('-db a1')).toBe(false);
+  });
+});
+
+describe('reconnect after a tool', () => {
+  const inUse = () => new Error('** The database db/s2k is in use in single-user mode. (263)');
+
+  it('recognises the "in use" error', () => {
+    expect(isInUseError(inUse().message)).toBe(true);
+    expect(isInUseError('** Could not connect to server (1432)')).toBe(false);
+  });
+
+  it('retries while the database is in use', async () => {
+    let calls = 0;
+    await reconnectWhenFree(async () => {
+      if (++calls < 3) throw inUse();
+    }, 10, 1);
+    expect(calls).toBe(3);
+  });
+
+  it('gives up after the last try, and at once on another error', async () => {
+    let calls = 0;
+    await expect(reconnectWhenFree(async () => (calls++, Promise.reject(inUse())), 4, 1)).rejects.toThrow('(263)');
+    expect(calls).toBe(4);
+    calls = 0;
+    await expect(reconnectWhenFree(async () => (calls++, Promise.reject(new Error('bad password'))), 4, 1)).rejects.toThrow('bad password');
+    expect(calls).toBe(1);
   });
 });

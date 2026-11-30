@@ -257,7 +257,7 @@ test('database monitor', async () => {
   await command(s, 'ABL Database Manager: Show Database Manager');
   await expand(s, 's2k');
   // read a few tables, so the table activity charts have several bars
-  for (const table of ['Customer', 'Item', 'Order', 'Invoice', 'SalesRep']) {
+  for (const table of ['Customer', 'Item', 'Order', 'Invoice', 'InventoryTrans']) {
     await treeItem(s, table).click();
     await s.page.waitForTimeout(1500);
   }
@@ -432,8 +432,93 @@ test('SQL workbench', async () => {
     await s.page.waitForTimeout(1200);
     await shot(s, 'sql-completion', await unionBox(s, [s.page.locator('.monaco-editor .view-line', { hasText: 'WHERE c.' }), suggest], 40));
     await s.page.keyboard.press('Escape');
+    // the query typed for the completion is not kept (no "save changes?" dialog when the editors close)
+    await command(s, 'File: Revert File');
   } finally {
     await command(s, 'View: Close All Editors').catch(() => undefined);
     execFileSync(bin('proshut'), ['sales', '-by'], { cwd: dir, env: { ...process.env, DLC: dlc }, stdio: 'ignore', shell: process.platform === 'win32' });
+  }
+});
+
+test('user activity in the monitor', async () => {
+  const { execFileSync, spawn } = await import('node:child_process');
+  type Child = ReturnType<typeof spawn>;
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { createTestDb, findDlc, progresExe, repoRoot } = await import('../support/oe');
+  const dlc = findDlc()!;
+  const env = { ...process.env, DLC: dlc };
+  const dir = path.join(s.workspace, 'busydbs');
+  const fixtures = path.join(repoRoot, 'test', 'screenshots', 'fixtures');
+  createTestDb(dlc, dir, 'orders');
+  // the users alice, bob and carol, then a server and one batch client per user
+  execFileSync(progresExe(dlc), ['-b', '-db', 'orders', '-1', '-p', path.join(fixtures, 'users.p')], { cwd: dir, env, stdio: 'ignore', windowsHide: true });
+  const port = 22000 + Math.floor(Math.random() * 8000);
+  const bin = (n: string) => path.join(dlc, 'bin', process.platform === 'win32' ? `${n}.bat` : n);
+  execFileSync(bin('proserve'), ['orders', '-S', String(port), '-n', '20'], { cwd: dir, env, stdio: 'ignore', shell: process.platform === 'win32' });
+  const clients: Child[] = [];
+  const client = (user: string, param: string) =>
+    clients.push(
+      spawn(progresExe(dlc), ['-b', '-db', 'orders', '-H', 'localhost', '-S', String(port), '-U', user, '-P', 'x', '-p', path.join(fixtures, 'activityClient.p'), '-param', param], {
+        cwd: dir,
+        env,
+        stdio: 'ignore',
+        windowsHide: true,
+      }),
+    );
+  try {
+    client('alice', 'Customer,Order,OrderLine|3|read');
+    client('carol', 'Item,Invoice|2|write');
+    client('bob', 'Customer,SalesRep|1|lock');
+    await command(s, 'View: Close All Editors');
+    const settingsFile = path.join(s.workspace, '.vscode', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    settings['ablDbManager.connections'] = [{ name: 'orders', connect: `-db ${path.join(dir, 'orders')} -H localhost -S ${port}` }];
+    fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+    await command(s, 'ABL Database Manager: Show Database Manager');
+    const db = treeItem(s, 'orders');
+    await db.waitFor({ timeout: 30000 });
+    // connected: its tables are listed (the Monitor Database item is only on a connected database)
+    await expand(s, 'orders');
+    await treeItem(s, 'OrderLine').waitFor({ timeout: 60000 });
+    await s.page.waitForTimeout(1000);
+    await db.click({ button: 'right' });
+    const item = s.page.locator('.context-view .monaco-menu .action-label', { hasText: 'Monitor Database' });
+    await item.hover();
+    await s.page.waitForTimeout(300);
+    await item.click();
+    if (await item.isVisible().catch(() => false)) await s.page.keyboard.press('Enter');
+    const monitor = await webview(s, '.tabs');
+    // F1 does not reach the palette from a focused webview: focus its editor tab first
+    const tab = s.page.locator('.tab', { hasText: 'Monitor · orders' });
+    await tab.click();
+    await command(s, 'View: Close Primary Side Bar');
+    // an earlier test can leave the (empty) secondary side bar open
+    if (await s.page.locator('.part.auxiliarybar').isVisible()) await command(s, 'View: Toggle Secondary Side Bar Visibility');
+    await monitor.locator('.tabs button[data-tab="userActivity"]').click();
+    await monitor.locator('#snapshots').check();
+    // the clients have read their tables and bob holds his locks
+    await monitor.locator('.card[data-chart="users-locks"] .bar-row').first().waitFor({ timeout: 60000 });
+    await monitor.locator('.card[data-chart="users-reads"] .bar-row', { hasText: 'alice' }).waitFor({ timeout: 60000 });
+    await s.page.waitForTimeout(2500);
+    await dismissNotifications(s);
+    await shot(s, 'monitor-users');
+    // drill-down: the tables carol reads and writes
+    // the page is redrawn every second: a click can land on a bar that was just replaced, so retry
+    for (let i = 0; i < 5 && !(await monitor.locator('.breadcrumb').isVisible()); i++) {
+      await monitor.locator('.card[data-chart="users-reads"] .bar-row', { hasText: 'carol' }).click();
+      await s.page.waitForTimeout(500);
+    }
+    await monitor.locator('.card[data-chart="user-tables-reads"] .bar-row').first().waitFor({ timeout: 30000 });
+    // no hover highlight on the bar under the mouse
+    await s.page.mouse.move(700, 800);
+    await s.page.waitForTimeout(1500);
+    await shot(s, 'monitor-user-tables');
+  } finally {
+    for (const c of clients) c.kill();
+    await s.page.locator('.tab', { hasText: 'Monitor · orders' }).click({ timeout: 5000 }).catch(() => undefined);
+    await command(s, 'View: Close All Editors').catch(() => undefined);
+    await command(s, 'View: Open Primary Side Bar').catch(() => undefined);
+    execFileSync(bin('proshut'), ['orders', '-by'], { cwd: dir, env, stdio: 'ignore', shell: process.platform === 'win32' });
   }
 });

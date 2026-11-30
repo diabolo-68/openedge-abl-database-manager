@@ -142,6 +142,78 @@ describe('Database monitor (PROMON) with charts', () => {
     const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
     assert.strictEqual(lines[0], 'table,number,reads,creates,updates,deletes');
     assert.ok(lines.some((l) => l.startsWith('Customer,')));
+  });
+
+  /** The next sample of the User activity page that matches */
+  const userSample = (ok: (s: NonNullable<MonitorPanel['lastSample']>) => boolean, what: string) =>
+    waitFor(async () => {
+      await panel.sample();
+      const s = panel.lastSample;
+      return s?.userActivity && ok(s) ? s : undefined;
+    }, what);
+
+  it('shows the activity per user on the User activity page', async () => {
+    const s = (await getApi()).sessions.get(sessionId)!;
+    await panel.handle({ type: 'tab', tab: 'userActivity' });
+    const before = await userSample(() => true, 'user statistics');
+    // single-user database: the only connection is the shared session itself
+    const me = before.userActivity!.find((u) => u.self);
+    assert.ok(me, 'own connection');
+    assert.strictEqual(me.locks, undefined, 'snapshots off by default');
+    await s.request('query.count', { db: 's2k', table: 'Item' });
+    const after = await userSample((x) => (x.userActivity!.find((u) => u.usr === me.usr)?.reads ?? 0) > me.reads, 'more reads');
+    assert.ok(after.userActivity!.find((u) => u.usr === me.usr)!.dbAccess! > 0);
+    assert.deepStrictEqual(panel.userOptions, { groupBy: 'connection', rate: false, snapshots: false });
+  });
+
+  it('drills down to the tables of a user and to the users of a table', async () => {
+    const me = panel.lastSample!.userActivity!.find((u) => u.self)!;
+    await panel.handle({ type: 'drill', drill: { kind: 'users', label: `${me.name} #${me.usr}`, usrs: [me.usr] } });
+    const tables = await userSample((x) => x.drill === `users:${me.usr}` && !!x.userTables, 'tables of the user');
+    const item = tables.userTables!.find((t) => t.name === 'Item');
+    assert.ok(item && item.reads > 0, 'Item was read by the user');
+    // a table of the drill-down can be opened
+    const api = await getApi();
+    await panel.handle({ type: 'openTable', table: 'Item' });
+    (await waitFor(() => api.panels.find(`${sessionId}|s2k|Item`), 'Item data panel')).dispose();
+    await panel.handle({ type: 'drill', drill: { kind: 'table', table: 'Item', num: item.num } });
+    const users = await userSample((x) => x.drill === `table:${item.num}`, 'users of the table');
+    assert.deepStrictEqual(users.userTables!.map((t) => t.usr), [me.usr]);
+    // malformed drill-downs are ignored
+    await panel.handle({ type: 'drill', drill: { kind: 'users', label: 'x', usrs: ['1); drop' as unknown as number] } });
+    assert.deepStrictEqual(panel.drill, { kind: 'table', table: 'Item', num: item.num });
+    await panel.handle({ type: 'drill' });
+    assert.strictEqual(panel.drill, undefined);
+  });
+
+  it('adds the locks and transactions from the setting and the toolbar', async () => {
+    panel.dispose();
+    await cfg().update('userSnapshots', true, vscode.ConfigurationTarget.Workspace);
+    try {
+      panel = (await vscode.commands.executeCommand('ablDbManager.monitorDatabase', { sessionId, db: 's2k' })) as MonitorPanel;
+      await waitFor(() => panel.posted.find((m) => m.type === 'init'), 'init (webview ready)');
+      assert.strictEqual(panel.userOptions.snapshots, true, 'from the setting');
+      await panel.handle({ type: 'tab', tab: 'userActivity' });
+      const s = await userSample((x) => x.userActivity!.every((u) => typeof u.locks === 'number'), 'snapshots');
+      assert.ok(s.userActivity!.length > 0);
+      await panel.handle({ type: 'userOptions', options: { snapshots: false, groupBy: 'name' } });
+      assert.deepStrictEqual(panel.userOptions, { groupBy: 'name', rate: false, snapshots: false });
+      await userSample((x) => x.userActivity!.every((u) => u.locks === undefined), 'no snapshots');
+      // a value the toolbar cannot send is ignored
+      await panel.handle({ type: 'userOptions', options: { groupBy: 'table' as never } });
+      assert.strictEqual(panel.userOptions.groupBy, 'name');
+    } finally {
+      await cfg().update('userSnapshots', undefined, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
+  it('exports the user activity as CSV from the User activity page', async () => {
+    const file = path.join(ws, 'dump', 'users.csv');
+    const out = await vscode.commands.executeCommand('ablDbManager.exportMonitorCsv', { sessionId, db: 's2k', file });
+    assert.strictEqual(out, file);
+    const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
+    assert.match(lines[0], /^usr,name,type,clientType,ip,device,pid,loginTime,userMisc,reads,/);
+    assert.ok(lines.length >= 2);
     await panel.handle({ type: 'tab', tab: 'charts' });
   });
 

@@ -116,6 +116,16 @@ table.vst td.empty { color: var(--vscode-descriptionForeground); font-style: ita
 .bar-fill { display: block; height: 100%; border-radius: 0 2px 2px 0; }
 .bar-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--vscode-foreground); }
 @media (forced-colors: active) { .bar-fill { forced-color-adjust: none; } }
+.bar-row.has-action { grid-template-columns: minmax(70px, 30%) 1fr auto auto; }
+.bar-action { font-size: 10px; padding: 0 5px; line-height: 14px; background: transparent; color: var(--vscode-textLink-foreground); border: 1px solid transparent; border-radius: 2px; cursor: pointer; opacity: 0.6; }
+.bar-row:hover .bar-action, .bar-action:focus-visible { opacity: 1; border-color: var(--dd-border); }
+/* monitor: user activity */
+.user-options { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; }
+.user-options[hidden] { display: none; }
+.user-options label { display: inline-flex; gap: 3px; align-items: center; }
+.breadcrumb { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.breadcrumb button { background: transparent; color: var(--vscode-textLink-foreground); border: none; padding: 0; cursor: pointer; }
+.breadcrumb button:hover { text-decoration: underline; }
 /* query completion */
 #completions { position: fixed; z-index: 20; margin: 0; padding: 2px 0; list-style: none; min-width: 220px; max-height: 240px; overflow: auto; background: var(--vscode-editorSuggestWidget-background, var(--vscode-editorWidget-background)); color: var(--vscode-editorSuggestWidget-foreground, var(--vscode-foreground)); border: 1px solid var(--vscode-editorSuggestWidget-border, var(--dd-border)); box-shadow: 0 2px 8px var(--vscode-widget-shadow); font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
 #completions li { display: flex; justify-content: space-between; gap: 16px; padding: 1px 8px; cursor: pointer; }

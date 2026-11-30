@@ -34,6 +34,49 @@ export interface MonitorSample {
   tables?: TableActivity[];
   /** which user tables _TableStat covers (-basetable, -tablerangesize) */
   tableRange?: TableRange;
+  /** activity per client connection since it connected; only with the "userActivity" section */
+  userActivity?: UserActivity[];
+  /** drill-down: per connection and table (the connections of drillUsers, or the connections of drillTable) */
+  userTables?: UserTableActivity[];
+  /** key of the drill-down asked for (set by the extension, see drillKey) */
+  drill?: string;
+}
+
+/** One client connection (SELF / REMC) and its counters since it connected */
+export interface UserActivity {
+  usr: number;
+  name: string;
+  type: string;
+  clientType: string | null;
+  ip: string | null;
+  device: string | null;
+  pid: number | null;
+  loginTime: string | null;
+  /** set by the application (_MyConnection._MyConn-UserMisc), e.g. the end user behind an AppServer agent */
+  userMisc: string | null;
+  /** the monitor's own connection */
+  self: boolean;
+  reads: number;
+  creates: number;
+  updates: number;
+  deletes: number;
+  /** logical block accesses, disk reads and writes (_UserIO) */
+  dbAccess: number | null;
+  dbReads: number | null;
+  dbWrites: number | null;
+  /** snapshots (only with snapshots: true): locks held now, oldest open transaction in seconds */
+  locks?: number;
+  transaction?: number;
+}
+
+export interface UserTableActivity {
+  usr: number;
+  num: number;
+  name: string;
+  reads: number;
+  creates: number;
+  updates: number;
+  deletes: number;
 }
 
 export interface TableActivity {

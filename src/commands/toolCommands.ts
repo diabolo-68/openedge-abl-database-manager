@@ -8,7 +8,7 @@ import type { ProjectSession, SessionManager } from '../backend/sessionManager';
 import { activeProfile } from '../config/projectConfig';
 import { propathFor } from '../config/ablExtension';
 import type { SchemaNode } from '../schema/schemaTree';
-import { TOOLS, ToolId, ToolMode, ToolPlan, isSingleUser, planTool, toolConnections } from '../tools/toolLauncher';
+import { TOOLS, ToolId, ToolMode, ToolPlan, isSingleUser, planTool, reconnectWhenFree, toolConnections } from '../tools/toolLauncher';
 import type { Logger } from '../util/logger';
 import { pickSession } from '../util/pick';
 import { requireTrust } from '../util/trust';
@@ -103,7 +103,11 @@ export function registerToolCommands(sessions: SessionManager, ablDir: string, s
     const reconnect = async () => {
       for (const name of released) {
         session.setReleased(name, undefined);
-        await session.connectDb(name).catch((e) => logger.warn(`reconnect ${name}: ${(e as Error).message}`));
+        // the tool's process can still hold a single-user database for a moment after its terminal closed
+        await reconnectWhenFree(async () => {
+          const st = await session.connectDb(name);
+          if (!st.connected && st.error) throw new Error(st.error);
+        }).catch((e) => logger.warn(`reconnect ${name}: ${(e as Error).message}`));
       }
     };
 

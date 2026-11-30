@@ -9,6 +9,8 @@ import { h } from './tableView';
 export interface Bar {
   label: string;
   value: number;
+  /** more about the bar, in its tooltip (e.g. the buffer hit rate) */
+  detail?: string;
 }
 
 export interface BarChartOptions {
@@ -20,6 +22,10 @@ export interface BarChartOptions {
   empty?: string;
   /** a bar was clicked (keyboard: Enter / Space) */
   onSelect?: (label: string) => void;
+  /** what a click does, in the tooltip (default: open the table) */
+  hint?: string;
+  /** a second action: a small button at the end of each bar */
+  secondary?: { text: string; title: string; onSelect: (label: string) => void };
 }
 
 /** Width of a bar in % of the largest one; a value above 0 always gets a visible bar */
@@ -43,17 +49,25 @@ export function renderBarChart(bars: readonly Bar[], o: BarChartOptions): HTMLEl
     const row = h(
       'div',
       {
-        className: 'bar-row' + (o.onSelect ? ' clickable' : ''),
+        className: 'bar-row' + (o.onSelect ? ' clickable' : '') + (o.secondary ? ' has-action' : ''),
         role: 'listitem',
         'data-label': b.label,
-        title: `${b.label}: ${exact}${o.onSelect ? ' — click to open the table' : ''}`,
-        'aria-label': `${b.label}: ${exact}`,
+        title: `${b.label}: ${exact}${b.detail ? ` · ${b.detail}` : ''}${o.onSelect ? ` — click to ${o.hint ?? 'open the table'}` : ''}`,
+        'aria-label': `${b.label}: ${exact}${b.detail ? `, ${b.detail}` : ''}`,
         tabindex: o.onSelect ? 0 : undefined,
       },
       h('span', { className: 'bar-label', text: b.label }),
       h('span', { className: 'bar-track' }, fill),
       h('span', { className: 'bar-value', text: formatValue(b.value) }),
     );
+    if (o.secondary) {
+      const second = o.secondary;
+      const btn = h('button', { className: 'bar-action', title: `${second.title}: ${b.label}`, 'aria-label': `${second.title}: ${b.label}` }, second.text);
+      // the row opens the table: the button does only its own action
+      btn.addEventListener('click', (e) => (e.stopPropagation(), second.onSelect(b.label)));
+      btn.addEventListener('keydown', (e) => e.stopPropagation());
+      row.append(btn);
+    }
     if (o.onSelect) {
       const select = o.onSelect;
       row.addEventListener('click', () => select(b.label));

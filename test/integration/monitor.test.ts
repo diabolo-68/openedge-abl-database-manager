@@ -67,11 +67,23 @@ describe.skipIf(!dlc)('database monitor library (VSTs)', () => {
     expect(c.tableRange!.highest).toBeGreaterThanOrEqual(c.tableRange!.userTables);
   });
 
+  it('reports the activity of the own connection of a single-user database', async () => {
+    const a = await sample('userActivity');
+    const me = a.userActivity!.find((u) => u.self)!;
+    expect(me).toBeDefined();
+    await b.request('query.count', { db, table: 'Item' });
+    const c = await b.request<MonitorSample>('monitor.sample', { db, sections: 'userActivity', drillUsers: String(me.usr) });
+    const meC = c.userActivity!.find((u) => u.usr === me.usr)!;
+    expect(meC.reads).toBeGreaterThan(me.reads);
+    expect(c.userTables!.some((t) => t.name === 'Item' && t.reads > 0)).toBe(true);
+  });
+
   it('only returns the sections asked for', async () => {
     const s = await sample('locks');
     expect(Array.isArray(s.locks)).toBe(true);
     expect(s.users).toBeUndefined();
     expect(s.areas).toBeUndefined();
     expect(s.tables).toBeUndefined();
+    expect(s.userActivity).toBeUndefined();
   });
 });

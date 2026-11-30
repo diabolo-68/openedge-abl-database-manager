@@ -6,6 +6,7 @@ import { parseTopTables, rangeAdvice, rankTables, tablesToCsv } from '../../src/
 import type { MonitorSample, TableActivity, TableRange } from '../../src/monitor/types';
 import { barWidth, renderBarChart } from '../../webview/barChart';
 import { MonitorView } from '../../webview/monitorView';
+import { DEFAULT_USER_OPTIONS } from '../../src/monitor/userActivity';
 
 const tables: TableActivity[] = [
   { num: 2, name: 'Customer', reads: 5000, creates: 10, updates: 3, deletes: 0 },
@@ -108,7 +109,7 @@ describe('Tables page of the monitor', () => {
     sent = [];
     document.body.innerHTML = '<div id="app" data-view="monitor"></div>';
     view = new MonitorView(document.getElementById('app')!, { postMessage: (m) => sent.push(m) });
-    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 2 });
+    view.receive({ type: 'init', title: 's2k', db: 's2k', intervalSeconds: 5, historyMinutes: 60, thresholds: DEFAULT_THRESHOLDS, points: [], paused: false, topTables: 2, userOptions: DEFAULT_USER_OPTIONS });
   });
   const feed = (range?: TableRange) => {
     const s = sample(range);

@@ -8,6 +8,7 @@ import type { Logger } from '../util/logger';
 import { FromMonitor, MonitorTab, ToMonitor, isMonitorTab, MAX_REFRESH_SECONDS, refreshSeconds } from './messages';
 import { DEFAULT_THRESHOLDS, MetricHistory, MetricPoint, Thresholds, pointsToCsv, toPoint, warnings } from './metrics';
 import { DEFAULT_TOP_TABLES, parseTopTables, tablesToCsv } from './tableActivity';
+import { DEFAULT_USER_OPTIONS, Drill, UserOptions, drillKey, drillParams, parseDrill, parseUserOptions, usersToCsv } from './userActivity';
 import type { MonitorSample } from './types';
 import { escapeHtml } from '../util/html';
 
@@ -16,6 +17,7 @@ export const MONITOR_VIEW_TYPE = 'ablDbManager.monitor';
 const TAB_SECTIONS: Record<MonitorTab, string> = {
   charts: 'transactions,areas',
   tables: 'tables,transactions,areas',
+  userActivity: 'userActivity,transactions,areas',
   users: 'users,transactions,areas',
   locks: 'locks,transactions,areas',
   transactions: 'transactions,areas',
@@ -37,11 +39,17 @@ export class MonitorPanel implements vscode.Disposable {
   private prev?: MonitorSample;
   private tab: MonitorTab = 'charts';
   private sampling = false;
+  /** a sample was asked for while one was running: take another one when it ends */
+  private again = false;
   private disposed = false;
   /** chosen in the toolbar; the setting otherwise */
   private chosenInterval?: number;
   /** top N of the table charts chosen in the toolbar; the setting otherwise */
   private chosenTop?: number;
+  /** options of the User activity page (toolbar); the snapshots default to the setting */
+  userOptions: UserOptions;
+  /** drill-down of the User activity page */
+  drill?: Drill;
   paused = false;
   /** "dedicated session" or "shared session (single-user)" */
   mode = '';
@@ -59,6 +67,7 @@ export class MonitorPanel implements vscode.Disposable {
   ) {
     const cfg = vscode.workspace.getConfiguration('ablDbManager.monitor');
     this.history = new MetricHistory(cfg.get<number>('historyMinutes', 60));
+    this.userOptions = { ...DEFAULT_USER_OPTIONS, snapshots: cfg.get<boolean>('userSnapshots', false) === true };
     this.panel = vscode.window.createWebviewPanel(MONITOR_VIEW_TYPE, `Monitor · ${db}`, vscode.ViewColumn.Active, {
       enableScripts: true,
       retainContextWhenHidden: true,
@@ -174,6 +183,7 @@ export class MonitorPanel implements vscode.Disposable {
           points: this.history.points,
           paused: this.paused,
           topTables: this.topTables,
+          userOptions: this.userOptions,
         });
         this.start();
         break;
@@ -192,8 +202,23 @@ export class MonitorPanel implements vscode.Disposable {
         this.setTopTables(msg.count);
         break;
       case 'openTable':
-        if (typeof msg.table !== 'string' || !this.prev?.tables?.some((t) => t.name === msg.table)) return;
+        if (typeof msg.table !== 'string' || ![...(this.prev?.tables ?? []), ...(this.prev?.userTables ?? [])].some((t) => t.name === msg.table)) return;
         await vscode.commands.executeCommand('ablDbManager.openTable', { sessionId: this.session.id, db: this.db, table: msg.table });
+        break;
+      case 'userOptions': {
+        const o = parseUserOptions(msg.options, this.userOptions);
+        if (!o) return;
+        const resample = o.snapshots !== this.userOptions.snapshots;
+        this.userOptions = o;
+        this.post({ type: 'userOptions', options: o });
+        if (resample && this.tab === 'userActivity') void this.sample();
+        break;
+      }
+      case 'drill':
+        // undefined: back to all users; anything malformed is ignored
+        if (msg.drill !== undefined && !parseDrill(msg.drill)) return;
+        this.drill = parseDrill(msg.drill);
+        if (this.tab === 'userActivity') void this.sample();
         break;
       case 'export':
         await this.exportCsv();
@@ -219,11 +244,18 @@ export class MonitorPanel implements vscode.Disposable {
 
   /** One sample (also used by the tests) */
   async sample(): Promise<MetricPoint | undefined> {
-    if (this.sampling || this.disposed) return undefined;
+    if (this.disposed) return undefined;
+    if (this.sampling) {
+      this.again = true;
+      return undefined;
+    }
     this.sampling = true;
     try {
       const r = await this.requester();
-      const s = await r.request<MonitorSample>('monitor.sample', { db: this.db, sections: TAB_SECTIONS[this.tab] });
+      const users = this.tab === 'userActivity';
+      const params = users ? { ...drillParams(this.drill), snapshots: this.userOptions.snapshots } : {};
+      const s = await r.request<MonitorSample>('monitor.sample', { db: this.db, sections: TAB_SECTIONS[this.tab], ...params });
+      if (users) s.drill = drillKey(this.drill);
       const point = toPoint(this.prev, s);
       this.prev = s;
       this.history.add(point);
@@ -238,6 +270,11 @@ export class MonitorPanel implements vscode.Disposable {
       return undefined;
     } finally {
       this.sampling = false;
+      if (this.again && !this.disposed) {
+        // the tab or the drill-down changed during the sample
+        this.again = false;
+        void this.sample();
+      }
     }
   }
 
@@ -246,18 +283,19 @@ export class MonitorPanel implements vscode.Disposable {
     return this.prev;
   }
 
-  /** CSV of the samples, or of the table activity when the Tables page is shown */
-  async exportCsv(file?: string, what: 'samples' | 'tables' = this.tab === 'tables' ? 'tables' : 'samples'): Promise<string | undefined> {
+  /** CSV of the samples, or of the table / user activity when that page is shown */
+  async exportCsv(file?: string, what: 'samples' | 'tables' | 'users' = this.tab === 'tables' ? 'tables' : this.tab === 'userActivity' ? 'users' : 'samples'): Promise<string | undefined> {
     let target = file;
     if (!target) {
       const uri = await vscode.window.showSaveDialog({
-        defaultUri: vscode.Uri.file(`${this.session.project?.rootDir ?? '.'}/${this.db}-${what === 'tables' ? 'tables' : 'monitor'}.csv`),
+        defaultUri: vscode.Uri.file(`${this.session.project?.rootDir ?? '.'}/${this.db}-${what === 'samples' ? 'monitor' : what}.csv`),
         filters: { CSV: ['csv'] },
       });
       if (!uri) return undefined;
       target = uri.fsPath;
     }
-    fs.writeFileSync(target, what === 'tables' ? tablesToCsv(this.prev?.tables) : pointsToCsv(this.history.points), 'utf8');
+    const csv = what === 'tables' ? tablesToCsv(this.prev?.tables) : what === 'users' ? usersToCsv(this.prev?.userActivity) : pointsToCsv(this.history.points);
+    fs.writeFileSync(target, csv, 'utf8');
     return target;
   }
 

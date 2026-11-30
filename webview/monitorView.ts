@@ -2,6 +2,25 @@ import { CHARTS, DEFAULT_THRESHOLDS, METRICS, MetricHistory, MetricId, Threshold
 import { REFRESH_CHOICES, refreshLabel, type FromMonitor, type MonitorTab, type ToMonitor } from '../src/monitor/messages';
 import { TABLE_COUNTERS, TABLE_COUNTER_LABELS, TOP_TABLES_CHOICES, DEFAULT_TOP_TABLES, rangeAdvice, rankTables } from '../src/monitor/tableActivity';
 import type { MonitorSample } from '../src/monitor/types';
+import {
+  DEFAULT_USER_OPTIONS,
+  GROUP_BY,
+  GROUP_BY_LABELS,
+  SNAPSHOT_COUNTERS,
+  USER_COUNTERS,
+  USER_COUNTER_LABELS,
+  drillKey,
+  groupUsers,
+  hitRate,
+  rankBy,
+  tablesOfUsers,
+  userRates,
+  usersOfTable,
+  type Drill,
+  type GroupBy,
+  type UserGroup,
+  type UserOptions,
+} from '../src/monitor/userActivity';
 import { renderBarChart } from './barChart';
 import { SERIES_COLORS, formatValue, renderChart } from './chart';
 import { h } from './tableView';
@@ -20,6 +39,7 @@ const WINDOWS: [string, number][] = [
 const TABS: [MonitorTab, string][] = [
   ['charts', 'Charts'],
   ['tables', 'Tables'],
+  ['userActivity', 'User activity'],
   ['users', 'Users'],
   ['locks', 'Locks'],
   ['transactions', 'Transactions'],
@@ -37,6 +57,15 @@ export class MonitorView {
   last?: MonitorSample;
   warnings: string[] = [];
   topTables = DEFAULT_TOP_TABLES;
+  userOptions: UserOptions = DEFAULT_USER_OPTIONS;
+  /** drill-down of the User activity page */
+  drill?: Drill;
+  /** the last two samples with user activity (per-second rates) */
+  usersLast?: MonitorSample;
+  usersPrev?: MonitorSample;
+  /** a mouse button is down on the page; deferred: a redraw waits for its release */
+  private pressed = false;
+  private deferred = false;
   private title = '';
   private interval = 5;
   private content!: HTMLElement;
@@ -57,12 +86,17 @@ export class MonitorView {
         this.thresholds = msg.thresholds;
         this.paused = msg.paused;
         this.topTables = msg.topTables;
+        this.userOptions = msg.userOptions ?? DEFAULT_USER_OPTIONS;
         this.renderFrame();
         this.render();
         break;
       case 'sample':
         this.history.add(msg.point);
         this.last = msg.sample;
+        if (msg.sample.userActivity) {
+          this.usersPrev = this.usersLast;
+          this.usersLast = msg.sample;
+        }
         this.warnings = msg.warnings;
         this.render();
         break;
@@ -88,6 +122,11 @@ export class MonitorView {
         this.render();
         break;
       }
+      case 'userOptions':
+        this.userOptions = msg.options;
+        this.syncUserOptions();
+        this.render();
+        break;
       case 'error':
         this.header.querySelector('.status')!.textContent = `⚠ ${msg.message}`;
         break;
@@ -124,6 +163,32 @@ export class MonitorView {
     });
     for (const n of tops) topSelect.append(h('option', { value: n, text: `top ${n}` }));
     topSelect.value = String(this.topTables);
+    const groupSelect = h('select', {
+      id: 'groupBy',
+      'aria-label': 'Group users by',
+      title: 'One bar per connection, or the connections added up per user name, machine or client type',
+      onchange: (e: Event) => this.setUserOptions({ groupBy: (e.target as HTMLSelectElement).value as GroupBy }),
+    });
+    for (const g of GROUP_BY) groupSelect.append(h('option', { value: g, text: `by ${GROUP_BY_LABELS[g].toLowerCase()}` }));
+    const rateSelect = h('select', {
+      id: 'rate',
+      'aria-label': 'Totals or per second',
+      title: 'Totals since each connection started, or per second between the last two samples',
+      onchange: (e: Event) => this.setUserOptions({ rate: (e.target as HTMLSelectElement).value === 'rate' }),
+    });
+    rateSelect.append(h('option', { value: 'total', text: 'totals' }), h('option', { value: 'rate', text: 'per second' }));
+    const snapshots = h('input', {
+      type: 'checkbox',
+      id: 'snapshots',
+      onchange: (e: Event) => this.setUserOptions({ snapshots: (e.target as HTMLInputElement).checked }),
+    });
+    const userBox = h(
+      'span',
+      { className: 'user-options', id: 'user-options' },
+      groupSelect,
+      rateSelect,
+      h('label', { title: 'Also show the locks held now and the oldest open transaction per user' }, snapshots, 'Locks & transactions'),
+    );
     this.header = h(
       'div',
       { id: 'toolbar' },
@@ -131,23 +196,63 @@ export class MonitorView {
       h('span', { className: 'status', 'aria-live': 'polite' }),
       h('span', { className: 'spacer' }),
       windowSelect,
+      userBox,
       topSelect,
       refreshSelect,
       h('button', { id: 'pause', onclick: () => this.host.postMessage({ type: 'pause', paused: !this.paused }) }, this.paused ? '▶ Resume' : '❚❚ Pause'),
       h('button', { id: 'export', title: 'Export the samples as CSV', onclick: () => this.host.postMessage({ type: 'export' }) }, 'Export CSV'),
     );
     this.content = h('div', { id: 'content' });
+    // a sample redraws the page: not between the press and the release of a click, or the click is lost
+    this.content.addEventListener('pointerdown', () => (this.pressed = true));
+    const release = () => {
+      if (!this.pressed) return;
+      this.pressed = false;
+      // after the click event of this release
+      if (this.deferred) setTimeout(() => ((this.deferred = false), this.render()), 0);
+    };
+    this.content.addEventListener('pointerup', release);
+    this.content.addEventListener('pointerleave', release);
     this.root.replaceChildren(this.header, tabs, this.content);
     this.root.classList.toggle('paused', this.paused);
+    this.syncUserOptions();
     this.toolbarForTab();
   }
 
-  /** The time window only applies to the charts, the top N only to the table activity */
+  /** The time window only applies to the charts, the top N to the table and user activity */
   private toolbarForTab(): void {
     const win = this.header?.querySelector<HTMLElement>('#window');
     const top = this.header?.querySelector<HTMLElement>('#top');
+    const users = this.header?.querySelector<HTMLElement>('#user-options');
     if (win) win.hidden = this.tab !== 'charts';
-    if (top) top.hidden = this.tab !== 'tables';
+    if (top) top.hidden = this.tab !== 'tables' && this.tab !== 'userActivity';
+    if (users) users.hidden = this.tab !== 'userActivity';
+  }
+
+  private syncUserOptions(): void {
+    const o = this.userOptions;
+    const group = this.header?.querySelector<HTMLSelectElement>('#groupBy');
+    const rate = this.header?.querySelector<HTMLSelectElement>('#rate');
+    const snap = this.header?.querySelector<HTMLInputElement>('#snapshots');
+    if (group) group.value = o.groupBy;
+    if (rate) rate.value = o.rate ? 'rate' : 'total';
+    if (snap) snap.checked = o.snapshots;
+  }
+
+  /** Change an option of the User activity page (the extension confirms it with a userOptions message) */
+  setUserOptions(o: Partial<UserOptions>): void {
+    this.userOptions = { ...this.userOptions, ...o };
+    this.host.postMessage({ type: 'userOptions', options: o });
+    this.render();
+  }
+
+  /** Drill-down of the User activity page; undefined: back to all users */
+  setDrill(d: Drill | undefined): void {
+    this.drill = d;
+    // the extension keeps the drill-down before the tab changes: the first sample of the page already has it
+    this.host.postMessage({ type: 'drill', drill: d });
+    if (this.tab !== 'userActivity') this.setTab('userActivity');
+    else this.render();
   }
 
   setTab(tab: MonitorTab): void {
@@ -163,6 +268,10 @@ export class MonitorView {
 
   render(): void {
     if (!this.content) return;
+    if (this.pressed) {
+      this.deferred = true;
+      return;
+    }
     const st = this.last?.status;
     const up = this.last?.counters.upTime;
     const status = this.header.querySelector('.status')!;
@@ -177,6 +286,7 @@ export class MonitorView {
     status.classList.toggle('warning', this.warnings.length > 0);
     if (this.tab === 'charts') this.renderCharts();
     else if (this.tab === 'tables') this.renderTableActivity();
+    else if (this.tab === 'userActivity') this.renderUserActivity();
     else this.renderTable(this.tab);
     void st;
   }
@@ -262,6 +372,14 @@ export class MonitorView {
         label: TABLE_COUNTER_LABELS[c],
         empty: `No ${TABLE_COUNTER_LABELS[c].toLowerCase()} since the database started`,
         onSelect: (table) => this.host.postMessage({ type: 'openTable', table }),
+        secondary: {
+          text: 'users',
+          title: 'Users of the table',
+          onSelect: (table) => {
+            const t = s.tables?.find((x) => x.name === table);
+            if (t) this.setDrill({ kind: 'table', table: t.name, num: t.num });
+          },
+        },
       });
       grid.append(
         h('section', { className: 'card', 'data-chart': `tables-${c}` }, h('h3', { text: TABLE_COUNTER_LABELS[c] }), h('div', { className: 'legend' }, 'total ', h('b', { text: formatValue(total) })), chart),
@@ -270,16 +388,100 @@ export class MonitorView {
     this.content.replaceChildren(info, ...(advice ? [h('div', { className: 'range-warning', role: 'status', text: `⚠ ${advice}` })] : []), grid);
   }
 
+  /** Top N users (or groups) per counter, since each connection started or per second; drill-down to tables / users */
+  renderUserActivity(): void {
+    const cur = this.usersLast;
+    if (!cur?.userActivity) {
+      this.content.replaceChildren(h('div', { className: 'note', text: 'Waiting for the user statistics…' }));
+      return;
+    }
+    const o = this.userOptions;
+    const d = this.drill;
+    const parts: HTMLElement[] = [];
+    if (d) {
+      parts.push(
+        h(
+          'div',
+          { className: 'breadcrumb', role: 'navigation', 'aria-label': 'Drill-down' },
+          h('button', { id: 'all-users', onclick: () => this.setDrill(undefined) }, '← All users'),
+          h('span', { text: '›' }),
+          h('strong', { text: d.kind === 'users' ? `Tables of ${d.label}` : `Users of table ${d.table}` }),
+        ),
+      );
+    }
+    const rates = o.rate ? userRates(this.usersPrev, cur) : undefined;
+    const how = o.rate ? (rates ? `Per second over the last ${Math.round(rates.seconds)} s` : 'Per second') : 'Totals since each connection started';
+    const action = d?.kind === 'users' ? 'click a bar to open the table' : 'click a bar to see the tables of that user';
+    parts.push(h('div', { className: 'activity-info', text: `${how} · by ${GROUP_BY_LABELS[o.groupBy].toLowerCase()} · top ${this.topTables} per chart · ${action}` }));
+    const advice = rangeAdvice(cur.tableRange);
+    if (advice) parts.push(h('div', { className: 'range-warning', role: 'status', text: `⚠ ${advice}` }));
+    const waiting = (text: string) => this.content.replaceChildren(...parts, h('div', { className: 'note', text }));
+    if (o.rate && !rates) return waiting('Per second: waiting for the next sample…');
+    if (d && cur.drill !== drillKey(d)) return waiting('Loading…');
+    const users = rates?.users ?? cur.userActivity;
+    const userTables = rates ? rates.userTables : cur.userTables;
+    if (d && !userTables) return waiting('Per second: waiting for the next sample…');
+    const unit = o.rate ? '/s' : '';
+    const legend = (total: number, snapshot = false) =>
+      h('div', { className: 'legend' }, snapshot ? 'now ' : 'total ', h('b', { text: formatValue(total) + (snapshot ? '' : unit) }), snapshot || o.rate ? '' : ' since connection');
+    const grid = h('div', { className: 'table-activity' });
+
+    if (d?.kind === 'users') {
+      const tables = tablesOfUsers(userTables, d.usrs);
+      TABLE_COUNTERS.forEach((c, i) => {
+        const bars = rankTables(tables, c, this.topTables).map((t) => ({ label: t.name, value: t.value }));
+        const total = tables.reduce((sum, t) => sum + Number(t[c] ?? 0), 0);
+        const chart = renderBarChart(bars, { color: SERIES_COLORS[i], label: TABLE_COUNTER_LABELS[c], empty: 'No activity', onSelect: (table) => this.host.postMessage({ type: 'openTable', table }) });
+        grid.append(h('section', { className: 'card', 'data-chart': `user-tables-${c}` }, h('h3', { text: TABLE_COUNTER_LABELS[c] }), legend(total), chart));
+      });
+      this.content.replaceChildren(...parts, grid);
+      return;
+    }
+
+    const groups = d?.kind === 'table' ? usersOfTable(userTables, users, d.num, o.groupBy) : groupUsers(users, o.groupBy);
+    // the snapshots are values of now, never rates
+    const snapshotGroups = groupUsers(cur.userActivity, o.groupBy);
+    const detail = (g: UserGroup, counter: string): string => {
+      const hits = counter === 'dbAccess' || counter === 'dbReads' ? hitRate(g) : undefined;
+      return [
+        hits !== undefined ? `buffer hits ${hits}%` : '',
+        o.groupBy === 'connection' ? (g.loginTime ? `connected ${g.loginTime}` : '') : `${g.connections} connection${g.connections === 1 ? '' : 's'}`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    };
+    const counters = d ? TABLE_COUNTERS : [...USER_COUNTERS, ...(o.snapshots ? SNAPSHOT_COUNTERS : [])];
+    counters.forEach((c, i) => {
+      const snapshot = (SNAPSHOT_COUNTERS as readonly string[]).includes(c);
+      const of = snapshot ? snapshotGroups : groups;
+      const bars = rankBy(of, (g) => g[c], this.topTables).map((r) => ({ label: r.label, value: r.value, detail: detail(r.item, c) }));
+      const total = of.reduce((sum, g) => (c === 'transaction' ? Math.max(sum, Number(g[c] ?? 0)) : sum + Number(g[c] ?? 0)), 0);
+      const chart = renderBarChart(bars, {
+        color: SERIES_COLORS[i % SERIES_COLORS.length],
+        label: USER_COUNTER_LABELS[c],
+        empty: c === 'locks' ? 'No record locked' : c === 'transaction' ? 'No open transaction' : 'No activity',
+        hint: 'see the tables of this user',
+        onSelect: (label) => {
+          const g = of.find((x) => x.label === label);
+          if (g) this.setDrill({ kind: 'users', label: g.label, usrs: g.usrs });
+        },
+      });
+      const head = c === 'transaction' ? h('div', { className: 'legend' }, 'oldest ', h('b', { text: `${formatValue(total)} s` })) : legend(total, snapshot);
+      grid.append(h('section', { className: 'card', 'data-chart': `users-${c}` }, h('h3', { text: USER_COUNTER_LABELS[c] }), head, chart));
+    });
+    this.content.replaceChildren(...parts, grid);
+  }
+
   renderTable(tab: MonitorTab): void {
     const s = this.last;
-    const columns: Record<Exclude<MonitorTab, 'charts' | 'tables'>, [string, string][]> = {
+    const columns: Record<Exclude<MonitorTab, 'charts' | 'tables' | 'userActivity'>, [string, string][]> = {
       users: [['usr', 'Usr'], ['name', 'Name'], ['type', 'Type'], ['clientType', 'Client'], ['pid', 'PID'], ['device', 'Device'], ['ip', 'IP'], ['loginTime', 'Login'], ['wait', 'Wait'], ['transactions', 'Trans']],
       locks: [['usr', 'Usr'], ['name', 'Name'], ['tableName', 'Table'], ['recid', 'RECID'], ['type', 'Type'], ['flags', 'Flags']],
       transactions: [['id', 'Trans'], ['usr', 'Usr'], ['state', 'State'], ['startTime', 'Started'], ['duration', 'Duration (s)']],
       areas: [['num', '#'], ['name', 'Area'], ['type', 'Type'], ['extents', 'Extents'], ['totalBlocks', 'Blocks'], ['hiWater', 'High water'], ['used', 'Used %'], ['grows', 'Grows']],
       params: [['name', 'Parameter'], ['value', 'Value'], ['description', 'Description']],
     };
-    const cols = columns[tab as Exclude<MonitorTab, 'charts' | 'tables'>];
+    const cols = columns[tab as Exclude<MonitorTab, 'charts' | 'tables' | 'userActivity'>];
     let rows = ((s?.[tab as keyof MonitorSample] as Record<string, unknown>[] | undefined) ?? []).map((r) => ({ ...r }));
     if (tab === 'areas')
       rows = rows.map((r) => ({ ...r, used: Number(r.totalBlocks) ? Math.round((Number(r.hiWater) / Number(r.totalBlocks)) * 1000) / 10 : 0, grows: r.variable ? 'variable extent' : 'fixed' }));
