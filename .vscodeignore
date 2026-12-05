@@ -3,6 +3,7 @@
 !abl/**
 !media/**
 !package.json
+!icon.png
 !README.md
 !CHANGELOG.md
 !LICENSE

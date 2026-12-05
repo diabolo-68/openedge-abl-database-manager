@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+
+- **Extension icon**: the extension now has an icon in the Extensions view and on the marketplaces.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

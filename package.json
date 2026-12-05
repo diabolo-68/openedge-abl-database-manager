@@ -2,9 +2,10 @@
   "name": "openedge-abl-database-manager",
   "displayName": "OpenEdge ABL - Database Manager",
   "description": "Browse, query and edit Progress OpenEdge databases from VS Code — works locally, in Dev Containers and remotely. Uses the OpenEdge ABL extension project configuration.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "diabolo-68",
   "license": "MIT",
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.95.0"
   },
