@@ -33,7 +33,16 @@ export function prepare(mode: 'dev' | 'e2e' | 'screens'): PreparedWorkspace {
   const fresh = mode !== 'dev' || !fs.existsSync(path.join(ws, 'db', 's2k.db'));
 
   if (fresh) {
-    fs.rmSync(work, { recursive: true, force: true });
+    try {
+      fs.rmSync(work, { recursive: true, force: true });
+    } catch {
+      // Windows: a process of the previous test instance can keep its log files open for a while. Everything
+      // else is removed; VS Code writes the logs of each session into a new folder, so the old ones do not matter.
+      fs.rmSync(ws, { recursive: true, force: true });
+      for (const f of fs.existsSync(userDir) ? fs.readdirSync(userDir) : []) {
+        if (f !== 'logs') fs.rmSync(path.join(userDir, f), { recursive: true, force: true });
+      }
+    }
     fs.cpSync(path.join(repoRoot, 'test', 'fixtures', 'workspace'), ws, { recursive: true });
     createTestDb(dlc, path.join(ws, 'db'), 's2k');
   } else {

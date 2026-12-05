@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
 ### Added
 - **User activity in the monitor** (*User activity* page): bar charts per client connection of record reads, creates, updates and deletes (`_UserTableStat`), database accesses and disk reads (`_UserIO`, buffer hit rate in the tooltip), as totals since each connection started or per second. Group by connection, user name, machine or client type; click a bar for the tables of that user, or the *users* button of a table on the *Tables* page for the users of that table. *Locks & transactions* (`ablDbManager.monitor.userSnapshots`, off by default) adds the locks held now and the oldest open transaction per user. *Export CSV* writes the activity per connection. The statistics of each connection are read by their row range, so the cost follows the connected users, not `-n`.
 - **SQL workbench** (like `sqlexp`): run OpenEdge SQL-92 in `.sql` editors (Ctrl+Enter: the statement under the cursor or the selection; Ctrl+Shift+Enter: all), bound to a database by a `-- @db` line or a choice per file. Results per statement with *Fetch more*, sorting, copy and CSV / JSON / XLSX export; a *Messages* tab with rows affected, durations and errors with hints. `:name` parameters (bound, last value remembered), auto-commit or explicit Commit / Rollback, cancel, read-only databases limited to `SELECT`, a *SQL Queries* view with workspace queries (`.vscode/sql`, shared through git), personal queries and the history of the statements run (open, run again, save as query), completion of tables and columns (quoted when needed) and schema hovers, *Explain* (query plan from `_Sql_Qplan`), *Update SQL Statistics*, *New SQL Query* from a database or table, *Open SQL Explorer (sqlexp)* in a terminal. The engine is a small Java program (Java 8+, `ablDbManager.sql.javaHome`, else `JAVA_HOME`, the Java of the OpenEdge installation or `$DLC/jdk`) that uses the JDBC driver of the runtime; it needs a SQL broker (`-H` / `-S`), configurable in `ablDbManager.sql.connections`. SQL user IDs and passwords are kept in VS Code's secret storage.
@@ -40,6 +42,7 @@ All notable changes to this project are documented here. The format follows
 - **Restricted Mode (workspace trust)**: in an untrusted workspace, ABL Database Manager starts no OpenEdge session, tool or PROMON, because they would run code chosen by the workspace (startup procedures, propath, hooks). The tree shows the databases with a *Restricted Mode: trust the workspace* entry, and everything starts once the workspace is trusted. The workspace values of the settings that name programs, folders or connections are ignored until then. Virtual workspaces are declared unsupported.
 
 ### Fixed
+- **Crash with a deep VS Code profile folder (Windows)**: the backend compiles temporary programs (dump in `.d` format, compile check, code templates) in its temp folder inside VS Code's workspace storage; when that path was long, OpenEdge crashed and the action failed. A long temp folder is now replaced by a short one in the system temp directory.
 - **Single-user database after a character tool**: when the terminal of the Data Dictionary, Data Administration or Procedure Editor was killed, its process could still hold the database for a moment, the reconnect failed with "in use in single-user mode (263)" and the database stayed disconnected. The reconnect now retries for up to 10 s.
 - **Monitor clicks at a short refresh interval**: a sample redrew the *Tables* page between the press and the release of a click, so the click on a bar could be lost; the redraw now waits for the release.
 - **PROMON for a database with a relative path**: PROMON started in the wrong folder when OpenEdge reported a relative physical name; it is resolved from the project root.
@@ -65,12 +68,6 @@ All notable changes to this project are documented here. The format follows
 - **Record editor in a narrow panel**: the value column keeps its width and all inputs are aligned.
 - **Saved queries and favourites** could read an outdated value right after a change; the stored state is now cached.
 - **Deleted projects stay in the tree**: deleting a whole project folder now removes the project from the ABL Database Manager view.
-
-### CI
-- The integration and e2e tests run in CI when OpenEdge is available: in an OpenEdge container image (`OE_IMAGE` variable, optional licence secret) or on a self-hosted runner labelled `openedge` (`OE_SELF_HOSTED` variable). Otherwise only the unit tests run.
-- `DD_REQUIRE_OPENEDGE=1` makes a missing OpenEdge installation fail instead of skipping the OpenEdge suites.
-- The `.vsix` is built and uploaded as an artifact. Backend and VS Code logs are uploaded on failure.
-- e2e: VS Code is started with `--no-sandbox` when it runs as root (containers).
 
 ## [0.9.0]
 

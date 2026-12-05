@@ -3,10 +3,11 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Logger } from '../util/logger';
 import { writePrivateFile } from '../util/files';
-import { buildBackendArgs, progresExecutable } from './commandLine';
+import { backendTempDir, buildBackendArgs, progresExecutable } from './commandLine';
 import {
   BackendError,
   ERR_BACKEND_GONE,
@@ -132,7 +133,10 @@ export class AblBackend extends EventEmitter {
     const log = o.logger;
     this.setState('starting');
     this.output = '';
-    fs.mkdirSync(path.join(o.workDir, 'tmp'), { recursive: true });
+    const tempDir = backendTempDir(o.workDir, os.tmpdir());
+    // the work folder holds the log and the parameter file even when the temp folder is elsewhere
+    fs.mkdirSync(o.workDir, { recursive: true });
+    fs.mkdirSync(tempDir, { recursive: true });
     const token = randomBytes(24).toString('hex');
     const paramFile = path.join(o.workDir, `start-${randomBytes(8).toString('hex')}.json`);
 
@@ -223,7 +227,7 @@ export class AblBackend extends EventEmitter {
           serverProcedure: path.join(o.ablDir, 'ddBoot.p'),
           paramFile,
           logFile: this.logFile,
-          tempDir: path.join(o.workDir, 'tmp'),
+          tempDir,
           charset: o.charset,
           projectExtraParameters: o.projectExtraParameters,
           userExtraParameters: o.userExtraParameters,

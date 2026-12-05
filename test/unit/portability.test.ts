@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as jsonc from 'jsonc-parser';
 import { describe, expect, it } from 'vitest';
-import { progresExecutable } from '../../src/backend/commandLine';
+import { MAX_TEMP_DIR_LENGTH, backendTempDir, progresExecutable } from '../../src/backend/commandLine';
 import { platformPath, resolveConfigPath, resolvePropath, splitPropath } from '../../src/config/projectConfig';
 import { resolveProjectManagerFile, workspaceDbConnect } from '../../src/config/workspaceDatabases';
 import { databaseKey } from '../../src/schema/dbGroups';
@@ -152,5 +152,27 @@ describe('build and development scripts', () => {
     const attrs = fs.readFileSync(path.join(repoRoot, '.gitattributes'), 'utf8');
     expect(attrs).toMatch(/\*\.p\s+text eol=lf/);
     expect(attrs).toMatch(/\*\.sh\s+text eol=lf/);
+  });
+});
+
+describe('backend temp folder (-T)', () => {
+  const win = path.win32;
+  const systemTemp = win.join('C:', 'Users', 'u', 'AppData', 'Local', 'Temp');
+
+  it('stays in the work folder when its path is short', () => {
+    const work = win.join('C:', 'work', 'backend', 'abc');
+    expect(backendTempDir(work, systemTemp, win)).toBe(win.join(work, 'tmp'));
+    expect(backendTempDir('/home/u/.vscode-server/data/backend/abc', '/tmp', path.posix)).toBe('/home/u/.vscode-server/data/backend/abc/tmp');
+  });
+
+  it('moves to a short, stable folder of the system temp directory when the work folder is deep', () => {
+    // VS Code's workspace storage of a test or a deep profile: the compiler crashed on the temp programs there
+    const deep = win.join('D:', 'projects', 'customer', 'test', '.work', 'e2e', 'user-data', 'User', 'workspaceStorage', '453ec3046d5db139b42f7e8c92e4ee44', 'diabolo-68.openedge-abl-database-manager', 'backend', '646575ab7b58');
+    const t = backendTempDir(deep, systemTemp, win);
+    expect(win.dirname(t)).toBe(win.join(systemTemp, 'abldbm'));
+    expect(win.basename(t)).toMatch(/^[0-9a-f]{10}$/);
+    expect(t.length).toBeLessThanOrEqual(MAX_TEMP_DIR_LENGTH);
+    expect(backendTempDir(deep, systemTemp, win)).toBe(t);
+    expect(backendTempDir(deep + '2', systemTemp, win)).not.toBe(t);
   });
 });
