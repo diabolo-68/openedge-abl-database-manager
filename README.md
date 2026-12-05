@@ -583,6 +583,8 @@ To develop inside a container, set `OE_IMAGE` to an OpenEdge development image a
 
 - [DataDigger](https://github.com/patrickTingen/DataDigger) by Patrick Tingen: the original OpenEdge GUI tool this
   extension brings to VS Code.
+- [ABL DataDigger Launcher](https://marketplace.visualstudio.com/items?itemName=vdende.abl-datadigger-launcher) by Arno
+  van der Ende: starts the original DataDigger from VS Code, for those who prefer to keep using it.
 - [OpenEdge ABL](https://marketplace.visualstudio.com/items?itemName=RiversideSoftware.openedge-abl-lsp) by Riverside
   Software: the ABL language support whose runtimes, `openedge-project.json` and profiles OpenEdge ABL - Database Manager uses.
 - [OpenEdge ABL - Project Manager](https://marketplace.visualstudio.com/items?itemName=diabolo-68.openedge-abl-properties): manages the workspace
